@@ -19,18 +19,14 @@ import {
   Volume2,
   Plus,
   Trash2,
-  Edit2,
+  Pencil,
   Loader2,
   Search,
   ExternalLink,
   Bold,
   Italic,
   Underline,
-  Link as LinkIcon,
   Clock,
-  ArrowRight,
-  Eye,
-  AlertCircle,
 } from "lucide-react";
 import {
   Table,
@@ -43,22 +39,15 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -68,6 +57,11 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 
 interface MarqueeRow {
   id: string;
@@ -439,280 +433,267 @@ function MarqueesDashboardContent() {
     return new Date().getTime() > endDay.getTime();
   };
 
-  return (
-    <div className="w-full space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Header Marquee Announcements
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Configure announcement banners that scroll smoothly under the
-            website header. Only one marquee can be active at a time.
-          </p>
-        </div>
-        <button
-          onClick={handleOpenAdd}
-          className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs shadow-sm transition-all shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Create Marquee
-        </button>
-      </div>
+  const hasFilters =
+    !!searchQuery || statusFilter !== "all" || !!startDateParam || !!endDateParam;
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[150px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
-            Search Marquees
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+  const richTextClass =
+    "[&_strong]:font-semibold [&_b]:font-semibold [&_em]:italic [&_i]:italic [&_u]:underline [&_a]:text-[#b86a16] [&_a]:underline";
+
+  const linkChip = (item: MarqueeRow) =>
+    item.link ? (
+      <a
+        href={item.link}
+        target={item.link.startsWith("http") ? "_blank" : undefined}
+        rel={item.link.startsWith("http") ? "noopener noreferrer" : undefined}
+        className="inline-flex items-center gap-1 text-sm font-medium text-[#b86a16] underline-offset-2 hover:underline"
+      >
+        {item.linkText || "Learn More"}
+        <ExternalLink className="size-3" />
+      </a>
+    ) : (
+      <span className="text-sm text-muted-foreground">—</span>
+    );
+
+  const schedule = (item: MarqueeRow) => {
+    const expired = isDateExpired(item.endDate);
+    return item.startDate || item.endDate ? (
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="inline-flex items-center gap-1 text-sm">
+          <Clock className="size-3.5 text-muted-foreground" />
+          {item.startDate ? format(new Date(item.startDate), "dd MMM yyyy") : "Now"}
+          {" → "}
+          {item.endDate ? format(new Date(item.endDate), "dd MMM yyyy") : "Indefinite"}
+        </span>
+        {expired && <StatusBadge tone="danger">Expired</StatusBadge>}
+      </div>
+    ) : (
+      <span className="text-sm text-muted-foreground">Until inactive</span>
+    );
+  };
+
+  const liveStatus = (item: MarqueeRow) => (
+    <div className="flex flex-col items-start gap-1">
+      <StatusBadge tone={item.isActive ? "success" : "neutral"}>
+        {item.isActive ? "Active live" : "Inactive"}
+      </StatusBadge>
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        disabled={toggleLoadingId === item.id}
+        onClick={() => handleToggleActive(item)}
+        className="h-auto p-0 text-xs text-[#b86a16]"
+      >
+        {toggleLoadingId === item.id ? (
+          <Loader2 className="animate-spin" />
+        ) : item.isActive ? (
+          "Deactivate"
+        ) : (
+          "Set active"
+        )}
+      </Button>
+    </div>
+  );
+
+  const rowActions = (item: MarqueeRow) => (
+    <div className="inline-flex items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenEdit(item)}
+        aria-label="Edit marquee"
+        title="Edit marquee"
+      >
+        <Pencil />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setDeleteTarget(item)}
+        aria-label="Delete marquee"
+        title="Delete marquee"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
+
+  const toolbarButton = (
+    command: "bold" | "italic" | "underline",
+    label: string,
+    Icon: React.ComponentType<{ className?: string }>,
+  ) => (
+    <Button
+      type="button"
+      variant={activeStyles[command] ? "default" : "outline"}
+      size="icon-sm"
+      onClick={() => executeCommand(command)}
+      aria-label={label}
+      aria-pressed={activeStyles[command]}
+      title={label}
+    >
+      <Icon />
+    </Button>
+  );
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="Header Marquee Announcements"
+        description="Announcement banners that scroll under the website header. Only one marquee can be active at a time."
+        actions={
+          <Button onClick={handleOpenAdd}>
+            <Plus /> Create marquee
+          </Button>
+        }
+      />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 md:flex-row md:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              type="search"
+              aria-label="Search marquees"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Search by title, content, or link..."
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              placeholder="Search by title, content or link…"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full md:w-40 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
-            Status
-          </Label>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
+            <SelectTrigger className="w-full md:w-44" aria-label="Filter by status">
               <SelectValue placeholder="All status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active Only</SelectItem>
-              <SelectItem value="inactive">Inactive Only</SelectItem>
+              <SelectItem value="all">All status</SelectItem>
+              <SelectItem value="active">Active only</SelectItem>
+              <SelectItem value="inactive">Inactive only</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+          <div className="w-full md:w-56">
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+          </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 md:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
-        <div className="w-full md:w-52 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
-            Date range
-          </Label>
-          <DateRangePicker value={dateRange} onChange={setDateRange} />
-        </div>
-
-        <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0 shrink-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
-          >
-            Clear All
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
-
-      <div className="bg-white border border-[#e8dcc4] rounded-2xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="bg-white/50">
-              <TableRow className="border-b border-[#e8dcc4]">
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a]">
-                  Announcement Title
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a]">
-                  Formatted Content
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a]">
-                  Action Hyperlink
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a]">
-                  Validity / Schedule
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a] text-center">
-                  Live Status
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a] text-right">
-                  Actions
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-[#e8dcc4]/40">
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12">
-                    <Loader2 className="w-6 h-6 text-[#b86a16] animate-spin mx-auto" />
-                    <p className="text-xs text-[#5a5e7a] mt-2">
-                      Loading announcements...
-                    </p>
-                  </TableCell>
-                </TableRow>
-              ) : marquees.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-16">
-                    <AlertCircle className="w-8 h-8 text-[#b86a16]/60 mx-auto mb-2" />
-                    <p className="text-sm font-medium text-[#1c1f4a]">
-                      No marquee announcements found
-                    </p>
-                    <p className="text-xs max-w-sm mx-auto text-[#5a5e7a] mt-1">
-                      Create a marquee announcement banner to broadcast
-                      messages, offerings, or updates under the main header.
-                    </p>
-                  </TableCell>
-                </TableRow>
+      {loading ? (
+        <PageLoader rows={5} />
+      ) : marquees.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Volume2}
+            title={hasFilters ? "No matching marquees" : "No marquee announcements yet"}
+            description={
+              hasFilters
+                ? "Try adjusting your search or filters."
+                : "Create an announcement banner to broadcast messages or updates under the main header."
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
               ) : (
-                marquees.map((item) => {
-                  const expired = isDateExpired(item.endDate);
+                <Button onClick={handleOpenAdd}>
+                  <Plus /> Create marquee
+                </Button>
+              )
+            }
+          />
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          <TablePaginationFooter pagination={pagination} variant="top" />
 
-                  return (
-                    <TableRow
-                      key={item.id}
-                      className="hover:bg-gray-50/30 transition-colors"
-                    >
-                      <TableCell className="py-3.5 px-4">
-                        <div className="font-semibold text-xs text-[#1c1f4a]">
-                          {item.title}
-                        </div>
-                        <div className="text-[10px] text-[#9396ae]">
-                          {format(new Date(item.createdAt), "dd MMM yyyy")}
-                        </div>
-                      </TableCell>
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Title</TableHead>
+                  <TableHead>Content</TableHead>
+                  <TableHead>Link</TableHead>
+                  <TableHead>Schedule</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-4 text-right">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {marquees.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="px-4 py-3 align-top">
+                      <div className="text-sm font-medium">{item.title}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {format(new Date(item.createdAt), "dd MMM yyyy")}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-sm align-top">
+                      <div
+                        className={`line-clamp-2 text-sm text-muted-foreground ${richTextClass}`}
+                        dangerouslySetInnerHTML={{ __html: item.content }}
+                      />
+                    </TableCell>
+                    <TableCell className="align-top">{linkChip(item)}</TableCell>
+                    <TableCell className="align-top">{schedule(item)}</TableCell>
+                    <TableCell className="align-top">{liveStatus(item)}</TableCell>
+                    <TableCell className="pr-4 text-right align-top">
+                      {rowActions(item)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
 
-                      <TableCell className="py-3.5 px-4 max-w-sm">
-                        <div
-                          className="text-xs text-[#5a5e7a] line-clamp-2 [&_strong]:font-semibold [&_b]:font-semibold [&_em]:italic [&_i]:italic [&_u]:underline [&_a]:text-[#b86a16] [&_a]:underline"
-                          dangerouslySetInnerHTML={{ __html: item.content }}
-                        />
-                      </TableCell>
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {marquees.map((item) => (
+              <Card key={item.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{item.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {format(new Date(item.createdAt), "dd MMM yyyy")}
+                    </p>
+                  </div>
+                  {rowActions(item)}
+                </div>
+                <div
+                  className={`line-clamp-3 text-sm text-muted-foreground ${richTextClass}`}
+                  dangerouslySetInnerHTML={{ __html: item.content }}
+                />
+                {item.link && <div>{linkChip(item)}</div>}
+                <div>{schedule(item)}</div>
+                <div>{liveStatus(item)}</div>
+              </Card>
+            ))}
+          </div>
 
-                      <TableCell className="py-3.5 px-4">
-                        {item.link ? (
-                          <a
-                            href={item.link}
-                            target={
-                              item.link.startsWith("http")
-                                ? "_blank"
-                                : undefined
-                            }
-                            rel={
-                              item.link.startsWith("http")
-                                ? "noopener noreferrer"
-                                : undefined
-                            }
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e8962e]/10 hover:bg-[#e8962e]/20 border border-[#e8962e]/30 text-xs font-semibold text-[#b86a16] transition-colors cursor-pointer group"
-                          >
-                            <span className="underline underline-offset-2">
-                              {item.linkText || "Learn More"}
-                            </span>
-                            <ExternalLink className="w-3 h-3 text-[#e8962e]" />
-                          </a>
-                        ) : (
-                          <span className="text-xs text-[#9396ae]">—</span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="py-3.5 px-4 text-xs">
-                        {item.startDate || item.endDate ? (
-                          <div className="space-y-1">
-                            <div className="inline-flex items-center gap-1 text-[#1c1f4a]">
-                              <Clock className="w-3.5 h-3.5 text-[#b86a16]" />
-                              <span>
-                                {item.startDate
-                                  ? format(
-                                      new Date(item.startDate),
-                                      "dd MMM yyyy",
-                                    )
-                                  : "Now"}
-                                {" → "}
-                                {item.endDate
-                                  ? format(
-                                      new Date(item.endDate),
-                                      "dd MMM yyyy",
-                                    )
-                                  : "Indefinite"}
-                              </span>
-                            </div>
-                            {expired && (
-                              <div className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
-                                Expired
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-[#5a5e7a]">
-                            Until Inactive
-                          </span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="py-3.5 px-4 text-center">
-                        <div className="flex flex-col items-center justify-center gap-1">
-                          {item.isActive ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                              Active Live
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-gray-100 border border-gray-200 text-gray-600 text-xs font-medium">
-                              Inactive
-                            </span>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={toggleLoadingId === item.id}
-                            onClick={() => handleToggleActive(item)}
-                            className="text-[11px] font-semibold text-[#b86a16] hover:underline cursor-pointer disabled:opacity-50"
-                          >
-                            {toggleLoadingId === item.id ? (
-                              <Loader2 className="w-3 h-3 animate-spin inline" />
-                            ) : item.isActive ? (
-                              "Deactivate"
-                            ) : (
-                              "Set Active"
-                            )}
-                          </button>
-                        </div>
-                      </TableCell>
-
-                      <TableCell className="py-3.5 px-4 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleOpenEdit(item)}
-                            className="h-8 w-8 text-[#1c1f4a] hover:bg-[#1c1f4a]/10 rounded-lg cursor-pointer"
-                            title="Edit Marquee"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setDeleteTarget(item)}
-                            className="h-8 w-8 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
-                            title="Delete Marquee"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+          <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
-
-        <TablePaginationFooter pagination={pagination} />
-      </div>
+      )}
 
       <Dialog
         open={modalOpen}
@@ -721,23 +702,19 @@ function MarqueesDashboardContent() {
           if (!open) setEditingMarquee(null);
         }}
       >
-        <DialogContent className="sm:max-w-[580px] max-h-[92vh] overflow-y-auto [&>button]:text-white/80 hover:[&>button]:text-white hover:[&>button]:bg-white/10 [&>button]:z-50">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-4 rounded-t-3xl flex flex-row items-center gap-2">
-            <DialogTitle className="text-white text-md font-bold">
-              {editingMarquee
-                ? "Edit Marquee Announcement"
-                : "Create Marquee Announcement"}
+        <DialogContent className="sm:max-w-[580px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingMarquee ? "Edit marquee announcement" : "Create marquee announcement"}
             </DialogTitle>
+            <DialogDescription>
+              Shown as a scrolling banner under the website header.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-3 pt-1">
-            <div className="space-y-1">
-              <Label
-                htmlFor="mq-title"
-                className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider"
-              >
-                Title Tag / Category *
-              </Label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="mq-title">Title tag / category</Label>
               <Input
                 id="mq-title"
                 required
@@ -746,101 +723,51 @@ function MarqueesDashboardContent() {
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, title: e.target.value }))
                 }
-                className="h-9 rounded-xl border-[#e8dcc4] focus:border-[#b86a16] text-xs"
               />
-              <p className="text-[11px] text-[#5a5e7a]">
-                Displayed as a high-contrast badge at the beginning of each
-                loop.
+              <p className="text-xs text-muted-foreground">
+                Displayed as a high-contrast badge at the beginning of each loop.
               </p>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label
-                  htmlFor="mq-content"
-                  className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider"
-                >
-                  Announcement Content *
-                </Label>
+                <Label htmlFor="mq-content">Announcement content</Label>
                 <div className="inline-flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => executeCommand("bold")}
-                    className={`h-7 w-7 rounded-lg text-xs font-bold transition-colors flex items-center justify-center cursor-pointer border ${
-                      activeStyles.bold
-                        ? "bg-[#1c1f4a] text-white border-[#1c1f4a]"
-                        : "text-[#1c1f4a] hover:bg-gray-50 border-[#e8dcc4]"
-                    }`}
-                    title="Bold"
-                  >
-                    <Bold className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => executeCommand("italic")}
-                    className={`h-7 w-7 rounded-lg text-xs transition-colors flex items-center justify-center cursor-pointer border ${
-                      activeStyles.italic
-                        ? "bg-[#1c1f4a] text-white border-[#1c1f4a]"
-                        : "text-[#1c1f4a] hover:bg-gray-50 border-[#e8dcc4]"
-                    }`}
-                    title="Italic"
-                  >
-                    <Italic className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => executeCommand("underline")}
-                    className={`h-7 w-7 rounded-lg text-xs transition-colors flex items-center justify-center cursor-pointer border ${
-                      activeStyles.underline
-                        ? "bg-[#1c1f4a] text-white border-[#1c1f4a]"
-                        : "text-[#1c1f4a] hover:bg-gray-50 border-[#e8dcc4]"
-                    }`}
-                    title="Underline"
-                  >
-                    <Underline className="w-3.5 h-3.5" />
-                  </button>
+                  {toolbarButton("bold", "Bold", Bold)}
+                  {toolbarButton("italic", "Italic", Italic)}
+                  {toolbarButton("underline", "Underline", Underline)}
                 </div>
               </div>
 
               <div
+                id="mq-content"
                 ref={editorRef}
                 contentEditable
                 onInput={handleEditorInput}
                 onKeyUp={checkActiveStyles}
                 onMouseUp={checkActiveStyles}
-                className="min-h-[80px] max-h-[130px] overflow-y-auto p-3 text-xs rounded-xl border border-[#e8dcc4] bg-white outline-none focus:border-[#b86a16] leading-relaxed whitespace-pre-wrap break-words text-[#1c1f4a] [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic [&_u]:underline"
+                className="max-h-[130px] min-h-[80px] overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-input bg-background p-3 text-sm leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_b]:font-bold [&_strong]:font-bold [&_i]:italic [&_em]:italic [&_u]:underline"
               />
-              <p className="text-[11px] text-[#5a5e7a]">
-                Type announcement message. Format with Bold, Italic, and Underline. Action link can be specified below.
+              <p className="text-xs text-muted-foreground">
+                Format with bold, italic and underline. An action link can be added below.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white/70 border border-[#e8dcc4]">
-              <div className="space-y-1">
-                <Label
-                  htmlFor="mq-link"
-                  className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider"
-                >
-                  Direct Action Link (URL)
-                </Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="mq-link">Action link (URL)</Label>
                 <Input
                   id="mq-link"
-                  placeholder="e.g. /offerings#retreats or https://..."
+                  placeholder="e.g. /offerings#retreats or https://…"
                   value={formData.link}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, link: e.target.value }))
                   }
-                  className="h-9 rounded-xl bg-white border-[#e8dcc4] text-xs"
                 />
               </div>
 
-              <div className="space-y-1">
-                <Label
-                  htmlFor="mq-link-text"
-                  className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider"
-                >
-                  Link Hyperlink Title
-                </Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="mq-link-text">Link text</Label>
                 <Input
                   id="mq-link-text"
                   placeholder="e.g. Register Now, Explore Offerings"
@@ -851,16 +778,13 @@ function MarqueesDashboardContent() {
                       linkText: e.target.value,
                     }))
                   }
-                  className="h-9 rounded-xl bg-white border-[#e8dcc4] text-xs"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                  Start Date (Optional)
-                </Label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="block">Start date (optional)</Label>
                 <DatePicker
                   value={formData.startDate}
                   onChange={(d) =>
@@ -870,10 +794,8 @@ function MarqueesDashboardContent() {
                 />
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                  End After Date (Optional)
-                </Label>
+              <div className="space-y-1.5">
+                <Label className="block">End after date (optional)</Label>
                 <DatePicker
                   value={formData.endDate}
                   onChange={(d) =>
@@ -884,17 +806,14 @@ function MarqueesDashboardContent() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl bg-white/60 border border-[#e8dcc4]">
-              <div className="space-y-0.5 pr-4">
-                <Label
-                  htmlFor="mq-active"
-                  className="text-xs font-bold text-[#1c1f4a] cursor-pointer block"
-                >
-                  Set as Active Header Banner
+            <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="mq-active" className="cursor-pointer">
+                  Set as active header banner
                 </Label>
-                <p className="text-[11px] text-[#5a5e7a]">
-                  Only one marquee will be live at a time. Enabling this
-                  deactivates other active marquees.
+                <p className="text-xs text-muted-foreground">
+                  Only one marquee is live at a time. Enabling this deactivates
+                  other active marquees.
                 </p>
               </div>
               <Checkbox
@@ -903,84 +822,52 @@ function MarqueesDashboardContent() {
                 onCheckedChange={(checked) =>
                   setFormData((prev) => ({ ...prev, isActive: !!checked }))
                 }
-                className="h-5 w-5 rounded-md border-[#1c1f4a]/40 data-[state=checked]:bg-[#1c1f4a] data-[state=checked]:border-[#1c1f4a] cursor-pointer shrink-0"
+                className="shrink-0 cursor-pointer"
               />
             </div>
 
-            <div className="pt-3 border-t border-[#e8dcc4]/50 flex items-center justify-end gap-3">
+            <DialogFooter>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => setModalOpen(false)}
-                className="h-10 px-4 rounded-xl text-xs font-semibold text-[#5a5e7a] hover:bg-gray-50"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="h-10 px-6 rounded-xl bg-[#1c1f4a] hover:bg-[#282d6b] text-white text-xs font-semibold shadow-md cursor-pointer transition-all"
-              >
-                {formLoading ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
-                    Saving...
-                  </>
-                ) : editingMarquee ? (
-                  "Update Marquee"
-                ) : (
-                  "Create Marquee"
-                )}
+              <Button type="submit" disabled={formLoading}>
+                {formLoading && <Loader2 className="animate-spin" />}
+                {formLoading
+                  ? "Saving…"
+                  : editingMarquee
+                    ? "Update marquee"
+                    : "Create marquee"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-      >
-        <AlertDialogContent className="rounded-2xl border border-[#e8dcc4] bg-white max-w-md p-6">
-          <AlertDialogHeader className="flex flex-col items-center text-center sm:text-center">
-            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-600 mx-auto mb-3">
-              <AlertCircle className="w-6 h-6" />
-            </div>
-            <AlertDialogTitle className="text-lg font-serif text-[#1c1f4a] text-center">
-              Delete Marquee Announcement?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed text-center max-w-sm mx-auto">
-              Are you sure you want to permanently delete &quot;
-              {deleteTarget?.title}&quot;? If this marquee is currently live, it
-              will immediately stop displaying across the website.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-5 flex flex-row items-center justify-center sm:justify-center gap-3">
-            <AlertDialogCancel className="h-9 px-5 rounded-xl text-xs font-semibold">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="h-9 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
-            >
-              Confirm Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        tone="destructive"
+        title="Delete this marquee?"
+        description={
+          <>
+            &quot;{deleteTarget?.title}&quot; will be permanently deleted. If it is
+            currently live, it stops displaying across the website immediately.
+          </>
+        }
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
 
 export default function MarqueesDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-10 flex items-center justify-center min-h-[60vh]">
-          <Loader2 className="w-8 h-8 animate-spin text-[#b86a16]" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={5} />}>
       <MarqueesDashboardContent />
     </Suspense>
   );

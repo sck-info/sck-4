@@ -9,15 +9,13 @@ import {
   MessageSquare,
   Reply as ReplyIcon,
   Trash2,
-  CheckCircle,
   Loader2,
   AlertCircle,
   AlertTriangle,
   Mail,
   Phone,
-  Calendar,
-  X,
   Search,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   Table,
@@ -30,22 +28,33 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -53,6 +62,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 
 interface QueryRow {
@@ -281,323 +295,319 @@ function QueriesPageContent() {
     });
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">Contact Queries Queue</h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">Review contact inquiries submitted by users and reply directly using your WhatsApp gateway.</p>
-        </div>
-      </div>
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Queries</Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+  const hasFilters = !!searchQuery || statusFilter !== "all";
+
+  const statusBadge = (query: QueryRow) => (
+    <StatusBadge tone={query.status === "replied" ? "success" : "warning"}>
+      {query.status === "replied" ? "Replied" : "Pending"}
+    </StatusBadge>
+  );
+
+  const rowActions = (query: QueryRow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${query.name}`}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onSelect={() => handleOpenReply(query)}>
+          <ReplyIcon />
+          {query.status === "replied" ? "View conversation" : "Send WhatsApp reply"}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            setDeleteQueryId(query.id);
+            setDeleteDialogOpen(true);
+          }}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 /> Delete query
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const replyPreview = (query: QueryRow) =>
+    query.replyMessage ? (
+      <div className="mt-2 rounded-md border bg-muted/40 p-2">
+        <p className="text-xs font-medium text-muted-foreground">Reply sent</p>
+        <p className="text-sm italic">&ldquo;{query.replyMessage}&rdquo;</p>
+      </div>
+    ) : null;
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="Contact queries"
+        description="Review inquiries submitted by users and reply directly through your WhatsApp gateway."
+      />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
-              placeholder="Search customer name, email, phone, message..."
+              type="search"
+              aria-label="Search queries"
+              placeholder="Search by name, email, phone or message…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full sm:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Query Status</Label>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
+            <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
+              <SelectValue placeholder="All queries" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Queries</SelectItem>
-              <SelectItem value="pending">Pending Only</SelectItem>
-              <SelectItem value="replied">Replied Only</SelectItem>
+              <SelectItem value="all">All queries</SelectItem>
+              <SelectItem value="pending">Pending only</SelectItem>
+              <SelectItem value="replied">Replied only</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 sm:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">Loading queries queue...</p>
-        </div>
+        <PageLoader rows={6} />
       ) : error ? (
-        <div className="p-6 border border-[#c4796a]/20 bg-[#faf0ee] rounded-2xl text-center text-[#c4796a]">
-          <AlertCircle className="w-8 h-8 mx-auto mb-3" />
-          <p className="text-sm font-semibold">{error}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : queries.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <MessageSquare className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">No queries found</h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search query or status filter to find inquiries.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={MessageSquare}
+            title="No queries found"
+            description="Try adjusting your search or status filter to find inquiries."
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Customer Name</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Contact Details</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Message</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Created At</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Status</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">Actions</TableHead>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Customer</TableHead>
+                  <TableHead>Contact details</TableHead>
+                  <TableHead>Message</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-12 pr-4 text-right">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {queries.map((query) => (
-                  <TableRow
-                    key={query.id}
-                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
-                  >
-                    <TableCell className="py-3 px-4 text-xs font-bold text-[#1c1f4a]">{query.name}</TableCell>
-                    <TableCell className="py-3 px-4 text-xs text-[#5a5e7a]">
-                      <div className="flex flex-col gap-1 font-medium">
+                  <TableRow key={query.id}>
+                    <TableCell className="px-4 py-3 text-sm font-medium">{query.name}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      <div className="flex flex-col gap-1">
                         <span className="flex items-center gap-1.5">
-                          <Mail className="w-3.5 h-3.5 text-[#9396ae]" /> {query.email}
+                          <Mail className="size-3.5 shrink-0" /> {query.email}
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <Phone className="w-3.5 h-3.5 text-[#9396ae]" /> {query.phoneCode} {query.phone}
+                          <Phone className="size-3.5 shrink-0" /> {query.phoneCode} {query.phone}
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs text-[#5a5e7a] max-w-[280px]">
+                    <TableCell className="max-w-[280px] whitespace-normal text-sm text-muted-foreground">
                       <p className="line-clamp-2" title={query.message}>{query.message}</p>
-                      {query.replyMessage && (
-                        <div className="mt-1.5 p-2 bg-white/80 border border-[#e8dcc4] rounded-xl">
-                          <span className="text-[10px] font-bold text-[#b86a16] block uppercase tracking-wide">Reply Dispatched:</span>
-                          <p className="text-[11px] text-[#1c1f4a] font-medium leading-relaxed italic">"{query.replyMessage}"</p>
-                        </div>
-                      )}
+                      {replyPreview(query)}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs text-[#5a5e7a] font-semibold">{formatDate(query.createdAt)}</TableCell>
-                    <TableCell className="py-3 px-4 text-xs">
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase ${
-                        query.status === "replied"
-                          ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                          : "bg-[#b86a16]/15 text-[#b86a16]"
-                      }`}>
-                        {query.status === "replied" ? "Replied" : "Pending"}
-                      </span>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      {formatDate(query.createdAt)}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-2">
-                        <button
-                          onClick={() => handleOpenReply(query)}
-                          className={`p-2 border border-transparent rounded-xl transition-all cursor-pointer ${
-                            query.status === "replied"
-                              ? "hover:bg-[#1c1f4a]/10 text-[#1c1f4a] hover:border-[#1c1f4a]/30"
-                              : "bg-[#1c1f4a]/10 border-[#1c1f4a]/30 text-[#1c1f4a] hover:bg-[#1c1f4a]/20"
-                          }`}
-                          title={query.status === "replied" ? "View Conversation / Follow up" : "Send WhatsApp Reply"}
-                        >
-                          <ReplyIcon className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            setDeleteQueryId(query.id);
-                            setDeleteDialogOpen(true);
-                          }}
-                          className="p-2 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                          title="Delete Query"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </TableCell>
+                    <TableCell>{statusBadge(query)}</TableCell>
+                    <TableCell className="pr-4 text-right">{rowActions(query)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {queries.map((query) => (
+              <Card key={query.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{query.name}</p>
+                    <p className="text-xs text-muted-foreground">{formatDate(query.createdAt)}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {statusBadge(query)}
+                    {rowActions(query)}
+                  </div>
+                </div>
+                <div className="space-y-1 text-xs text-muted-foreground">
+                  <p className="flex items-center gap-1.5 break-all">
+                    <Mail className="size-3.5 shrink-0" /> {query.email}
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <Phone className="size-3.5 shrink-0" /> {query.phoneCode} {query.phone}
+                  </p>
+                </div>
+                <div className="text-sm">
+                  <p className="line-clamp-3 break-words">{query.message}</p>
+                  {replyPreview(query)}
+                </div>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={replyDialogOpen} onOpenChange={(open) => { if (!open) setReplyDialogOpen(false); }}>
-        <DialogContent className="max-w-lg border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5">
-            <DialogTitle className="text-sm font-bold flex items-center gap-2 text-white">
-              <ReplyIcon className="w-4.5 h-4.5 text-[#b86a16]" />
-              Reply via WhatsApp gateway
-            </DialogTitle>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Reply via WhatsApp</DialogTitle>
+            <DialogDescription>
+              Your reply is sent to the customer&apos;s phone through the WhatsApp gateway.
+            </DialogDescription>
           </DialogHeader>
 
           {activeQuery && (
-            <form onSubmit={handleSendReply} className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-xs">
+            <form onSubmit={handleSendReply} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Customer</span>
-                  <span className="font-bold text-[#1c1f4a]">{activeQuery.name}</span>
+                  <p className="text-xs text-muted-foreground">Customer</p>
+                  <p className="font-medium">{activeQuery.name}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Phone number</span>
-                  <span className="font-mono font-bold text-[#1c1f4a]">{activeQuery.phoneCode} {activeQuery.phone}</span>
+                  <p className="text-xs text-muted-foreground">Phone number</p>
+                  <p className="font-medium">{activeQuery.phoneCode} {activeQuery.phone}</p>
                 </div>
               </div>
 
-              <div className="p-3 bg-white/30 border border-[#e8dcc4] rounded-xl text-xs space-y-1.5">
-                <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Original Message:</span>
-                <p className="text-[#1c1f4a] leading-relaxed italic">
-                  "{activeQuery.message}"
-                </p>
+              <div className="space-y-1.5 rounded-md border bg-muted/40 p-3 text-sm">
+                <p className="text-xs font-medium text-muted-foreground">Original message</p>
+                <p className="whitespace-pre-wrap break-words">{activeQuery.message}</p>
               </div>
 
               {activeQueryReplies.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase tracking-wider">Dispatched Replies ({activeQueryReplies.length})</span>
-                  <div className="max-h-[160px] overflow-y-auto space-y-2 pr-1 divide-y divide-[#e8dcc4]/20 border border-[#e8dcc4]/40 rounded-xl p-3 bg-white/10">
+                  <p className="text-sm font-medium">
+                    Previous replies ({activeQueryReplies.length})
+                  </p>
+                  <div className="max-h-40 divide-y overflow-y-auto rounded-md border px-3">
                     {activeQueryReplies.map((reply, index) => (
-                      <div key={reply.id} className={`text-xs space-y-1 ${index > 0 ? "pt-2" : ""}`}>
-                        <div className="flex justify-between items-center text-[9px] text-[#5a5e7a] font-semibold">
-                          <span className="text-[#b86a16]">ADMIN REPLY #{index + 1}</span>
+                      <div key={reply.id} className="space-y-1 py-2 text-sm">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>Reply #{index + 1}</span>
                           <span>{formatDate(reply.createdAt)}</span>
                         </div>
-                        <p className="text-[#1c1f4a] font-medium leading-relaxed break-words whitespace-pre-wrap">
-                          {reply.message}
-                        </p>
+                        <p className="whitespace-pre-wrap break-words">{reply.message}</p>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
               {loadingReplies && (
-                <div className="flex items-center justify-center py-4 gap-1.5 text-xs text-[#5a5e7a]">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#b86a16]" />
-                  <span>Loading dispatch log...</span>
+                <div className="flex items-center justify-center gap-2 py-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" />
+                  <span>Loading previous replies…</span>
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="replyText" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Reply Message
-                </Label>
-                <textarea
+              <div className="space-y-1.5">
+                <Label htmlFor="replyText">Reply message</Label>
+                <Textarea
                   id="replyText"
                   rows={4}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   disabled={replyLoading}
-                  placeholder="Type message to dispatch to seeker's phone..."
-                  className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                  placeholder="Type the message to send to the customer's phone..."
                   required
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+              <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setReplyDialogOpen(false)}
                   disabled={replyLoading}
-                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={replyLoading}
-                  className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-                >
-                  {replyLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send WhatsApp message"}
+                <Button type="submit" disabled={replyLoading}>
+                  {replyLoading && <Loader2 className="animate-spin" />}
+                  Send WhatsApp message
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           )}
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                Delete Contact Query
-              </AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to delete this contact query? This action cannot be undone.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9"
-            >
-              Delete
-            </AlertDialogAction>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        tone="destructive"
+        title="Delete this query?"
+        description="This contact query will be permanently deleted. This action cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
+
+      <AlertDialog
+        open={!!blockedDeleteReason}
+        onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia tone="warning">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Deletion blocked</AlertDialogTitle>
+            <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 }
 
 export default function QueriesPage() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-      </div>
-    }>
+    <Suspense fallback={<PageLoader rows={6} />}>
       <QueriesPageContent />
     </Suspense>
   );

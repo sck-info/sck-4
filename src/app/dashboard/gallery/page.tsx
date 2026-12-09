@@ -10,8 +10,7 @@ import {
   Camera,
   Plus,
   Trash2,
-  Edit2,
-  CheckCircle,
+  Pencil,
   Loader2,
   AlertCircle,
   Upload,
@@ -19,30 +18,27 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
-import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -52,6 +48,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 import Image from "next/image";
 
@@ -350,253 +351,225 @@ function GalleryCrudPageContent() {
     }
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Manage Gallery Items
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Publish pictures to the masonry gallery page, or select specific highlights to stream in the marquee track.
-          </p>
-        </div>
-        <button
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs shadow-sm transition-all shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Create Gallery Item
-        </button>
-      </div>
+  const hasFilters = !!searchQuery || statusFilter !== "all";
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Gallery</Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="Gallery"
+        description="Publish pictures to the gallery page, or select specific highlights to stream in the marquee track."
+        actions={
+          <Button onClick={handleOpenCreate}>
+            <Plus /> Create gallery item
+          </Button>
+        }
+      />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
-              placeholder="Search by caption text description..."
+              type="search"
+              aria-label="Search gallery"
+              placeholder="Search by caption…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full sm:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Display status</Label>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by status">
+              <SelectValue placeholder="All items" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Items</SelectItem>
-              <SelectItem value="active">Active Only</SelectItem>
-              <SelectItem value="inactive">Inactive Only</SelectItem>
+              <SelectItem value="all">All items</SelectItem>
+              <SelectItem value="active">Active only</SelectItem>
+              <SelectItem value="inactive">Inactive only</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 sm:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading gallery items...
-          </p>
-        </div>
+        <PageLoader rows={5} />
       ) : error ? (
-        <div className="p-6 border border-[#c4796a]/20 bg-[#faf0ee] rounded-2xl text-center text-[#c4796a]">
-          <AlertCircle className="w-8 h-8 mx-auto mb-3" />
-          <p className="text-sm font-semibold">{error}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : items.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <Camera className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No gallery items found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search criteria or status filter to locate gallery items.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={Camera}
+            title={hasFilters ? "No matching gallery items" : "No gallery items yet"}
+            description={
+              hasFilters
+                ? "Try adjusting your search or status filter."
+                : "Create a gallery item to publish a picture on the gallery page."
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button onClick={handleOpenCreate}>
+                  <Plus /> Create gallery item
+                </Button>
+              )
+            }
+          />
+        </Card>
       ) : (
-        <div className="p-1">
+        <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
-            <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Preview
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Caption
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Show in Marquee track
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Order Weight
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Status
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
-                      !item.isActive ? "opacity-60" : ""
-                    }`}
-                  >
-                    <TableCell className="py-3 px-4">
-                      <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-[#e8dcc4]/60">
-                        <Image
-                          src={item.imageUrl}
-                          alt={item.caption || "Gallery item"}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a] max-w-[200px] truncate">
-                      {item.caption || <span className="text-gray-400 italic">No caption provided</span>}
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a]">
-                      <button
-                        onClick={() => handleToggleScroll(item)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all cursor-pointer ${
-                          item.showInScroll
-                            ? "bg-[#b86a16]/10 text-[#b86a16]"
-                            : "bg-[#9396ae]/10 text-[#5a5e7a] hover:bg-[#b86a16]/10 hover:text-[#b86a16]"
-                        }`}
-                      >
-                        {item.showInScroll ? "Streaming" : "Toggle track"}
-                      </button>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a] font-mono">
-                      {item.sortOrder}
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs">
-                      <button
-                        onClick={() => handleToggleActive(item)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all cursor-pointer ${
-                          item.isActive
-                            ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                            : "bg-[#9396ae]/10 text-[#5a5e7a] hover:bg-[#b86a16]/10 hover:text-[#b86a16]"
-                        }`}
-                      >
-                        {item.isActive ? "Active" : "Activate"}
-                      </button>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-2">
-                        <button
-                          onClick={() => handleOpenEdit(item)}
-                          className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleOpenDelete(item.id)}
-                          className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+
+          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+            {items.map((item) => (
+              <Card key={item.id} className="gap-0 overflow-hidden py-0">
+                <div className="relative aspect-[4/3] w-full bg-muted">
+                  <Image
+                    src={item.imageUrl}
+                    alt={item.caption || "Gallery item"}
+                    fill
+                    sizes="(min-width: 1536px) 20vw, (min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 480px) 50vw, 100vw"
+                    className={`object-cover ${!item.isActive ? "opacity-60" : ""}`}
+                  />
+                </div>
+                <div className="flex flex-1 flex-col gap-3 p-4">
+                  <div className="min-w-0 space-y-1">
+                    <p className="line-clamp-2 text-sm font-medium">
+                      {item.caption || (
+                        <span className="italic text-muted-foreground">No caption</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Order {item.sortOrder}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(item)}
+                      title={item.isActive ? "Click to hide" : "Click to activate"}
+                      className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <StatusBadge tone={item.isActive ? "success" : "neutral"}>
+                        {item.isActive ? "Active" : "Inactive"}
+                      </StatusBadge>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleScroll(item)}
+                      title={
+                        item.showInScroll
+                          ? "Click to remove from marquee track"
+                          : "Click to stream in marquee track"
+                      }
+                      className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <StatusBadge tone={item.showInScroll ? "warning" : "neutral"}>
+                        {item.showInScroll ? "In marquee" : "Not in marquee"}
+                      </StatusBadge>
+                    </button>
+                  </div>
+                  <div className="mt-auto flex items-center justify-end gap-1 border-t pt-3">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenEdit(item)}
+                    >
+                      <Pencil /> Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenDelete(item.id)}
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 /> Delete
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-[480px] border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5">
-            <DialogTitle className="text-white text-sm font-bold">
-              {editingId ? "Edit Gallery Item" : "Add Gallery Item"}
-            </DialogTitle>
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Edit gallery item" : "Add gallery item"}</DialogTitle>
+            <DialogDescription>
+              {editingId
+                ? "Update the details or replace the image."
+                : "Upload an image and choose where it appears."}
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-semibold rounded-xl flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Caption Label
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="galleryCaption">Caption</Label>
               <Input
+                id="galleryCaption"
                 value={formData.caption}
                 onChange={(e) => setFormData({ ...formData, caption: e.target.value })}
-                placeholder="Brief caption details..."
-                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
+                placeholder="Brief caption"
                 disabled={formLoading}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Order Weight
-                </Label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="galleryOrder">Order</Label>
                 <Input
+                  id="galleryOrder"
                   type="text"
                   value={formData.sortOrder}
-                  onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })}
-                  placeholder="Sort order number..."
-                  className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs font-mono"
+                  onChange={(e) =>
+                    setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })
+                  }
+                  placeholder="Sort order number"
                   disabled={formLoading}
                   required
                 />
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Display status
-                </Label>
+              <div className="space-y-1.5">
+                <Label>Display status</Label>
                 <Select
                   value={formData.isActive ? "true" : "false"}
                   onValueChange={(val) => setFormData({ ...formData, isActive: val === "true" })}
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -607,128 +580,93 @@ function GalleryCrudPageContent() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                Marquee scrolling list options
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="showInScroll"
+                checked={formData.showInScroll}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, showInScroll: checked === true })
+                }
+                disabled={formLoading}
+              />
+              <Label htmlFor="showInScroll" className="cursor-pointer font-normal">
+                Show this image in the marquee track
               </Label>
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="showInScroll"
-                  checked={formData.showInScroll}
-                  onChange={(e) => setFormData({ ...formData, showInScroll: e.target.checked })}
-                  disabled={formLoading}
-                  className="rounded border-[#e8dcc4] text-[#b86a16] focus:ring-[#b86a16] cursor-pointer"
-                />
-                <label htmlFor="showInScroll" className="text-xs font-medium text-[#1c1f4a] cursor-pointer">
-                  Stream this image inside marquee marquee track
-                </label>
-              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                Gallery Image File
-              </Label>
-              <div className="relative border-2 border-dashed border-[#e8dcc4] bg-white/20 hover:bg-gray-50/50 transition-all rounded-xl p-4 text-center cursor-pointer">
+            <div className="space-y-1.5">
+              <Label>Gallery image</Label>
+              <div className="relative rounded-lg border border-dashed bg-muted/30 p-4 text-center transition-colors hover:bg-muted/50">
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                  aria-label="Choose gallery image file"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   disabled={formLoading}
                 />
-                <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                <span className="text-xs font-semibold text-[#1c1f4a] block">
-                  {selectedFile ? selectedFile.name : "Click to choose gallery image file"}
+                <Upload className="mx-auto mb-2 size-6 text-muted-foreground" />
+                <span className="block break-all text-sm font-medium">
+                  {selectedFile ? selectedFile.name : "Click to choose an image"}
                 </span>
-                <span className="text-[10px] text-gray-400 mt-1 block">
+                <span className="mt-1 block text-xs text-muted-foreground">
                   PNG, JPG, or WEBP up to 5MB.
                 </span>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-              >
-                {formLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Item"}
+              <Button type="submit" disabled={formLoading}>
+                {formLoading && <Loader2 className="animate-spin" />}
+                Save item
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete Gallery Item</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to permanently delete this gallery image from the database? This action is irreversible.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete
-            </AlertDialogAction>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        tone="destructive"
+        title="Delete this gallery item?"
+        description="This image will be permanently removed from the gallery. This can't be undone."
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
+
+      <AlertDialog
+        open={!!blockedDeleteReason}
+        onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia tone="warning">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Can&apos;t delete this item</AlertDialogTitle>
+            <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 }
 
 export default function GalleryCrudPage() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-      </div>
-    }>
+    <Suspense fallback={<PageLoader rows={5} />}>
       <GalleryCrudPageContent />
     </Suspense>
   );

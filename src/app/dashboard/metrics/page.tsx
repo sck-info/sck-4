@@ -16,12 +16,11 @@ import {
   TrendingUp,
   Plus,
   Trash2,
-  Edit2,
-  CheckCircle,
+  Pencil,
   Loader2,
   AlertCircle,
-  Search,
   AlertTriangle,
+  Search,
 } from "lucide-react";
 import {
   Table,
@@ -33,23 +32,27 @@ import {
 } from "@/components/ui/table";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
   SelectContent,
@@ -58,6 +61,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 
 type MetricRow = {
   id: string;
@@ -319,123 +327,146 @@ function MetricsCrudPageContent() {
     }
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Manage Our Impact Metrics
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Display live stats (e.g. Experience years, Sessions done) on the
-            homepage.
-          </p>
-        </div>
-        <button
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs shadow-sm transition-all shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Create Metric
-        </button>
-      </div>
+  const hasFilters = !!searchQuery || statusFilter !== "all";
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Search Metrics
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+  const statusToggle = (metric: MetricRow) => (
+    <button
+      type="button"
+      onClick={() => handleToggleActive(metric)}
+      title={metric.isActive ? "Click to deactivate" : "Click to activate"}
+      className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <StatusBadge tone={metric.isActive ? "success" : "neutral"}>
+        {metric.isActive ? "Active" : "Inactive"}
+      </StatusBadge>
+    </button>
+  );
+
+  const rowActions = (metric: MetricRow) => (
+    <div className="inline-flex items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenEdit(metric)}
+        aria-label="Edit metric"
+        title="Edit"
+      >
+        <Pencil />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenDelete(metric.id)}
+        aria-label="Delete metric"
+        title="Delete"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="Impact Metrics"
+        description="Live stats (e.g. years of experience, sessions done) shown on the homepage."
+        actions={
+          <Button onClick={handleOpenCreate}>
+            <Plus /> Create metric
+          </Button>
+        }
+      />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
-              placeholder="Search by label or metric value..."
+              type="search"
+              aria-label="Search metrics"
+              placeholder="Search by label or value…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full sm:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Display status
-          </Label>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by status">
+              <SelectValue placeholder="All metrics" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Metrics</SelectItem>
-              <SelectItem value="active">Active Only</SelectItem>
-              <SelectItem value="inactive">Inactive Only</SelectItem>
+              <SelectItem value="all">All metrics</SelectItem>
+              <SelectItem value="active">Active only</SelectItem>
+              <SelectItem value="inactive">Inactive only</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 sm:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading metrics...
-          </p>
-        </div>
+        <PageLoader rows={5} />
       ) : error ? (
-        <div className="p-6 border border-[#c4796a]/20 bg-[#faf0ee] rounded-2xl text-center text-[#c4796a]">
-          <AlertCircle className="w-8 h-8 mx-auto mb-3" />
-          <p className="text-sm font-semibold">{error}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : metricsList.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <TrendingUp className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No metrics found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search criteria or status filter to locate impact
-            metrics.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={TrendingUp}
+            title={hasFilters ? "No matching metrics" : "No metrics yet"}
+            description={
+              hasFilters
+                ? "Try adjusting your search or status filter."
+                : "Create a metric to show a live stat on the homepage."
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button onClick={handleOpenCreate}>
+                  <Plus /> Create metric
+                </Button>
+              )
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Figure / Value
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Label
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Order Weight
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Status
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">
-                    Actions
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Figure / value</TableHead>
+                  <TableHead>Label</TableHead>
+                  <TableHead>Order weight</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-4 text-right">
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -443,112 +474,97 @@ function MetricsCrudPageContent() {
                 {metricsList.map((metric) => (
                   <TableRow
                     key={metric.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
-                      !metric.isActive ? "opacity-60" : ""
-                    }`}
+                    className={!metric.isActive ? "opacity-70" : undefined}
                   >
-                    <TableCell className="py-3 px-4 text-sm font-extrabold text-[#b86a16]">
+                    <TableCell className="px-4 py-3 text-sm font-semibold text-[#b86a16]">
                       {metric.num}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-bold text-[#1c1f4a]">
-                      {metric.label}
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a] font-mono">
+                    <TableCell className="text-sm">{metric.label}</TableCell>
+                    <TableCell className="font-mono text-sm text-muted-foreground">
                       {metric.sortOrder}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs">
-                      <button
-                        onClick={() => handleToggleActive(metric)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all cursor-pointer ${
-                          metric.isActive
-                            ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                            : "bg-[#9396ae]/10 text-[#5a5e7a] hover:bg-[#b86a16]/10 hover:text-[#b86a16]"
-                        }`}
-                      >
-                        {metric.isActive ? "Active" : "Activate"}
-                      </button>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-2">
-                        <button
-                          onClick={() => handleOpenEdit(metric)}
-                          className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleOpenDelete(metric.id)}
-                          className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </TableCell>
+                    <TableCell>{statusToggle(metric)}</TableCell>
+                    <TableCell className="pr-4 text-right">{rowActions(metric)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {metricsList.map((metric) => (
+              <Card
+                key={metric.id}
+                className={`gap-3 p-4 ${!metric.isActive ? "opacity-70" : ""}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold text-[#b86a16]">{metric.num}</p>
+                    <p className="text-sm">{metric.label}</p>
+                  </div>
+                  {rowActions(metric)}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  {statusToggle(metric)}
+                  <span className="text-xs text-muted-foreground">
+                    Order {metric.sortOrder}
+                  </span>
+                </div>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-[420px] border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5">
-            <DialogTitle className="text-white text-sm font-bold">
-              {editingId ? "Edit Impact Metric" : "Add Impact Metric"}
-            </DialogTitle>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Edit impact metric" : "Add impact metric"}</DialogTitle>
+            <DialogDescription>
+              Shown as a stat on the homepage, e.g. &quot;15+&quot; with &quot;Years of experience&quot;.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-semibold rounded-xl flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Figure / Value (e.g. 10+, 500+)
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="metric-num">Figure / value</Label>
               <Input
+                id="metric-num"
                 value={formData.num}
-                onChange={(e) =>
-                  setFormData({ ...formData, num: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, num: e.target.value })}
                 placeholder="e.g. 15+, 100%"
-                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={formLoading}
                 required
               />
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Label Description
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="metric-label">Label description</Label>
               <Input
+                id="metric-label"
                 value={formData.label}
-                onChange={(e) =>
-                  setFormData({ ...formData, label: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, label: e.target.value })}
                 placeholder="e.g. Years of experience"
-                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={formLoading}
                 required
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Order Weight
-                </Label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="metric-order">Order weight</Label>
                 <Input
+                  id="metric-order"
                   type="text"
                   value={formData.sortOrder}
                   onChange={(e) =>
@@ -557,17 +573,15 @@ function MetricsCrudPageContent() {
                       sortOrder: parseInt(e.target.value) || 0,
                     })
                   }
-                  placeholder="Sort order number..."
-                  className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs font-mono"
+                  placeholder="Sort order number"
+                  className="font-mono"
                   disabled={formLoading}
                   required
                 />
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Display status
-                </Label>
+              <div className="space-y-1.5">
+                <Label>Display status</Label>
                 <Select
                   value={formData.isActive ? "true" : "false"}
                   onValueChange={(val) =>
@@ -575,87 +589,60 @@ function MetricsCrudPageContent() {
                   }
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="true">Active / Showcased</SelectItem>
-                    <SelectItem value="false">Inactive / Hidden</SelectItem>
+                    <SelectItem value="true">Active / showcased</SelectItem>
+                    <SelectItem value="false">Inactive / hidden</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-              >
-                {formLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  "Save Metric"
-                )}
+              <Button type="submit" disabled={formLoading}>
+                {formLoading && <Loader2 className="animate-spin" />}
+                Save metric
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete Impact Metric</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to permanently delete this impact metric from the database? This action is irreversible.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        tone="destructive"
+        title="Delete this metric?"
+        description="This permanently removes the impact metric. This cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
 
       {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
+        <AlertDialog
+          open={!!blockedDeleteReason}
+          onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogMedia tone="warning">
+                <AlertTriangle />
+              </AlertDialogMedia>
+              <AlertDialogTitle>Deletion blocked</AlertDialogTitle>
+              <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Close</AlertDialogCancel>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -666,13 +653,7 @@ function MetricsCrudPageContent() {
 
 export default function MetricsCrudPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={5} />}>
       <MetricsCrudPageContent />
     </Suspense>
   );

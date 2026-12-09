@@ -10,8 +10,7 @@ import {
   Images,
   Plus,
   Trash2,
-  Edit2,
-  CheckCircle,
+  Pencil,
   Loader2,
   AlertCircle,
   Upload,
@@ -28,21 +27,25 @@ import {
 } from "@/components/ui/table";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -52,6 +55,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 import Image from "next/image";
 
@@ -332,258 +340,277 @@ function AboutSlidesPageContent() {
     }
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Manage About Slideshow
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Configure images, tags, and display ordering in the About section slideshow.
-          </p>
-        </div>
-        <button
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs shadow-sm transition-all shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Create Slide
-        </button>
-      </div>
+  const hasFilters = !!searchQuery || statusFilter !== "all";
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Slides</Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+  const statusToggle = (slide: SlideRow) => (
+    <button
+      type="button"
+      onClick={() => handleToggleActive(slide)}
+      title={slide.isActive ? "Click to deactivate" : "Click to activate"}
+      className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <StatusBadge tone={slide.isActive ? "success" : "neutral"}>
+        {slide.isActive ? "Active" : "Inactive"}
+      </StatusBadge>
+    </button>
+  );
+
+  const rowActions = (slide: SlideRow) => (
+    <div className="flex items-center justify-end gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenEdit(slide)}
+        aria-label="Edit slide"
+        title="Edit"
+      >
+        <Pencil />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenDelete(slide.id)}
+        aria-label="Delete slide"
+        title="Delete"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="About Slideshow"
+        description="Configure images, tags, and display ordering in the About section slideshow."
+        actions={
+          <Button onClick={handleOpenCreate}>
+            <Plus /> Create slide
+          </Button>
+        }
+      />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
-              placeholder="Search tag or image alt description..."
+              type="search"
+              aria-label="Search slides"
+              placeholder="Search tag or image description…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full sm:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Display status</Label>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by status">
+              <SelectValue placeholder="All slides" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Slides</SelectItem>
-              <SelectItem value="active">Active Only</SelectItem>
-              <SelectItem value="inactive">Inactive Only</SelectItem>
+              <SelectItem value="all">All slides</SelectItem>
+              <SelectItem value="active">Active only</SelectItem>
+              <SelectItem value="inactive">Inactive only</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 sm:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading slides...
-          </p>
-        </div>
+        <PageLoader rows={5} />
       ) : error ? (
-        <div className="p-6 border border-[#c4796a]/20 bg-[#faf0ee] rounded-2xl text-center text-[#c4796a]">
-          <AlertCircle className="w-8 h-8 mx-auto mb-3" />
-          <p className="text-sm font-semibold">{error}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : slides.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <Images className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No slides found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search criteria or status filter to locate slideshow slides.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={Images}
+            title={hasFilters ? "No matching slides" : "No slides yet"}
+            description={
+              hasFilters
+                ? "Try adjusting your search or status filter."
+                : "Create a slide to show it in the About section slideshow."
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button onClick={handleOpenCreate}>
+                  <Plus /> Create slide
+                </Button>
+              )
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Preview
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Tag / Heading
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Alt description
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Order Weight
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Status
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">
-                    Actions
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Preview</TableHead>
+                  <TableHead>Tag</TableHead>
+                  <TableHead>Alt text</TableHead>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-24 pr-4 text-right">
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {slides.map((slide) => (
-                  <TableRow
-                    key={slide.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
-                      !slide.isActive ? "opacity-60" : ""
-                    }`}
-                  >
-                    <TableCell className="py-3 px-4">
-                      <div className="relative w-16 h-10 rounded-lg overflow-hidden border border-[#e8dcc4]">
+                  <TableRow key={slide.id} className={!slide.isActive ? "opacity-70" : ""}>
+                    <TableCell className="px-4 py-3">
+                      <div className="relative h-10 w-16 overflow-hidden rounded-md border bg-muted">
                         <Image
                           src={slide.imageUrl}
                           alt={slide.alt || "Slide preview"}
                           fill
+                          sizes="64px"
                           className="object-cover"
                         />
                       </div>
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-bold text-[#1c1f4a]">
-                      {slide.tag}
+                    <TableCell className="text-sm font-medium">{slide.tag}</TableCell>
+                    <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
+                      {slide.alt || <span className="italic">No alt text</span>}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs text-[#5a5e7a]">
-                      {slide.alt || <span className="text-gray-400 italic">No alt text</span>}
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a] font-mono">
-                      {slide.sortOrder}
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs">
-                      <button
-                        onClick={() => handleToggleActive(slide)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all cursor-pointer ${
-                          slide.isActive
-                            ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                            : "bg-[#9396ae]/10 text-[#5a5e7a] hover:bg-[#b86a16]/10 hover:text-[#b86a16]"
-                        }`}
-                      >
-                        {slide.isActive ? "Active" : "Activate"}
-                      </button>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-2">
-                        <button
-                          onClick={() => handleOpenEdit(slide)}
-                          className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleOpenDelete(slide.id)}
-                          className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-sm tabular-nums">{slide.sortOrder}</TableCell>
+                    <TableCell>{statusToggle(slide)}</TableCell>
+                    <TableCell className="pr-4">{rowActions(slide)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {slides.map((slide) => (
+              <Card key={slide.id} className={`gap-3 p-4 ${!slide.isActive ? "opacity-70" : ""}`}>
+                <div className="flex items-start gap-3">
+                  <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md border bg-muted">
+                    <Image
+                      src={slide.imageUrl}
+                      alt={slide.alt || "Slide preview"}
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="break-words text-sm font-medium">{slide.tag}</p>
+                    <p className="break-words text-xs text-muted-foreground">
+                      {slide.alt || "No alt text"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Order {slide.sortOrder}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  {statusToggle(slide)}
+                  {rowActions(slide)}
+                </div>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-[480px] border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans flex flex-col max-h-[90vh]">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5 shrink-0">
-            <DialogTitle className="text-white text-sm font-bold">
-              {editingId ? "Edit slideshow slide" : "Add slideshow slide"}
-            </DialogTitle>
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Edit slide" : "Add slide"}</DialogTitle>
+            <DialogDescription>
+              {editingId
+                ? "Update the details or replace the image for this slide."
+                : "Upload an image and set its tag and position in the slideshow."}
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-semibold rounded-xl flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Tag Label (Heading)
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="slideTag">Tag (heading)</Label>
               <Input
+                id="slideTag"
                 value={formData.tag}
                 onChange={(e) => setFormData({ ...formData, tag: e.target.value })}
                 placeholder="e.g. LIFE SKILLS FACILITATOR"
-                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={formLoading}
                 required
               />
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Image Alt Text
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="slideAlt">Image alt text</Label>
               <Input
+                id="slideAlt"
                 value={formData.alt}
                 onChange={(e) => setFormData({ ...formData, alt: e.target.value })}
-                placeholder="Description for accessibility (alt attribute)..."
-                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
+                placeholder="Description for accessibility"
                 disabled={formLoading}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Order Weight
-                </Label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="slideOrder">Order</Label>
                 <Input
+                  id="slideOrder"
                   type="text"
                   value={formData.sortOrder}
-                  onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })}
-                  placeholder="Sort order number..."
-                  className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs font-mono"
+                  onChange={(e) =>
+                    setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })
+                  }
+                  placeholder="Sort order number"
                   disabled={formLoading}
                   required
                 />
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Display status
-                </Label>
+              <div className="space-y-1.5">
+                <Label>Display status</Label>
                 <Select
                   value={formData.isActive ? "true" : "false"}
                   onValueChange={(val) => setFormData({ ...formData, isActive: val === "true" })}
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -594,109 +621,79 @@ function AboutSlidesPageContent() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                Slide Image File
-              </Label>
-              <div className="relative border-2 border-dashed border-[#e8dcc4] bg-white/20 hover:bg-gray-50/50 transition-all rounded-xl p-4 text-center cursor-pointer">
+            <div className="space-y-1.5">
+              <Label>Slide image</Label>
+              <div className="relative rounded-lg border border-dashed bg-muted/30 p-4 text-center transition-colors hover:bg-muted/50">
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                  aria-label="Choose slide image file"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   disabled={formLoading}
                 />
-                <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                <span className="text-xs font-semibold text-[#1c1f4a] block">
-                  {selectedFile ? selectedFile.name : "Click to choose slide image file"}
+                <Upload className="mx-auto mb-2 size-6 text-muted-foreground" />
+                <span className="block break-all text-sm font-medium">
+                  {selectedFile ? selectedFile.name : "Click to choose an image"}
                 </span>
-                <span className="text-[10px] text-gray-400 mt-1 block">
+                <span className="mt-1 block text-xs text-muted-foreground">
                   PNG, JPG, or WEBP up to 5MB.
                 </span>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-              >
-                {formLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Slide"}
+              <Button type="submit" disabled={formLoading}>
+                {formLoading && <Loader2 className="animate-spin" />}
+                Save slide
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete slideshow slide</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to permanently delete this slideshow slide representation from the database? This action is irreversible.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete
-            </AlertDialogAction>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        tone="destructive"
+        title="Delete this slide?"
+        description="This slide will be permanently removed from the About slideshow. This can't be undone."
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
+
+      <AlertDialog
+        open={!!blockedDeleteReason}
+        onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia tone="warning">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Can&apos;t delete this slide</AlertDialogTitle>
+            <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 }
 
 export default function AboutSlidesPage() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-      </div>
-    }>
+    <Suspense fallback={<PageLoader rows={5} />}>
       <AboutSlidesPageContent />
     </Suspense>
   );

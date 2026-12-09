@@ -12,16 +12,15 @@ import {
   Contact,
   Plus,
   Trash2,
-  Edit2,
-  CheckCircle,
-  X,
+  Pencil,
   Loader2,
   AlertCircle,
   AlertTriangle,
+  MoreHorizontal,
+  CheckCircle2,
 } from "lucide-react";
 import { getJsonOrError } from "@/lib/utils";
 import { FaInstagram, FaLinkedin, FaYoutube } from "react-icons/fa";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Table,
   TableHeader,
@@ -32,23 +31,38 @@ import {
 } from "@/components/ui/table";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 
 type ContactRow = {
@@ -302,299 +316,263 @@ function ContactsCrudPageContent() {
     }
   };
 
-  return (
-    <div className="space-y-8 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-[#1c1f4a] font-display">
-            Manage Contacts
-          </h1>
-          <p className="text-sm text-[#5a5e7a] mt-1">
-            Display live details (Email, Phone, Location, and Social Links) on
-            the landing page.
-          </p>
-        </div>
-        <button
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs shadow-sm transition-all shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Create Contact
-        </button>
+
+  const socialLinks = (contact: ContactRow) => {
+    const items = [
+      { href: contact.instagramLink, label: "Instagram", Icon: FaInstagram },
+      { href: contact.linkedinLink, label: "LinkedIn", Icon: FaLinkedin },
+      { href: contact.youtubeLink, label: "YouTube", Icon: FaYoutube },
+    ].filter((i) => !!i.href);
+    if (items.length === 0) {
+      return <span className="text-sm text-muted-foreground">None</span>;
+    }
+    return (
+      <div className="flex items-center gap-1">
+        {items.map(({ href, label, Icon }) => (
+          <Button key={label} asChild variant="outline" size="icon-sm">
+            <a
+              href={href as string}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={label}
+              aria-label={label}
+            >
+              <Icon />
+            </a>
+          </Button>
+        ))}
       </div>
+    );
+  };
+
+  const statusControl = (contact: ContactRow) =>
+    contact.isActive ? (
+      <StatusBadge tone="success">Active</StatusBadge>
+    ) : (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => handleToggleActive(contact)}
+      >
+        <CheckCircle2 /> Activate
+      </Button>
+    );
+
+  const rowActions = (contact: ContactRow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label="Contact actions">
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuItem onSelect={() => handleOpenEdit(contact)}>
+          <Pencil /> Edit
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => handleTriggerDelete(contact.id)}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const dash = <span className="text-muted-foreground">—</span>;
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="Contacts"
+        description="Contact details (email, phone, location and social links) shown live on the landing page."
+        actions={
+          <Button onClick={handleOpenCreate}>
+            <Plus /> Create contact
+          </Button>
+        }
+      />
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading contact details...
-          </p>
-        </div>
+        <PageLoader rows={4} />
       ) : error ? (
-        <div className="p-6 border border-[#c4796a]/20 bg-[#faf0ee] rounded-2xl text-center text-[#c4796a]">
-          <AlertCircle className="w-8 h-8 mx-auto mb-3" />
-          <p className="text-sm font-semibold">{error}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : contacts.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <Contact className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No contact details
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            You don't have any contact details saved. Create your first contact
-            set to display it live.
-          </p>
-          <button
-            onClick={handleOpenCreate}
-            className="mt-6 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full bg-[#b86a16] hover:bg-[#b86a16]/90 text-white font-semibold text-xs shadow-sm transition-all cursor-pointer"
-          >
-            Create First Set
-          </button>
-        </div>
+        <Card>
+          <EmptyState
+            icon={Contact}
+            title="No contact details"
+            description="You don't have any contact details saved. Create your first contact set to display it live."
+            action={
+              <Button onClick={handleOpenCreate}>
+                <Plus /> Create first set
+              </Button>
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Email
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Phone
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Location
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Social Channels
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Status
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-right">
-                    Actions
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Email</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Social channels</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-12 pr-4 text-right">
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {contacts.map((contact) => (
-                  <TableRow
-                    key={contact.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
-                      contact.isActive ? "bg-[#eaf2eb]/30" : ""
-                    }`}
-                  >
-                    <TableCell className="py-3 px-4 text-[#1c1f4a] font-medium">
+                  <TableRow key={contact.id} className={contact.isActive ? "" : "bg-muted/30"}>
+                    <TableCell className="px-4 py-3 text-sm font-medium">
                       {contact.email ? (
                         <span className="flex items-center gap-2">
-                          <Mail className="w-4 h-4 text-[#9396ae] shrink-0" />
+                          <Mail className="size-4 shrink-0 text-muted-foreground" />
                           {contact.email}
                         </span>
                       ) : (
-                        <span className="text-white/0 font-mono select-none">
-                          --
-                        </span>
+                        dash
                       )}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-[#5a5e7a]">
+                    <TableCell className="text-sm text-muted-foreground">
                       {contact.phone ? (
                         <span className="flex items-center gap-2">
-                          <Phone className="w-4 h-4 text-[#9396ae] shrink-0" />
+                          <Phone className="size-4 shrink-0" />
                           {contact.phone}
                         </span>
                       ) : (
-                        <span className="text-white/0 font-mono select-none">
-                          --
-                        </span>
+                        dash
                       )}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-[#5a5e7a]">
+                    <TableCell className="text-sm text-muted-foreground">
                       {contact.location ? (
                         <span className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-[#9396ae] shrink-0" />
+                          <MapPin className="size-4 shrink-0" />
                           {contact.location}
                         </span>
                       ) : (
-                        <span className="text-white/0 font-mono select-none">
-                          --
-                        </span>
+                        dash
                       )}
                     </TableCell>
-                    <TableCell className="py-3 px-4">
-                      <div className="flex gap-2">
-                        {contact.instagramLink && (
-                          <a
-                            href={contact.instagramLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 bg-[# rose-light] border border-[#rose-light]/40 hover:border-[#rose]/60 text-[#c4796a] hover:bg-[#c4796a]/10 rounded-lg transition-all"
-                            title="Instagram"
-                          >
-                            <FaInstagram className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                        {contact.linkedinLink && (
-                          <a
-                            href={contact.linkedinLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 bg-[#slate-light] border border-[#slate-light]/40 hover:border-[#slate]/60 text-[#4a6fa5] hover:bg-[#4a6fa5]/10 rounded-lg transition-all"
-                            title="LinkedIn"
-                          >
-                            <FaLinkedin className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                        {contact.youtubeLink && (
-                          <a
-                            href={contact.youtubeLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 bg-[#gold-light] border border-[#gold-light]/40 hover:border-[#gold]/60 text-[#b86a16] hover:bg-[#b86a16]/10 rounded-lg transition-all"
-                            title="YouTube"
-                          >
-                            <FaYoutube className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                        {!contact.instagramLink &&
-                          !contact.linkedinLink &&
-                          !contact.youtubeLink && (
-                            <span className="text-[#9396ae] text-xs font-mono">
-                              None
-                            </span>
-                          )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-xs">
-                      <button
-                        onClick={() => handleToggleActive(contact)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all cursor-pointer ${
-                          contact.isActive
-                            ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                            : "bg-[#9396ae]/10 text-[#5a5e7a] hover:bg-[#b86a16]/10 hover:text-[#b86a16]"
-                        }`}
-                      >
-                        {contact.isActive ? "Active" : "Activate"}
-                      </button>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-2">
-                        <button
-                          onClick={() => handleOpenEdit(contact)}
-                          className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleTriggerDelete(contact.id)}
-                          className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </TableCell>
+                    <TableCell>{socialLinks(contact)}</TableCell>
+                    <TableCell>{statusControl(contact)}</TableCell>
+                    <TableCell className="pr-4 text-right">{rowActions(contact)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {contacts.map((contact) => (
+              <Card key={contact.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1 text-sm">
+                    <p className="flex items-center gap-2 break-all font-medium">
+                      <Mail className="size-4 shrink-0 text-muted-foreground" />
+                      {contact.email || dash}
+                    </p>
+                    {contact.phone && (
+                      <p className="flex items-center gap-2 text-muted-foreground">
+                        <Phone className="size-4 shrink-0" />
+                        {contact.phone}
+                      </p>
+                    )}
+                    {contact.location && (
+                      <p className="flex items-center gap-2 text-muted-foreground">
+                        <MapPin className="size-4 shrink-0" />
+                        {contact.location}
+                      </p>
+                    )}
+                  </div>
+                  {rowActions(contact)}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {socialLinks(contact)}
+                  {statusControl(contact)}
+                </div>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-5 rounded-t-3xl flex flex-row items-center gap-2">
-            <DialogTitle className="text-white text-md font-bold">
-              {editingId ? "Edit Contact Details" : "Create Contact Details"}
+        <DialogContent className="sm:max-w-[560px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingId ? "Edit contact details" : "Create contact details"}
             </DialogTitle>
+            <DialogDescription>
+              These details are displayed on the landing page when the set is active.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-semibold rounded-xl">
-                {formError}
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="email"
-                  className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide"
-                >
-                  Email Address
-                </Label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email address</Label>
                 <Input
                   id="email"
                   type="email"
                   placeholder="sharath@gmail.com"
                   value={formData.email}
-                  onChange={(e) =>
-                    setFormData({ ...formData, email: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   disabled={formLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
-
-              <div className="space-y-2">
-                <Label
-                  htmlFor="phone"
-                  className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide"
-                >
-                  Phone Number
-                </Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="phone">Phone number</Label>
                 <Input
                   id="phone"
                   type="text"
                   placeholder="+91 8374896261"
                   value={formData.phone}
-                  onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   disabled={formLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label
-                htmlFor="location"
-                className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide"
-              >
-                Location Description
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="location">Location description</Label>
               <Input
                 id="location"
                 type="text"
                 placeholder="Hyderabad, Telangana"
                 value={formData.location}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 disabled={formLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
               />
             </div>
 
-            <div className="border-t border-[#e8dcc4]/60 pt-3 space-y-3">
-              <p className="text-[10px] font-bold tracking-wider text-[#9396ae] uppercase">
-                Social Media Channels (URLs)
-              </p>
+            <div className="space-y-3 border-t pt-4">
+              <p className="text-sm font-medium">Social media channels (URLs)</p>
 
-              <div className="space-y-1">
-                <Label
-                  htmlFor="instagramLink"
-                  className="text-xs font-bold text-[#5a5e7a]"
-                >
-                  Instagram Link
-                </Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="instagramLink">Instagram link</Label>
                 <Input
                   id="instagramLink"
                   type="text"
@@ -604,17 +582,11 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, instagramLink: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
 
-              <div className="space-y-1">
-                <Label
-                  htmlFor="linkedinLink"
-                  className="text-xs font-bold text-[#5a5e7a]"
-                >
-                  LinkedIn Link
-                </Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="linkedinLink">LinkedIn link</Label>
                 <Input
                   id="linkedinLink"
                   type="text"
@@ -624,17 +596,11 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, linkedinLink: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
 
-              <div className="space-y-1">
-                <Label
-                  htmlFor="youtubeLink"
-                  className="text-xs font-bold text-[#5a5e7a]"
-                >
-                  YouTube Link
-                </Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="youtubeLink">YouTube link</Label>
                 <Input
                   id="youtubeLink"
                   type="text"
@@ -644,123 +610,76 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, youtubeLink: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
             </div>
 
-            <div className="flex items-center gap-3 border-t border-[#e8dcc4]/60 pt-3">
+            <div className="flex items-start gap-3 border-t pt-4">
               <input
                 type="checkbox"
                 id="isActive"
                 checked={formData.isActive}
-                onChange={(e) =>
-                  setFormData({ ...formData, isActive: e.target.checked })
-                }
+                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                 disabled={formLoading}
-                className="w-4 h-4 text-[#b86a16] border-[#e8dcc4] rounded accent-[#b86a16] focus:ring-[#b86a16] cursor-pointer"
+                className="mt-0.5 size-4 cursor-pointer rounded accent-[#1c1f4a]"
               />
-              <Label
-                htmlFor="isActive"
-                className="text-xs font-semibold text-[#1c1f4a] cursor-pointer selection:bg-transparent"
-              >
-                Activate this contact set (instantly overrides other active
-                sets)
+              <Label htmlFor="isActive" className="cursor-pointer font-normal leading-snug">
+                Activate this contact set (instantly overrides other active sets)
               </Label>
             </div>
 
-            <div className="flex justify-end gap-3 border-t border-[#e8dcc4]/60 pt-4">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 disabled={formLoading}
                 onClick={() => setModalOpen(false)}
-                className="h-10 px-5 rounded-full border border-[#e8dcc4] text-[#5a5e7a]"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs"
-              >
-                {formLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Saving...
-                  </>
-                ) : (
-                  "Save Details"
-                )}
+              <Button type="submit" disabled={formLoading}>
+                {formLoading && <Loader2 className="animate-spin" />}
+                {formLoading ? "Saving..." : "Save details"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete Contact Set</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to delete this contact set? This action cannot be undone.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete
-            </AlertDialogAction>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        tone="destructive"
+        title="Delete this contact set?"
+        description="This contact set will be permanently deleted. This action cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
+
+      <AlertDialog
+        open={!!blockedDeleteReason}
+        onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia tone="warning">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Deletion blocked</AlertDialogTitle>
+            <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 }
 
 export default function ContactsCrudPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading contacts dashboard...
-          </p>
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={4} />}>
       <ContactsCrudPageContent />
     </Suspense>
   );

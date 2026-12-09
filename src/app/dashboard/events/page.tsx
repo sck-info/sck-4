@@ -11,19 +11,17 @@ import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import { getJsonOrError } from "@/lib/utils";
 import {
-  Bell,
   Plus,
   Trash2,
   Edit2,
   Loader2,
   AlertCircle,
-  XCircle,
-  AlertTriangle,
   Search,
   Link2,
   Bold,
   Italic,
   Underline,
+  CalendarDays,
 } from "lucide-react";
 import {
   Table,
@@ -36,19 +34,11 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -60,6 +50,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 
 type EventRow = {
@@ -378,57 +375,119 @@ function EventsDashboardContent() {
     }
   };
 
+  const hasFilters =
+    !!searchQuery || typeFilter !== "all" || statusFilter !== "all" || !!startDateParam || !!endDateParam;
+
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+  const typeBadge = (event: EventRow) => (
+    <StatusBadge tone={event.type === "event" ? "warning" : "info"} className="capitalize">
+      {event.type}
+    </StatusBadge>
+  );
+
+  const statusToggle = (event: EventRow) => (
+    <button
+      type="button"
+      onClick={() => handleToggleStatus(event)}
+      title={event.isActive ? "Click to mark inactive" : "Click to mark active"}
+      className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <StatusBadge tone={event.isActive ? "success" : "neutral"}>
+        {event.isActive ? "Active" : "Inactive"}
+      </StatusBadge>
+    </button>
+  );
+
+  const linkEl = (event: EventRow) =>
+    event.link && (
+      <a
+        href={event.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+      >
+        <Link2 className="size-3" /> View URL
+      </a>
+    );
+
+  const actionButtons = (event: EventRow) => (
+    <div className="inline-flex items-center justify-end gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenEdit(event)}
+        aria-label="Edit event"
+        title="Edit"
+      >
+        <Edit2 />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setDeleteEvent(event)}
+        aria-label="Delete event"
+        title="Delete"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
+
+  const styleBtn = (active: boolean, last = false) =>
+    `p-2 cursor-pointer transition-colors ${last ? "" : "border-r"} ${
+      active ? "bg-[#1c1f4a] text-white" : "text-foreground hover:bg-muted"
+    }`;
+
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full">
       <style>{`
         .rich-editor:empty:before {
           content: attr(data-placeholder);
-          color: #999;
-          font-style: italic;
+          color: var(--muted-foreground);
           display: block;
         }
       `}</style>
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Events &amp; Updates Config
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Publish site updates and announcement events. Format descriptions with bold, italic, and underline details.
-          </p>
-        </div>
-        <Button
-          onClick={handleOpenAnnounce}
-          className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer rounded-xl shadow-sm transition-all"
-        >
-          <Plus className="w-4.5 h-4.5" />
-          Create Event/Update
-        </Button>
-      </div>
+      <PageHeader
+        title="Events & Updates"
+        description="Publish site updates and announcement events. Format descriptions with bold, italic, and underline."
+        actions={
+          <Button onClick={handleOpenAnnounce}>
+            <Plus /> Create Event/Update
+          </Button>
+        }
+      />
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[150px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
-            Search Events
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 lg:flex-row lg:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              type="search"
+              aria-label="Search events"
+              placeholder="Search by title or description…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Search by title or description..."
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full md:w-40 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
-            Type
-          </Label>
           <Select value={localType} onValueChange={setLocalType}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
+            <SelectTrigger className="w-full lg:w-40" aria-label="Filter by type">
               <SelectValue placeholder="All types" />
             </SelectTrigger>
             <SelectContent>
@@ -437,21 +496,11 @@ function EventsDashboardContent() {
               <SelectItem value="update">Update</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="w-full md:w-52 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
-            Date range
-          </Label>
-          <DateRangePicker value={dateRange} onChange={setDateRange} />
-        </div>
-
-        <div className="w-full md:w-40 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
-            Status
-          </Label>
+          <div className="w-full lg:w-56">
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+          </div>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
+            <SelectTrigger className="w-full lg:w-40" aria-label="Filter by status">
               <SelectValue placeholder="All status" />
             </SelectTrigger>
             <SelectContent>
@@ -460,207 +509,175 @@ function EventsDashboardContent() {
               <SelectItem value="inactive">Inactive</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+          <div className="flex gap-2">
+            <Button type="button" variant="ghost" onClick={handleClearFilters}>
+              Clear
+            </Button>
+            <Button type="submit" className="flex-1 lg:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
-        <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0 shrink-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
-
-      <div className="bg-white border border-[#e8dcc4] rounded-2xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="bg-white/50">
-              <TableRow className="border-b border-[#e8dcc4]">
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a] w-1/3">
-                  Title &amp; Type
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a] w-1/3">
-                  Description Preview
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a]">
-                  Date
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a]">
-                  Status
-                </TableHead>
-                <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a] text-right">
-                  Actions
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-[#e8dcc4]/40">
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-12">
-                    <Loader2 className="w-6 h-6 text-[#b86a16] animate-spin mx-auto" />
-                    <p className="text-xs text-[#5a5e7a] mt-2">Loading announcements...</p>
-                  </TableCell>
-                </TableRow>
-              ) : eventsData.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-16">
-                    <AlertCircle className="w-8 h-8 text-[#b86a16]/60 mx-auto mb-2" />
-                    <p className="text-xs font-bold text-[#1c1f4a]">No events or updates found.</p>
-                    <p className="text-[10px] text-[#5a5e7a] mt-1">Try resetting filters or create a new announcement.</p>
-                  </TableCell>
-                </TableRow>
+      {loading ? (
+        <PageLoader rows={5} />
+      ) : eventsData.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={CalendarDays}
+            title={hasFilters ? "No matching events or updates" : "No events or updates yet"}
+            description={
+              hasFilters
+                ? "Try resetting filters or create a new announcement."
+                : "Create an event or update to publish it on the public page."
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
               ) : (
-                eventsData.map((event) => {
-                  const eventDateObj = new Date(event.eventDate);
-                  return (
-                    <TableRow
-                      key={event.id}
-                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
-                    >
-                      <TableCell className="py-3.5 px-4 text-xs font-semibold text-[#1c1f4a]">
-                        <div>
-                          <p className="font-bold text-[#1c1f4a]">{event.title}</p>
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase mt-1 tracking-wider ${
-                              event.type === "event"
-                                ? "bg-[#b86a16]/10 text-[#b86a16]"
-                                : "bg-[#1c1f4a]/10 text-[#1c1f4a]"
-                            }`}
-                          >
-                            {event.type}
-                          </span>
-                          {event.link && (
-                            <a
-                              href={event.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[9px] text-indigo-600 font-semibold ml-2 hover:underline"
-                            >
-                              <Link2 className="w-3 h-3" /> View URL
-                            </a>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-3.5 px-4 text-xs text-[#5a5e7a]">
-                        <p
-                          className="line-clamp-2 max-w-[320px] text-[11px]"
-                          dangerouslySetInnerHTML={{ __html: event.description }}
-                        />
-                      </TableCell>
-                      <TableCell className="py-3.5 px-4 text-xs text-[#5a5e7a] font-semibold">
-                        {eventDateObj.toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </TableCell>
-                      <TableCell className="py-3.5 px-4 text-xs">
-                        <button
-                          onClick={() => handleToggleStatus(event)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all cursor-pointer ${
-                            event.isActive
-                              ? "bg-[#6b8f71]/15 text-[#6b8f71] hover:bg-[#6b8f71]/25"
-                              : "bg-[#c4796a]/15 text-[#c4796a] hover:bg-[#c4796a]/25"
-                          }`}
-                        >
-                          {event.isActive ? "Active" : "Inactive"}
-                        </button>
-                      </TableCell>
-                      <TableCell className="py-3.5 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5 justify-end">
-                          <button
-                            onClick={() => handleOpenEdit(event)}
-                            className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                            title="Edit Event"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteEvent(event)}
-                            className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                            title="Delete Event"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        <TablePaginationFooter pagination={pagination} variant="bottom" />
-      </div>
+                <Button onClick={handleOpenAnnounce}>
+                  <Plus /> Create Event/Update
+                </Button>
+              )
+            }
+          />
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="w-1/3 px-4">Title &amp; Type</TableHead>
+                  <TableHead className="w-1/3">Description Preview</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-4 text-right">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {eventsData.map((event) => (
+                  <TableRow key={event.id}>
+                    <TableCell className="whitespace-normal px-4 py-3">
+                      <p className="text-sm font-medium">{event.title}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        {typeBadge(event)}
+                        {linkEl(event)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="whitespace-normal text-sm text-muted-foreground">
+                      <p
+                        className="line-clamp-2 max-w-[320px]"
+                        dangerouslySetInnerHTML={{ __html: event.description }}
+                      />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      {formatDate(event.eventDate)}
+                    </TableCell>
+                    <TableCell>{statusToggle(event)}</TableCell>
+                    <TableCell className="pr-4 text-right">{actionButtons(event)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
 
-      <Dialog open={modalOpen} onOpenChange={(open) => {
-        setModalOpen(open);
-        if (!open) setEditingEvent(null);
-      }}>
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {eventsData.map((event) => (
+              <Card key={event.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {typeBadge(event)}
+                    {statusToggle(event)}
+                  </div>
+                  {actionButtons(event)}
+                </div>
+                <p className="text-sm font-medium">{event.title}</p>
+                <p
+                  className="line-clamp-3 text-sm text-muted-foreground"
+                  dangerouslySetInnerHTML={{ __html: event.description }}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">{formatDate(event.eventDate)}</p>
+                  {linkEl(event)}
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          <TablePaginationFooter pagination={pagination} variant="bottom" />
+        </div>
+      )}
+
+      <Dialog
+        open={modalOpen}
+        onOpenChange={(open) => {
+          setModalOpen(open);
+          if (!open) setEditingEvent(null);
+        }}
+      >
         <DialogContent className="sm:max-w-[550px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-5 rounded-t-3xl flex flex-row items-center gap-2">
-            <DialogTitle className="text-white text-md font-bold">
-              {editingEvent ? "Edit Event/Update" : "Publish Event/Update"}
-            </DialogTitle>
+          <DialogHeader>
+            <DialogTitle>{editingEvent ? "Edit Event/Update" : "Publish Event/Update"}</DialogTitle>
+            <DialogDescription>
+              {editingEvent
+                ? "Update the details of this announcement."
+                : "Publish a new event or update to the public page."}
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleFormSubmit} className="space-y-4 pt-2">
+          <form onSubmit={handleFormSubmit} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-semibold rounded-xl flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{formError}</span>
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="space-y-1">
-              <Label htmlFor="eventTitle" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                Title <span className="text-red-500">*</span>
+            <div className="space-y-1.5">
+              <Label htmlFor="eventTitle">
+                Title <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="eventTitle"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="Enter title..."
-                className="h-10 text-xs bg-white/40 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                placeholder="Enter title…"
                 required
                 disabled={formLoading}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label htmlFor="eventType" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                  Announcement Type <span className="text-red-500">*</span>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="eventType">
+                  Announcement Type <span className="text-destructive">*</span>
                 </Label>
                 <Select
                   value={formData.type}
                   onValueChange={(val) => setFormData({ ...formData, type: val as "event" | "update" })}
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger id="eventType" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="event" className="text-xs">Event</SelectItem>
-                    <SelectItem value="update" className="text-xs">Update</SelectItem>
+                    <SelectItem value="event">Event</SelectItem>
+                    <SelectItem value="update">Update</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                  Date <span className="text-red-500">*</span>
+              <div className="space-y-1.5">
+                <Label className="block">
+                  Date <span className="text-destructive">*</span>
                 </Label>
                 <DatePicker
                   value={formData.eventDate}
@@ -670,61 +687,49 @@ function EventsDashboardContent() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="eventLink" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                External Link (Optional)
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="eventLink">External Link (Optional)</Label>
               <Input
                 id="eventLink"
                 value={formData.link}
                 onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-                placeholder="https://example.com/details..."
-                className="h-10 text-xs bg-white/40 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                placeholder="https://example.com/details…"
                 disabled={formLoading}
               />
             </div>
 
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <Label htmlFor="eventDescription" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Description <span className="text-red-500">*</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="eventDescription">
+                  Description <span className="text-destructive">*</span>
                 </Label>
-                <div className="inline-flex items-center border border-[#e8dcc4] rounded-lg overflow-hidden bg-white shadow-sm">
+                <div className="inline-flex items-center overflow-hidden rounded-md border bg-background">
                   <button
                     type="button"
                     onClick={() => executeCommand("bold")}
-                    className={`p-1.5 border-r border-[#e8dcc4] cursor-pointer transition-all ${
-                      activeStyles.bold
-                        ? "bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]"
-                        : "hover:bg-gray-50/70 text-[#1c1f4a]"
-                    }`}
+                    className={styleBtn(activeStyles.bold)}
                     title="Bold"
+                    aria-label="Bold"
                   >
-                    <Bold className="w-3.5 h-3.5" />
+                    <Bold className="size-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => executeCommand("italic")}
-                    className={`p-1.5 border-r border-[#e8dcc4] cursor-pointer transition-all ${
-                      activeStyles.italic
-                        ? "bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]"
-                        : "hover:bg-gray-50/70 text-[#1c1f4a]"
-                    }`}
+                    className={styleBtn(activeStyles.italic)}
                     title="Italic"
+                    aria-label="Italic"
                   >
-                    <Italic className="w-3.5 h-3.5" />
+                    <Italic className="size-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => executeCommand("underline")}
-                    className={`p-1.5 cursor-pointer transition-all ${
-                      activeStyles.underline
-                        ? "bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]"
-                        : "hover:bg-gray-50/70 text-[#1c1f4a]"
-                    }`}
+                    className={styleBtn(activeStyles.underline, true)}
                     title="Underline"
+                    aria-label="Underline"
                   >
-                    <Underline className="w-3.5 h-3.5" />
+                    <Underline className="size-3.5" />
                   </button>
                 </div>
               </div>
@@ -737,25 +742,25 @@ function EventsDashboardContent() {
                 onKeyUp={checkActiveStyles}
                 onMouseUp={checkActiveStyles}
                 onFocus={checkActiveStyles}
-                data-placeholder="Enter description text here. Select text and format..."
+                data-placeholder="Enter description text here. Select text and format…"
                 style={{ minHeight: "150px" }}
-                className="rich-editor w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a] overflow-y-auto"
+                className="rich-editor w-full overflow-y-auto rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               />
             </div>
 
-            <div className="flex items-center gap-2 pt-1.5">
+            <div className="flex items-center gap-2">
               <Checkbox
                 id="eventIsActive"
                 checked={formData.isActive}
                 onCheckedChange={(checked) => setFormData({ ...formData, isActive: !!checked })}
                 disabled={formLoading}
               />
-              <Label htmlFor="eventIsActive" className="text-xs font-bold text-[#1c1f4a] cursor-pointer uppercase tracking-wide">
-                Show Announcement on Public Page
+              <Label htmlFor="eventIsActive" className="cursor-pointer">
+                Show announcement on public page
               </Label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -764,67 +769,38 @@ function EventsDashboardContent() {
                   setEditingEvent(null);
                 }}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-              >
-                {formLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : editingEvent ? (
-                  "Save Changes"
-                ) : (
-                  "Publish Announcement"
-                )}
+              <Button type="submit" disabled={formLoading}>
+                {formLoading && <Loader2 className="animate-spin" />}
+                {editingEvent ? "Save Changes" : "Publish Announcement"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteEvent} onOpenChange={(open) => !open && setDeleteEvent(null)}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                Delete Announcement
-              </AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to delete this event/update? This action cannot be undone.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!deleteEvent}
+        onOpenChange={(open) => !open && setDeleteEvent(null)}
+        tone="destructive"
+        title="Delete this event?"
+        description={
+          deleteEvent
+            ? `"${deleteEvent.title}" will be permanently deleted. This cannot be undone.`
+            : undefined
+        }
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
 
 export default function EventsDashboardPage() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-      </div>
-    }>
+    <Suspense fallback={<PageLoader rows={5} />}>
       <EventsDashboardContent />
     </Suspense>
   );
