@@ -32,6 +32,8 @@ import {
   Italic,
   Underline,
   List,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import {
   Table,
@@ -572,6 +574,32 @@ function CampaignsContent() {
     }));
   };
 
+  const moveItem = <T,>(list: T[], from: number, to: number): T[] => {
+    if (to < 0 || to >= list.length) return list;
+    const next = [...list];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    return next;
+  };
+
+  const moveSection = (tempId: string, direction: -1 | 1) => {
+    setFormData((prev) => {
+      const idx = prev.sections.findIndex((s) => s.tempId === tempId);
+      return { ...prev, sections: moveItem(prev.sections, idx, idx + direction) };
+    });
+  };
+
+  const moveQuestion = (sectionTempId: string, questionTempId: string, direction: -1 | 1) => {
+    setFormData((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) => {
+        if (s.tempId !== sectionTempId) return s;
+        const idx = s.questions.findIndex((q) => q.tempId === questionTempId);
+        return { ...s, questions: moveItem(s.questions, idx, idx + direction) };
+      }),
+    }));
+  };
+
   const updateSectionTitle = (tempId: string, title: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -1077,6 +1105,26 @@ function CampaignsContent() {
                             className="bg-white border-[#e8dcc4] text-[11px] h-8 rounded-xl"
                           />
                         </div>
+                        <div className="flex flex-col">
+                          <button
+                            type="button"
+                            disabled={sIdx === 0}
+                            onClick={() => moveSection(section.tempId, -1)}
+                            className="p-1 rounded-lg text-[#1c1f4a] hover:bg-[#e8dcc4]/40 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                            title="Move section up"
+                          >
+                            <ArrowUp className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={sIdx === formData.sections.length - 1}
+                            onClick={() => moveSection(section.tempId, 1)}
+                            className="p-1 rounded-lg text-[#1c1f4a] hover:bg-[#e8dcc4]/40 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                            title="Move section down"
+                          >
+                            <ArrowDown className="w-4 h-4" />
+                          </button>
+                        </div>
                         <Button
                           type="button"
                           variant="ghost"
@@ -1183,14 +1231,34 @@ function CampaignsContent() {
                                 </div>
                               </div>
 
-                              <button
-                                type="button"
-                                onClick={() => removeQuestion(section.tempId, q.tempId)}
-                                className="text-red-500 hover:bg-red-50 p-2 rounded-xl self-end md:self-center cursor-pointer"
-                                title="Remove Question"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div className="flex md:flex-col items-center gap-1 self-end md:self-center">
+                                <button
+                                  type="button"
+                                  disabled={qIdx === 0}
+                                  onClick={() => moveQuestion(section.tempId, q.tempId, -1)}
+                                  className="p-1.5 rounded-xl text-[#1c1f4a] hover:bg-[#e8dcc4]/40 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                  title="Move question up"
+                                >
+                                  <ArrowUp className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={qIdx === section.questions.length - 1}
+                                  onClick={() => moveQuestion(section.tempId, q.tempId, 1)}
+                                  className="p-1.5 rounded-xl text-[#1c1f4a] hover:bg-[#e8dcc4]/40 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                  title="Move question down"
+                                >
+                                  <ArrowDown className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeQuestion(section.tempId, q.tempId)}
+                                  className="text-red-500 hover:bg-red-50 p-1.5 rounded-xl cursor-pointer"
+                                  title="Remove Question"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
                           </div>
                         ))}

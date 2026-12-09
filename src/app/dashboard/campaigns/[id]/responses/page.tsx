@@ -12,7 +12,18 @@ import {
   Download,
   AlertCircle,
   Users,
+  Trash2,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -44,6 +55,8 @@ function CampaignResponsesPageContent({ params }: Props) {
   const limit = parseInt(searchParams.get("limit") || "25");
 
   const [loading, setLoading] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<CampaignResponseRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [statsData, setStatsData] = useState<{
     campaign: Campaign;
     questions: CampaignQuestion[];
@@ -120,6 +133,28 @@ function CampaignResponsesPageContent({ params }: Props) {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const handleDeleteResponse = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleting(true);
+      const res = await fetch(`/api/campaigns/${id}/results/${deleteTarget.id}`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.message || "Failed to delete response.");
+      toast.success("Response deleted.");
+      setDeleteTarget(null);
+      // If the last row on a page was removed, step back a page.
+      if (statsData && statsData.responses.length === 1 && page > 1) {
+        pushParams({ page: String(page - 1) }, true);
+      } else {
+        await fetchStats(true);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete response.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleExportCSV = async () => {
@@ -240,12 +275,13 @@ function CampaignResponsesPageContent({ params }: Props) {
                   </TableHead>
                 ))}
                 <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs whitespace-nowrap">Submitted At</TableHead>
+                <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs w-12" />
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-[#e8dcc4]/40">
               {statsData.responses.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={statsData.questions.length + 1} className="text-center py-12 text-xs text-[#5a5e7a] italic">
+                  <TableCell colSpan={statsData.questions.length + 2} className="text-center py-12 text-xs text-[#5a5e7a] italic">
                     No submissions received yet.
                   </TableCell>
                 </TableRow>
@@ -281,6 +317,16 @@ function CampaignResponsesPageContent({ params }: Props) {
                     <TableCell className="py-3.5 px-4 text-xs text-[#5a5e7a] font-medium whitespace-nowrap">
                       {resp.submittedAt ? formatDate(resp.submittedAt) : "-"}
                     </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(resp)}
+                        className="text-red-500 hover:bg-red-50 p-1.5 rounded-lg cursor-pointer"
+                        title="Delete response"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </TableCell>
                   </TableRow>
                 ))
               )}
@@ -289,6 +335,30 @@ function CampaignResponsesPageContent({ params }: Props) {
         </div>
         <TablePaginationFooter pagination={pagination} variant="bottom" />
       </div>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && !deleting && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this response?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently removes the submission and all its answers. It will also disappear from exports. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDeleteResponse();
+              }}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { campaigns, campaignQuestions, campaignResponses, campaignAnswers } from "@/db/schema";
+import { campaigns, campaignQuestions, campaignResponses, campaignAnswers, campaignSections } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { and, eq, asc, inArray, count } from "drizzle-orm";
 import { parsePaginationParams, createPaginationMeta } from "@/lib/pagination";
@@ -26,11 +26,24 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const { searchParams } = new URL(req.url);
     const isExport = searchParams.get("export") === "true";
 
-    const questionsList = await db
-      .select()
-      .from(campaignQuestions)
-      .where(and(eq(campaignQuestions.campaignId, id), eq(campaignQuestions.isDeleted, false)))
-      .orderBy(asc(campaignQuestions.sortOrder));
+    // Question sortOrder is per-section, so order by section first, then question.
+    const [sectionsList, rawQuestions] = await Promise.all([
+      db
+        .select({ id: campaignSections.id, sortOrder: campaignSections.sortOrder })
+        .from(campaignSections)
+        .where(eq(campaignSections.campaignId, id)),
+      db
+        .select()
+        .from(campaignQuestions)
+        .where(and(eq(campaignQuestions.campaignId, id), eq(campaignQuestions.isDeleted, false))),
+    ]);
+    const sectionOrder = new Map(sectionsList.map((s) => [s.id, s.sortOrder]));
+    const questionsList = [...rawQuestions].sort(
+      (a, b) =>
+        (sectionOrder.get(a.sectionId ?? "") ?? Number.MAX_SAFE_INTEGER) -
+          (sectionOrder.get(b.sectionId ?? "") ?? Number.MAX_SAFE_INTEGER) ||
+        a.sortOrder - b.sortOrder,
+    );
 
     let responsesList;
     let paginationMeta;
