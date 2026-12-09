@@ -321,4 +321,40 @@ input[type="password"]::-ms-clear {
   animation-play-state: paused;
 }
 
-
+
+/* ------------------------------------------------------------------
+   Admin panel theme. Applied to <body> by the dashboard layout so that
+   portalled UI (dialogs, dropdowns, popovers) picks it up too, without
+   touching the public website. Same palette: indigo / ivory / gold.
+   ------------------------------------------------------------------ */
+body.admin-theme {
+  --background: #ffffff;
+  --card: #ffffff;
+  --muted: #f3eee2;
+  --muted-foreground: #5a5e7a;
+  --secondary: #f3eee2;
+  --secondary-foreground: #1c1f4a;
+  --accent: #fdf0dc;
+  --accent-foreground: #1c1f4a;
+  --destructive: #c0463a;
+  --border: #e8dcc4;
+  --input: #dccfae;
+  --ring: #b86a16;
+  --success: #3f7a4d;
+  --success-soft: #eaf2eb;
+  --warning: #b86a16;
+  --warning-soft: #fdf0dc;
+  --danger-soft: #faf0ee;
+  --info: #4a6fa5;
+  --info-soft: #edf2fa;
+  font-family: var(--app-font);
+}
+
+body.admin-theme .admin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+body.admin-theme .admin-scroll::-webkit-scrollbar-thumb {
+  background: #dccfae;
+  border-radius: 9999px;
+}

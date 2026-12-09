@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useRealtimeLogout } from "@/hooks/useRealtimeLogout";
 import { useRealtime } from "@/hooks/useRealtime";
@@ -27,17 +27,23 @@ import {
   Megaphone,
   HelpCircle,
   Volume2,
+  ChevronsUpDown,
+  UserCircle,
 } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  SidebarRail,
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -51,6 +57,23 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 
@@ -132,6 +155,59 @@ const USER_MENU_ITEMS = [
   { name: "My Bookings", href: "/dashboard/my-bookings", icon: ClipboardList },
 ];
 
+type NavItem = {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+};
+
+const ALL_NAV_ITEMS: NavItem[] = [
+  ...ADMIN_MENU_SECTIONS.flatMap((s) => s.items),
+  ...USER_MENU_ITEMS,
+  { name: "Profile", href: "/dashboard/profile", icon: UserCircle },
+];
+
+/** The most specific nav href that matches the path wins, so
+ *  /bookings/abandoned highlights its own entry, not "Bookings Queue". */
+function activeHrefFor(pathname: string) {
+  let best = "";
+  for (const item of ALL_NAV_ITEMS) {
+    const match =
+      item.href === "/dashboard"
+        ? pathname === "/dashboard"
+        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+    if (match && item.href.length > best.length) best = item.href;
+  }
+  return best;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function useBreadcrumbs() {
+  const pathname = usePathname();
+  return useMemo(() => {
+    const segments = pathname.split("/").filter(Boolean); // ["dashboard", ...]
+    const crumbs: { label: string; href: string }[] = [];
+    let acc = "";
+    segments.forEach((seg, i) => {
+      acc += `/${seg}`;
+      if (i === 0) return; // "dashboard" is the home crumb
+      const nav = ALL_NAV_ITEMS.find((n) => n.href === acc);
+      let label = nav?.name;
+      if (!label) {
+        if (UUID_RE.test(seg)) label = "Details";
+        else
+          label = seg
+            .replace(/-/g, " ")
+            .replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+      crumbs.push({ label, href: acc });
+    });
+    return crumbs;
+  }, [pathname]);
+}
+
 function AppSidebar({
   onSignOutClick,
   role,
@@ -142,7 +218,7 @@ function AppSidebar({
   sessionLoading?: boolean;
 }) {
   const pathname = usePathname();
-  const { state } = useSidebar();
+  const { state, setOpenMobile } = useSidebar();
   const [slides, setSlides] = useState<{ imageUrl: string }[]>([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
 
@@ -180,143 +256,104 @@ function AppSidebar({
     slides[currentSlideIndex]?.imageUrl || "/images/sck-lifeskills.jpeg";
 
   const isExpanded = state === "expanded";
+  const activeHref = activeHrefFor(pathname);
+
+  const renderItems = (items: NavItem[]) => (
+    <SidebarMenu>
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton
+              asChild
+              isActive={item.href === activeHref}
+              tooltip={item.name}
+              className="h-9 text-[13px] text-white/70 hover:bg-white/10 hover:text-white data-[active=true]:bg-[#b86a16] data-[active=true]:font-medium data-[active=true]:text-white"
+            >
+              <Link href={item.href} onClick={() => setOpenMobile(false)}>
+                <Icon className="size-4" />
+                <span>{item.name}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
+  );
 
   return (
-    <Sidebar
-      collapsible="icon"
-      className="border-r border-white/10 bg-[#1c1f4a]"
-    >
-      <SidebarHeader
-        className={`h-20 border-b border-white/10 flex flex-row items-center gap-3 shrink-0 overflow-hidden ${
-          isExpanded ? "px-4" : "px-2 justify-center"
-        }`}
-      >
+    <Sidebar collapsible="icon" className="border-r-0">
+      <SidebarHeader className="h-16 justify-center border-b border-white/10 px-3">
         <Link
           href="/"
-          className="flex flex-row items-center gap-3 w-full hover:opacity-85 transition-opacity"
+          className="flex items-center gap-3 overflow-hidden rounded-md transition-opacity hover:opacity-90"
         >
           <img
             src={currentAvatarUrl}
             alt="Sharath Chandra Kancherla"
-            className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-sm border border-white/10"
+            className="size-9 shrink-0 rounded-lg border border-white/10 object-cover"
             onError={(e) => {
               e.currentTarget.src = "/images/sck-lifeskills.jpeg";
             }}
           />
           {isExpanded && (
-            <div className="flex flex-col truncate">
-              <h1 className="text-sm font-bold tracking-tight text-white">
+            <div className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate text-sm font-semibold text-white">
                 Sharath Kancherla
-              </h1>
-              <p className="text-[10px] text-[#e8962e] tracking-wider uppercase font-bold">
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#e8962e]">
                 {role === "ADMIN" ? "Admin Panel" : "User Panel"}
-              </p>
+              </span>
             </div>
           )}
         </Link>
       </SidebarHeader>
 
-      <SidebarContent className="py-4 px-2 overflow-y-auto scrollbar">
+      <SidebarContent className="admin-scroll py-2">
         {sessionLoading ? (
-          <div className="space-y-4 px-3 py-2">
-            <div className="space-y-2">
-              <div className="h-3 bg-white/10 rounded-md animate-pulse w-1/3" />
-              <div className="h-9 bg-white/5 rounded-xl animate-pulse" />
-              <div className="h-9 bg-white/5 rounded-xl animate-pulse" />
-            </div>
-            <div className="space-y-2 mt-4">
-              <div className="h-3 bg-white/10 rounded-md animate-pulse w-1/4" />
-              <div className="h-9 bg-white/5 rounded-xl animate-pulse" />
-            </div>
+          <div className="space-y-3 px-4 py-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-8 animate-pulse rounded-md bg-white/10"
+              />
+            ))}
           </div>
         ) : role === "ADMIN" ? (
-          ADMIN_MENU_SECTIONS.map((section, idx) => (
-            <div key={section.title} className={idx > 0 ? "mt-4" : ""}>
-              {isExpanded && (
-                <div className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider mb-2">
-                  {section.title}
-                </div>
-              )}
-              <SidebarMenu>
-                {section.items.map((item) => {
-                  const isActive = pathname === item.href;
-                  const Icon = item.icon;
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={isActive}
-                        tooltip={item.name}
-                        className={`h-9 px-3 rounded-xl transition-all text-xs ${
-                          isActive
-                            ? "bg-[#b86a16] hover:bg-[#b86a16] text-white font-semibold shadow-sm"
-                            : "text-white/70 hover:bg-white/10 hover:text-white"
-                        }`}
-                      >
-                        <Link
-                          href={item.href}
-                          className="flex items-center gap-2.5 w-full"
-                        >
-                          <Icon className="w-4 h-4 shrink-0" />
-                          {isExpanded && (
-                            <span className="truncate">{item.name}</span>
-                          )}
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </div>
+          ADMIN_MENU_SECTIONS.map((section) => (
+            <SidebarGroup key={section.title} className="py-1">
+              <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                {section.title}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                {renderItems(section.items)}
+              </SidebarGroupContent>
+            </SidebarGroup>
           ))
         ) : (
-          <SidebarMenu>
-            {USER_MENU_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
-              const Icon = item.icon;
-              return (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isActive}
-                    tooltip={item.name}
-                    className={`h-9 px-3 rounded-xl transition-all text-xs ${
-                      isActive
-                        ? "bg-[#b86a16] hover:bg-[#b86a16] text-white font-semibold shadow-sm"
-                        : "text-white/70 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <Link
-                      href={item.href}
-                      className="flex items-center gap-2.5 w-full"
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      {isExpanded && (
-                        <span className="truncate">{item.name}</span>
-                      )}
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              );
-            })}
-          </SidebarMenu>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              {renderItems(USER_MENU_ITEMS)}
+            </SidebarGroupContent>
+          </SidebarGroup>
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-white/10 p-2 shrink-0 overflow-hidden">
+      <SidebarFooter className="border-t border-white/10 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={onSignOutClick}
               tooltip="Sign Out"
-              className="h-10 px-3 rounded-xl text-[#c4796a] hover:bg-[#c4796a]/10 hover:text-[#c4796a] transition-all cursor-pointer w-full text-xs"
+              className="h-9 text-[13px] text-[#f0a79b] hover:bg-white/10 hover:text-[#f0a79b]"
             >
-              <LogOut className="w-4 h-4 shrink-0" />
-              {isExpanded && <span>Sign Out</span>}
+              <LogOut className="size-4" />
+              <span>Sign Out</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }
@@ -331,6 +368,13 @@ export default function DashboardLayout({
   const [profileName, setProfileName] = useState(session?.user?.name || "User");
   const [profileEmail, setProfileEmail] = useState(session?.user?.email || "");
   const [profileImage, setProfileImage] = useState<string | null>(null);
+  const crumbs = useBreadcrumbs();
+
+  // Scope the admin theme to the dashboard (and its portalled dialogs/menus).
+  useEffect(() => {
+    document.body.classList.add("admin-theme");
+    return () => document.body.classList.remove("admin-theme");
+  }, []);
 
   const fetchProfile = React.useCallback(async () => {
     try {
@@ -369,77 +413,119 @@ export default function DashboardLayout({
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-[#faf7f2] font-sans selection:bg-[#b86a16]/20">
-        <AppSidebar
-          onSignOutClick={() => setLogoutDialogOpen(true)}
-          role={session?.user?.role}
-          sessionLoading={status === "loading" && !session}
-        />
+      <AppSidebar
+        onSignOutClick={() => setLogoutDialogOpen(true)}
+        role={session?.user?.role}
+        sessionLoading={status === "loading" && !session}
+      />
 
-        <SidebarInset className="min-w-0 h-screen flex flex-col overflow-hidden bg-[#faf7f2]">
-          <header className="flex items-center justify-between px-6 h-16 border-b border-[#e8dcc4]/60 bg-white/40 backdrop-blur-md shrink-0">
-            <div className="flex items-center gap-3">
-              <SidebarTrigger className="text-[#1c1f4a] hover:bg-[#b86a16]/5 hover:text-[#b86a16] cursor-pointer" />
-              <Separator orientation="vertical" className="h-4" />
-              <span className="text-xs font-semibold text-[#5a5e7a]">
-                {session?.user?.role === "ADMIN"
-                  ? "Administrator Console"
-                  : "User Portal"}
-              </span>
-            </div>
+      <SidebarInset className="min-w-0 bg-background">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-5">
+          <SidebarTrigger className="-ml-1" />
+          <Separator
+            orientation="vertical"
+            className="mr-1 hidden h-4 sm:block"
+          />
+          <Breadcrumb className="hidden min-w-0 sm:block">
+            <BreadcrumbList className="flex-nowrap">
+              <BreadcrumbItem>
+                {crumbs.length === 0 ? (
+                  <BreadcrumbPage>Overview</BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink asChild>
+                    <Link href="/dashboard">Dashboard</Link>
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+              {crumbs.map((crumb, i) => (
+                <React.Fragment key={crumb.href}>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem className="min-w-0">
+                    {i === crumbs.length - 1 ? (
+                      <BreadcrumbPage className="truncate">
+                        {crumb.label}
+                      </BreadcrumbPage>
+                    ) : (
+                      <BreadcrumbLink asChild>
+                        <Link href={crumb.href}>{crumb.label}</Link>
+                      </BreadcrumbLink>
+                    )}
+                  </BreadcrumbItem>
+                </React.Fragment>
+              ))}
+            </BreadcrumbList>
+          </Breadcrumb>
+          <span className="truncate text-sm font-medium sm:hidden">
+            {crumbs[crumbs.length - 1]?.label ?? "Overview"}
+          </span>
 
-            {status === "authenticated" && session?.user && (
-              <Link
-                href="/dashboard/profile"
-                className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white border border-[#e8dcc4]/60 shadow-xs hover:bg-[#faf7f2] transition-colors"
-              >
-                <div className="w-7 h-7 rounded-full bg-[#b86a16] flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-xs overflow-hidden">
-                  {profileImage ? (
-                    <img
-                      src={profileImage}
-                      alt={profileName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : profileName ? (
-                    profileName[0]
-                  ) : (
-                    "U"
-                  )}
-                </div>
-                <div className="flex flex-col text-left min-w-0 max-w-[120px] sm:max-w-[180px]">
-                  <span className="text-[11px] font-bold text-[#1c1f4a] leading-none truncate">
+          {status === "authenticated" && session?.user && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="ml-auto flex cursor-pointer items-center gap-2 rounded-lg border bg-card px-2 py-1.5 text-left shadow-xs outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <Avatar className="size-7">
+                    {profileImage && (
+                      <AvatarImage src={profileImage} alt={profileName} />
+                    )}
+                    <AvatarFallback className="bg-[#b86a16] text-xs font-semibold text-white">
+                      {profileName?.[0]?.toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="hidden max-w-[160px] flex-col leading-tight md:flex">
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {profileName}
+                    </span>
+                    <span className="truncate text-[10px] text-muted-foreground">
+                      {profileEmail}
+                    </span>
+                  </span>
+                  <ChevronsUpDown className="hidden size-3.5 text-muted-foreground md:block" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="font-normal">
+                  <p className="truncate text-sm font-semibold">
                     {profileName}
-                  </span>
-                  <span className="text-[9px] text-[#5a5e7a] leading-none mt-0.5 truncate">
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
                     {profileEmail}
-                  </span>
-                </div>
-              </Link>
-            )}
-          </header>
+                  </p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/profile" className="cursor-pointer">
+                    <UserCircle /> Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="cursor-pointer text-destructive focus:text-destructive"
+                  onSelect={() => setLogoutDialogOpen(true)}
+                >
+                  <LogOut /> Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </header>
 
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className="w-full">
-              {children}
-            </div>
-          </main>
-        </SidebarInset>
-      </div>
+        <main className="flex-1 p-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
+          <div className="mx-auto w-full max-w-[1600px]">{children}</div>
+        </main>
+      </SidebarInset>
 
       <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-        <AlertDialogContent className="w-[280px] max-w-[90vw] bg-white rounded-3xl border-0 shadow-xl p-6">
-          <AlertDialogHeader className="text-center flex flex-col items-center">
-            <AlertDialogTitle className="text-center text-base font-semibold text-[#1c1f4a]">
-              Logging Out
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-center text-xs text-[#5a5e7a] mt-1">
-              Are you sure you want to log out?
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sign out?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You will need to sign in again to access the dashboard.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="flex-row gap-2 justify-center mt-4">
-            <AlertDialogCancel className="flex-1 border border-[#1c1f4a] text-[#1c1f4a] hover:bg-[#1c1f4a]/5 rounded-xl px-2 py-1.5 text-xs transition-colors cursor-pointer">
-              No
-            </AlertDialogCancel>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={async () => {
                 setLogoutDialogOpen(false);
@@ -448,9 +534,8 @@ export default function DashboardLayout({
                   await signOut({ callbackUrl: "/" });
                 }, 800);
               }}
-              className="flex-1 bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl px-2 py-1.5 text-xs transition-colors cursor-pointer"
             >
-              Yes
+              Sign out
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

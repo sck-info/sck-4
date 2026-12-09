@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo, use, Suspense } from "react";
+import React, { useState, useEffect, useCallback, use, Suspense } from "react";
 import Link from "next/link";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
@@ -8,12 +8,24 @@ import TablePaginationFooter from "@/components/dashboard/TablePaginationFooter"
 import { type PaginationMeta } from "@/lib/pagination";
 import {
   ArrowLeft,
-  Loader2,
   Download,
   AlertCircle,
-  Users,
+  Inbox,
+  Loader2,
+  Pencil,
   Trash2,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,16 +36,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import type {
   Campaign,
   CampaignQuestion,
@@ -57,6 +63,7 @@ function CampaignResponsesPageContent({ params }: Props) {
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<CampaignResponseRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [statsData, setStatsData] = useState<{
     campaign: Campaign;
     questions: CampaignQuestion[];
@@ -121,6 +128,7 @@ function CampaignResponsesPageContent({ params }: Props) {
 
   useEffect(() => {
     fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, page, limit]);
 
   useRealtime(["campaigns", "campaign_responses", "campaign_answers"], () => fetchStats(true));
@@ -159,11 +167,12 @@ function CampaignResponsesPageContent({ params }: Props) {
 
   const handleExportCSV = async () => {
     try {
+      setExporting(true);
       toast.loading("Fetching all responses for export...", { id: "export-csv" });
       const res = await fetch(`/api/campaigns/${id}/results?export=true`);
       if (!res.ok) throw new Error();
       const json = await res.json();
-      
+
       if (!json.success || !json.responses || json.responses.length === 0) {
         toast.dismiss("export-csv");
         toast.error("No submissions to export.");
@@ -199,95 +208,105 @@ function CampaignResponsesPageContent({ params }: Props) {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       toast.dismiss("export-csv");
       toast.success("CSV report downloaded!");
     } catch {
       toast.dismiss("export-csv");
       toast.error("Failed to export responses.");
+    } finally {
+      setExporting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] text-xs text-[#5a5e7a] gap-2">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        <p>Loading campaign responses...</p>
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
 
   if (!statsData) {
     return (
-      <div className="text-center py-20 bg-white border border-[#e8dcc4] rounded-3xl max-w-lg mx-auto">
-        <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-        <h2 className="text-base font-bold text-[#1c1f4a]">Responses Not Found</h2>
-        <Button asChild className="mt-4 bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs h-9 font-bold">
-          <Link href="/dashboard/campaigns">Back to Campaigns</Link>
-        </Button>
-      </div>
+      <Card>
+        <EmptyState
+          icon={AlertCircle}
+          title="Responses not found"
+          description="This campaign may have been deleted."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/dashboard/campaigns">
+                <ArrowLeft /> Back to campaigns
+              </Link>
+            </Button>
+          }
+        />
+      </Card>
     );
   }
 
-  return (
-    <div className="w-full space-y-6">
-      <div>
-        <Link
-          href="/dashboard/campaigns"
-          className="group inline-flex items-center text-[10px] font-extrabold tracking-widest text-[#b86a16] uppercase hover:text-[#b86a16]/80 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 mr-1.5 transition-transform group-hover:-translate-x-1" />
-          Back to Campaigns List
-        </Link>
-      </div>
+  const columnCount = statsData.questions.length + 2;
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display flex items-center gap-3">
-            <span>{statsData.campaign.title}</span>
-            <span className="text-[10px] font-bold text-[#b86a16] bg-[#b86a16]/10 px-2.5 py-1 rounded-full whitespace-nowrap uppercase tracking-wider">
-              {pagination.total} responses
-            </span>
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Detailed public submissions list queue.
-          </p>
-        </div>
-        <div>
-          <Button
-            onClick={handleExportCSV}
-            className="bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 h-10 px-5 cursor-pointer shadow-sm"
-          >
-            <Download className="w-4 h-4" /> Export Data to CSV
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={
+          <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
+            <Link href="/dashboard/campaigns">
+              <ArrowLeft /> Campaigns
+            </Link>
           </Button>
-        </div>
-      </div>
+        }
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="truncate">{statsData.campaign.title}</span>
+            <Badge variant="secondary" className="font-medium">
+              {pagination.total} {pagination.total === 1 ? "response" : "responses"}
+            </Badge>
+          </span>
+        }
+        description="Submissions follow the same order as your form: sections first, then questions."
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/campaigns/${id}/edit`}>
+                <Pencil /> Edit form
+              </Link>
+            </Button>
+            <Button onClick={handleExportCSV} disabled={exporting}>
+              {exporting ? <Loader2 className="animate-spin" /> : <Download />}
+              Export CSV
+            </Button>
+          </>
+        }
+      />
 
       <div className="space-y-4">
         <TablePaginationFooter pagination={pagination} variant="top" />
-        <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+        <Card className="gap-0 overflow-hidden py-0">
           <Table>
-            <TableHeader className="bg-[#1c1f4a]/5">
-              <TableRow className="border-b border-[#e8dcc4]">
+            <TableHeader className="bg-muted/50">
+              <TableRow>
                 {statsData.questions.map((q) => (
-                  <TableHead key={q.id} className="py-3 px-4 font-bold text-[#1c1f4a] text-xs min-w-[150px]">
+                  <TableHead key={q.id} className="min-w-[160px] max-w-[260px] whitespace-normal py-3 align-top">
                     {q.prompt}
                   </TableHead>
                 ))}
-                <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs whitespace-nowrap">Submitted At</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs w-12" />
+                <TableHead className="whitespace-nowrap py-3">Submitted at</TableHead>
+                <TableHead className="w-14 pr-4 text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-[#e8dcc4]/40">
+            <TableBody>
               {statsData.responses.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={statsData.questions.length + 2} className="text-center py-12 text-xs text-[#5a5e7a] italic">
-                    No submissions received yet.
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={columnCount} className="p-0">
+                    <EmptyState
+                      icon={Inbox}
+                      title="No submissions yet"
+                      description="Share the public link and responses will show up here."
+                    />
                   </TableCell>
                 </TableRow>
               ) : (
                 statsData.responses.map((resp) => (
-                  <TableRow key={resp.id} className="hover:bg-[#faf7f2]/10 transition-colors">
+                  <TableRow key={resp.id}>
                     {statsData.questions.map((q) => {
                       const val = resp.answers[q.id];
                       const displayVal = Array.isArray(val)
@@ -296,9 +315,13 @@ function CampaignResponsesPageContent({ params }: Props) {
                         ? String(val)
                         : "-";
 
-                      const isUrl = displayVal !== "-" && (displayVal.startsWith("http://") || displayVal.startsWith("https://") || q.questionType === "URL");
+                      const isUrl =
+                        displayVal !== "-" &&
+                        (displayVal.startsWith("http://") ||
+                          displayVal.startsWith("https://") ||
+                          q.questionType === "URL");
                       return (
-                        <TableCell key={q.id} className="py-3.5 px-4 text-xs text-[#1c1f4a]">
+                        <TableCell key={q.id} className="max-w-[260px] whitespace-normal break-words align-top text-sm">
                           {isUrl ? (
                             <a
                               href={displayVal.startsWith("http") ? displayVal : `https://${displayVal}`}
@@ -314,34 +337,41 @@ function CampaignResponsesPageContent({ params }: Props) {
                         </TableCell>
                       );
                     })}
-                    <TableCell className="py-3.5 px-4 text-xs text-[#5a5e7a] font-medium whitespace-nowrap">
+                    <TableCell className="whitespace-nowrap align-top text-sm text-muted-foreground">
                       {resp.submittedAt ? formatDate(resp.submittedAt) : "-"}
                     </TableCell>
-                    <TableCell className="py-3.5 px-4">
-                      <button
+                    <TableCell className="pr-4 text-right align-top">
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={() => setDeleteTarget(resp)}
-                        className="text-red-500 hover:bg-red-50 p-1.5 rounded-lg cursor-pointer"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        aria-label="Delete response"
                         title="Delete response"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        <Trash2 />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-        </div>
+        </Card>
         <TablePaginationFooter pagination={pagination} variant="bottom" />
       </div>
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && !deleting && setDeleteTarget(null)}>
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && !deleting && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this response?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the submission and all its answers. It will also disappear from exports. This cannot be undone.
+              This permanently removes the submission and all its answers. It will also disappear
+              from exports. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -352,7 +382,7 @@ function CampaignResponsesPageContent({ params }: Props) {
                 e.preventDefault();
                 handleDeleteResponse();
               }}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive text-white hover:bg-destructive/90"
             >
               {deleting ? "Deleting..." : "Delete"}
             </AlertDialogAction>
@@ -365,12 +395,7 @@ function CampaignResponsesPageContent({ params }: Props) {
 
 export default function CampaignResponsesPage({ params }: Props) {
   return (
-    <Suspense fallback={
-      <div className="flex flex-col items-center justify-center min-h-[50vh] text-xs text-[#5a5e7a] gap-2">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        <p>Loading campaign responses...</p>
-      </div>
-    }>
+    <Suspense fallback={<PageLoader />}>
       <CampaignResponsesPageContent params={params} />
     </Suspense>
   );
