@@ -91,11 +91,11 @@ export function DateRangePicker({ value, onChange, disabled, placeholder = "Sele
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-full h-10 bg-white border-[#e8dcc4] rounded-xl justify-start text-left font-normal text-xs text-[#5a5e7a]",
-            !value?.from && "text-gray-400"
+            "h-9 w-full justify-start rounded-md border-input bg-white px-3 text-left text-sm font-normal text-foreground",
+            !value?.from && "text-muted-foreground"
           )}
         >
-          <CalendarIcon className="w-4 h-4 text-gray-400 mr-2 shrink-0" />
+          <CalendarIcon className="size-4 text-muted-foreground shrink-0" />
           <span className="truncate">{formatRangeLabel()}</span>
         </Button>
       </PopoverTrigger>

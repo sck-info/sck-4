@@ -267,7 +267,7 @@ function AppSidebar({
               asChild
               isActive={item.href === activeHref}
               tooltip={item.name}
-              className="h-9 text-[13px] text-white/70 hover:bg-white/10 hover:text-white data-[active=true]:bg-[#b86a16] data-[active=true]:font-medium data-[active=true]:text-white"
+              className="h-8 text-[13px] text-white/70 hover:bg-white/10 hover:text-white data-[active=true]:bg-[#b86a16] data-[active=true]:font-medium data-[active=true]:text-white"
             >
               <Link href={item.href} onClick={() => setOpenMobile(false)}>
                 <Icon className="size-4" />
@@ -282,12 +282,12 @@ function AppSidebar({
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
-      <SidebarHeader className="h-16 justify-center border-b border-white/10 px-3">
+      <SidebarHeader className="h-14 justify-center border-b border-white/10 px-3 group-data-[collapsible=icon]:px-2">
         <div className="flex cursor-default select-none items-center gap-3 overflow-hidden">
           <img
             src={currentAvatarUrl}
             alt="Sharath Chandra Kancherla"
-            className="size-9 shrink-0 rounded-lg border border-white/10 object-cover"
+            className="size-8 shrink-0 rounded-lg border border-white/10 object-cover"
             onError={(e) => {
               e.currentTarget.src = "/images/sck-lifeskills.jpeg";
             }}
@@ -305,7 +305,7 @@ function AppSidebar({
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="sidebar-scroll py-2">
+      <SidebarContent className="sidebar-scroll gap-0 py-1">
         {sessionLoading ? (
           <div className="space-y-3 px-4 py-3">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -317,8 +317,8 @@ function AppSidebar({
           </div>
         ) : role === "ADMIN" ? (
           ADMIN_MENU_SECTIONS.map((section) => (
-            <SidebarGroup key={section.title} className="py-1">
-              <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+            <SidebarGroup key={section.title} className="px-2 py-0.5 group-data-[collapsible=icon]:mt-1 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-white/10 group-data-[collapsible=icon]:pt-1.5 group-data-[collapsible=icon]:first:mt-0 group-data-[collapsible=icon]:first:border-t-0">
+              <SidebarGroupLabel className="h-7 text-[10px] font-semibold uppercase tracking-wider text-white/40 group-data-[collapsible=icon]:hidden">
                 {section.title}
               </SidebarGroupLabel>
               <SidebarGroupContent>

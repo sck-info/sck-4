@@ -4,7 +4,6 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { motion } from "framer-motion";
 import { format } from "date-fns";
 import {
   Eye,
@@ -13,22 +12,15 @@ import {
   Lock,
   Mail,
   User,
-  Phone,
-  ArrowRight,
   ShieldCheck,
   Venus,
   Mars,
 } from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AuthShell } from "@/components/auth/auth-shell";
 import {
   Select,
   SelectContent,
@@ -217,319 +209,280 @@ function RegisterForm() {
     }
   };
 
+  const loginHref = `/login${redirect !== "/" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`;
+  const iconCls = "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground";
+  const eyeBtnCls =
+    "absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-[#1c1f4a]";
+
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-6 bg-[#faf7f2] overflow-hidden selection:bg-[#b86a16]/20">
-      <div className="pointer-events-none absolute -top-40 -right-40 w-96 h-96 rounded-full border border-[#b86a16]/10" />
-      <div className="pointer-events-none absolute -bottom-40 -left-40 w-[30rem] h-[30rem] rounded-full border border-[#b86a16]/10" />
+    <AuthShell
+      maxWidth="max-w-lg"
+      title={step === "details" ? "Create your account" : "Verify your phone"}
+      description={
+        step === "details"
+          ? "Fill in your details to register."
+          : "Enter the OTP sent to your WhatsApp. (Note: It might take 1 to 3 minutes to receive the OTP)"
+      }
+      footer={
+        step === "details" ? (
+          <>
+            Already have an account?{" "}
+            <Link href={loginHref} className="font-semibold text-[#b86a16] hover:underline">
+              Sign in
+            </Link>
+          </>
+        ) : undefined
+      }
+    >
+      <div className="mb-5 flex items-center gap-2" aria-label={`Step ${step === "details" ? 1 : 2} of 2`}>
+        <div className="h-1 flex-1 rounded bg-[#1c1f4a]" />
+        <div className={`h-1 flex-1 rounded ${step === "otp" ? "bg-[#1c1f4a]" : "bg-[#1c1f4a]/15"}`} />
+        <span className="text-xs text-[#5a5e7a]">{step === "details" ? "1" : "2"}/2</span>
+      </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="w-full max-w-2xl relative z-10"
-      >
-        <Card className="bg-white/80 backdrop-blur-md border border-[#e8dcc4] rounded-[2.5rem] p-6 shadow-[0_20px_50px_rgba(28,31,74,0.05)]">
-          <CardHeader className="text-center pb-6">
-            <div className="flex justify-center">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-[#b86a16]/10 text-[#b86a16] mb-3">
-                Sharath Kancherla
-              </span>
-            </div>
-            <CardTitle className="text-3xl font-bold text-[#1c1f4a] tracking-tight font-display mb-1">
-              {step === "details" ? "Create Account" : "Verify Phone"}
-            </CardTitle>
-            <CardDescription className="text-sm text-[#5a5e7a]">
-              {step === "details"
-                ? "Fill in your details to register."
-                : "Enter the OTP sent to your WhatsApp. (Note: It might take 1 to 3 minutes to receive the OTP)"}
-            </CardDescription>
-          </CardHeader>
+      {error && (
+        <Alert variant="destructive" className="mb-5">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-          <CardContent className="px-2">
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="mb-6 p-4 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-medium rounded-2xl"
-              >
-                {error}
-              </motion.div>
-            )}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {step === "details" ? (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="name">Full name</Label>
+                <div className="relative">
+                  <User className={iconCls} />
+                  <Input
+                    id="name"
+                    type="text"
+                    required
+                    placeholder="Your full name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    disabled={loading}
+                    className="h-10 pl-9"
+                  />
+                </div>
+              </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {step === "details" ? (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name" className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Full Name
-                      </Label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <Input
-                          id="name"
-                          type="text"
-                          required
-                          placeholder="Your full name"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          disabled={loading}
-                          className="pl-10 h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16]"
-                        />
-                      </div>
-                    </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email address</Label>
+                <div className="relative">
+                  <Mail className={iconCls} />
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={loading}
+                    className="h-10 pl-9"
+                  />
+                </div>
+              </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="email" className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Email Address
-                      </Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <Input
-                          id="email"
-                          type="email"
-                          required
-                          placeholder="you@example.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          disabled={loading}
-                          className="pl-10 h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16]"
-                        />
-                      </div>
-                    </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="phone">Phone number</Label>
+                <PhoneInput
+                  id="phone"
+                  international
+                  defaultCountry="IN"
+                  countries={["IN"]}
+                  value={phone}
+                  onChange={(value) => setPhone(value || "")}
+                  disabled={loading}
+                  className="flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-white shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 [&_.PhoneInputCountry]:ml-3 [&_.PhoneInputCountrySelect]:cursor-pointer [&_input]:h-full [&_input]:w-full [&_input]:min-w-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:pl-2 [&_input]:text-sm [&_input]:outline-none"
+                />
+              </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="phone" className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Phone Number
-                      </Label>
-                      <div>
-                        <PhoneInput
-                          international
-                          defaultCountry="IN"
-                          countries={["IN"]}
-                          value={phone}
-                          onChange={(value) => setPhone(value || "")}
-                          disabled={loading}
-                          className="h-11 bg-[#faf7f2]/50 border border-[#e8dcc4] rounded-xl focus-within:ring-[#b86a16] [&_.PhoneInput]:h-full [&_.PhoneInputCountry]:ml-3 [&_.PhoneInputCountrySelect]:cursor-pointer [&_input]:bg-transparent [&_input]:border-0 [&_input]:outline-none [&_input]:h-full [&_input]:w-full [&_input]:text-sm [&_input]:pl-2"
-                        />
-                      </div>
-                    </div>
+              <div className="space-y-1.5">
+                <Label>Gender</Label>
+                <Select value={gender} onValueChange={setGender} disabled={loading}>
+                  <SelectTrigger className="h-10 w-full bg-white">
+                    <SelectValue placeholder="Select gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Male">
+                      <span className="flex items-center gap-2"><Mars className="size-3.5" /> Male</span>
+                    </SelectItem>
+                    <SelectItem value="Female">
+                      <span className="flex items-center gap-2"><Venus className="size-3.5" /> Female</span>
+                    </SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                    <div className="space-y-2">
-                      <Label className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Gender
-                      </Label>
-                      <Select value={gender} onValueChange={setGender} disabled={loading}>
-                        <SelectTrigger className="h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl w-full">
-                          <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Male">
-                            <span className="flex items-center gap-2"><Mars className="w-3.5 h-3.5" /> Male</span>
-                          </SelectItem>
-                          <SelectItem value="Female">
-                            <span className="flex items-center gap-2"><Venus className="w-3.5 h-3.5" /> Female</span>
-                          </SelectItem>
-                          <SelectItem value="Other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+              <div className="space-y-1.5">
+                <Label>Date of birth</Label>
+                <div className="[&_button]:h-10 [&_button]:w-full [&_button]:rounded-md [&_button]:border-input [&_button]:bg-white [&_button]:text-sm [&_button]:shadow-xs [&_svg]:text-muted-foreground">
+                  <DatePicker
+                    value={dateOfBirth}
+                    onChange={(d) => {
+                      setDateOfBirth(d);
+                      if (d) {
+                        const calculated = new Date().getFullYear() - d.getFullYear();
+                        setAge(calculated.toString());
+                      }
+                    }}
+                    disabled={loading}
+                    disabledDates={(d) => d > new Date()}
+                  />
+                </div>
+              </div>
 
-                    <div className="space-y-2">
-                      <Label className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Date of Birth
-                      </Label>
-                      <DatePicker
-                        value={dateOfBirth}
-                        onChange={(d) => {
-                          setDateOfBirth(d);
-                          if (d) {
-                            const calculated = new Date().getFullYear() - d.getFullYear();
-                            setAge(calculated.toString());
-                          }
-                        }}
-                        disabled={loading}
-                        disabledDates={(d) => d > new Date()}
-                      />
-                    </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="age">Age</Label>
+                <Input
+                  id="age"
+                  type="text"
+                  placeholder="Enter age"
+                  value={age}
+                  onChange={(e) => {
+                    setAge(e.target.value);
+                    if (e.target.value) {
+                      const yr = new Date().getFullYear() - parseInt(e.target.value);
+                      setDateOfBirth(new Date(yr, 0, 1));
+                    }
+                  }}
+                  disabled={loading}
+                  className="h-10"
+                />
+                {age && (
+                  <p className="text-xs text-muted-foreground">
+                    Age provided. DOB is auto-calculated and may not be exact.
+                  </p>
+                )}
+              </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="age" className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Age
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="age"
-                          type="text"
-                          placeholder="Enter age"
-                          value={age}
-                          onChange={(e) => {
-                            setAge(e.target.value);
-                            if (e.target.value) {
-                              const yr = new Date().getFullYear() - parseInt(e.target.value);
-                              setDateOfBirth(new Date(yr, 0, 1));
-                            }
-                          }}
-                          disabled={loading}
-                          className="h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16]"
-                        />
-                      </div>
-                      {age && (
-                        <p className="text-[9px] text-[#9396ae] mt-1">
-                          Age provided. DOB is auto-calculated and may not be exact.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="password" className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Password
-                      </Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <Input
-                          id="password"
-                          type={showPassword ? "text" : "password"}
-                          required
-                          placeholder="••••••••"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          disabled={loading}
-                          className="pl-10 pr-10 h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#1c1f4a] transition-colors"
-                          tabIndex={-1}
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="confirmPassword" className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                        Confirm Password
-                      </Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        <Input
-                          id="confirmPassword"
-                          type={showConfirmPassword ? "text" : "password"}
-                          required
-                          placeholder="••••••••"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          disabled={loading}
-                          className="pl-10 pr-10 h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#1c1f4a] transition-colors"
-                          tabIndex={-1}
-                        >
-                          {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={loading || !name || !email || !phone || !password || !confirmPassword}
-                    className="w-full h-11 mt-4 bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-full font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_10px_20px_rgba(28,31,74,0.15)] hover:shadow-[0_12px_24px_rgba(28,31,74,0.22)] transition-all cursor-pointer"
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Registering...
-                      </>
-                    ) : (
-                      <>
-                        Register
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="otp" className="text-xs font-semibold text-[#1c1f4a] uppercase tracking-wider">
-                      OTP Code
-                    </Label>
-                    <div className="relative">
-                      <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                      <Input
-                        id="otp"
-                        type="text"
-                        required
-                        placeholder="Enter 6-digit OTP"
-                        maxLength={6}
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                        disabled={loading}
-                        className="pl-10 h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16] text-center text-lg tracking-[0.5em] font-bold"
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={loading || otp.length !== 6}
-                    className="w-full h-11 mt-4 bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-full font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_10px_20px_rgba(28,31,74,0.15)] hover:shadow-[0_12px_24px_rgba(28,31,74,0.22)] transition-all cursor-pointer"
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Verifying...
-                      </>
-                    ) : (
-                      <>
-                        Verify & Login
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </Button>
-
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Lock className={iconCls} />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={loading}
+                    className="h-10 pl-9 pr-10"
+                  />
                   <button
                     type="button"
-                    onClick={handleResendOtp}
-                    disabled={loading}
-                    className="w-full text-xs text-[#5a5e7a] hover:text-[#b86a16] transition-colors mt-2 cursor-pointer"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className={eyeBtnCls}
+                    tabIndex={-1}
                   >
-                    Resend OTP
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
-                </>
-              )}
-            </form>
-
-            {step === "details" && (
-              <div className="mt-6 text-center">
-                <p className="text-xs text-[#5a5e7a]">
-                  Already have an account?{" "}
-                  <Link href={`/login${redirect !== "/" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`} className="text-[#b86a16] hover:text-[#b86a16]/80 font-semibold transition-colors">
-                    Sign in
-                  </Link>
-                </p>
+                </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </motion.div>
-    </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPassword">Confirm password</Label>
+                <div className="relative">
+                  <Lock className={iconCls} />
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    placeholder="••••••••"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    disabled={loading}
+                    className="h-10 pl-9 pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    className={eyeBtnCls}
+                    tabIndex={-1}
+                  >
+                    {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              disabled={loading || !name || !email || !phone || !password || !confirmPassword}
+              className="h-10 w-full bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]/90"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" /> Registering...
+                </>
+              ) : (
+                "Register"
+              )}
+            </Button>
+          </>
+        ) : (
+          <>
+            <div className="space-y-1.5">
+              <Label htmlFor="otp">OTP code</Label>
+              <div className="relative">
+                <ShieldCheck className={iconCls} />
+                <Input
+                  id="otp"
+                  type="text"
+                  required
+                  placeholder="Enter 6-digit OTP"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                  disabled={loading}
+                  className="h-10 pl-9 text-center font-semibold tracking-[0.4em]"
+                />
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              disabled={loading || otp.length !== 6}
+              className="h-10 w-full bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]/90"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" /> Verifying...
+                </>
+              ) : (
+                "Verify & Login"
+              )}
+            </Button>
+
+            <button
+              type="button"
+              onClick={handleResendOtp}
+              disabled={loading}
+              className="w-full text-sm font-semibold text-[#b86a16] hover:underline disabled:opacity-50"
+            >
+              Resend OTP
+            </button>
+          </>
+        )}
+      </form>
+    </AuthShell>
   );
 }
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[#faf7f2]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="flex min-h-svh items-center justify-center bg-white">
+          <Loader2 className="size-8 animate-spin text-[#b86a16]" />
+        </div>
+      }
+    >
       <RegisterForm />
     </Suspense>
   );

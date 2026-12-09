@@ -52,6 +52,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ExportButton } from "@/components/dashboard/export-button";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -592,15 +593,7 @@ function BookingsDashboardContent() {
         title="Bookings Tracker Queue"
         description="Review registrations, manage statuses, and dispatch confirmations."
         actions={
-          <Button
-            type="button"
-            onClick={handleExportCSV}
-            disabled={exporting || bookings.length === 0}
-            className="bg-[#b86a16] text-white hover:bg-[#b86a16]/90"
-          >
-            {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-            Export Bookings (CSV)
-          </Button>
+          <ExportButton onClick={handleExportCSV} loading={exporting} disabled={bookings.length === 0} />
         }
       />
 

@@ -373,3 +373,14 @@ body.admin-theme .admin-scroll::-webkit-scrollbar-thumb {
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--gold);
 }
+
+/* Admin: one control size and border for every filter/form field, including the
+   legacy date and time pickers that still carry public-site styling. */
+body.admin-theme button[class*="border-[#e8dcc4]"][class*="rounded-xl"],
+body.admin-theme [data-slot="select-trigger"][class*="rounded-xl"] {
+  height: 2.25rem !important;
+  border-radius: 0.375rem !important;
+  border-color: var(--input) !important;
+  background-color: #ffffff !important;
+  font-size: 0.875rem !important;
+}

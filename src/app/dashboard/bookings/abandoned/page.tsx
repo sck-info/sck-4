@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ExportButton } from "@/components/dashboard/export-button";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Label } from "@/components/ui/label";
@@ -516,13 +517,7 @@ function AbandonedBookingsContent() {
         title="Interested Pending Leads"
         description="View draft registrations where seekers entered form details or selected slots but dropped out before final payment submission."
         actions={
-          <Button
-            onClick={handleExportCSV}
-            disabled={exporting || leads.length === 0}
-          >
-            {exporting ? <Loader2 className="animate-spin" /> : <Download />}
-            Export leads (CSV)
-          </Button>
+          <ExportButton onClick={handleExportCSV} loading={exporting} disabled={leads.length === 0} />
         }
       />
 

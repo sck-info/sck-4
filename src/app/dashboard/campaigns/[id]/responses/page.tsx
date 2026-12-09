@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ExportButton } from "@/components/dashboard/export-button";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import type {
@@ -268,10 +269,7 @@ function CampaignResponsesPageContent({ params }: Props) {
                 <Pencil /> Edit form
               </Link>
             </Button>
-            <Button onClick={handleExportCSV} disabled={exporting}>
-              {exporting ? <Loader2 className="animate-spin" /> : <Download />}
-              Export CSV
-            </Button>
+            <ExportButton onClick={handleExportCSV} loading={exporting} />
           </>
         }
       />

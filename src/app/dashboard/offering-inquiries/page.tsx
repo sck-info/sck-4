@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ExportButton } from "@/components/dashboard/export-button";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -403,14 +404,7 @@ function OfferingInquiriesContent() {
         title="Offering Inquiries Queue"
         description="Review and manage requests from seekers seeking direct guidance on choosing the right offering."
         actions={
-          <Button
-            variant="outline"
-            onClick={handleExportCSV}
-            disabled={exporting || inquiries.length === 0}
-          >
-            {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-            Export inquiries (CSV)
-          </Button>
+          <ExportButton onClick={handleExportCSV} loading={exporting} disabled={inquiries.length === 0} />
         }
       />
 
