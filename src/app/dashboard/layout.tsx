@@ -47,16 +47,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -212,13 +203,21 @@ function AppSidebar({
   onSignOutClick,
   role,
   sessionLoading,
+  profileName,
+  profileEmail,
+  profileImage,
+  signedIn,
 }: {
   onSignOutClick: () => void;
   role?: string;
   sessionLoading?: boolean;
+  profileName: string;
+  profileEmail: string;
+  profileImage: string | null;
+  signedIn: boolean;
 }) {
   const pathname = usePathname();
-  const { state, setOpenMobile } = useSidebar();
+  const { state, setOpenMobile, isMobile } = useSidebar();
   const [slides, setSlides] = useState<{ imageUrl: string }[]>([]);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
 
@@ -284,10 +283,7 @@ function AppSidebar({
   return (
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarHeader className="h-16 justify-center border-b border-white/10 px-3">
-        <Link
-          href="/"
-          className="flex items-center gap-3 overflow-hidden rounded-md transition-opacity hover:opacity-90"
-        >
+        <div className="flex cursor-default select-none items-center gap-3 overflow-hidden">
           <img
             src={currentAvatarUrl}
             alt="Sharath Chandra Kancherla"
@@ -306,10 +302,10 @@ function AppSidebar({
               </span>
             </div>
           )}
-        </Link>
+        </div>
       </SidebarHeader>
 
-      <SidebarContent className="admin-scroll py-2">
+      <SidebarContent className="sidebar-scroll py-2">
         {sessionLoading ? (
           <div className="space-y-3 px-4 py-3">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -342,14 +338,58 @@ function AppSidebar({
       <SidebarFooter className="border-t border-white/10 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={onSignOutClick}
-              tooltip="Sign Out"
-              className="h-9 text-[13px] text-[#f0a79b] hover:bg-white/10 hover:text-[#f0a79b]"
-            >
-              <LogOut className="size-4" />
-              <span>Sign Out</span>
-            </SidebarMenuButton>
+            {signedIn ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton
+                    size="lg"
+                    tooltip={profileName}
+                    className="text-white/90 hover:bg-white/10 hover:text-white data-[state=open]:bg-white/10 data-[state=open]:text-white"
+                  >
+                    <Avatar className="size-8 rounded-lg">
+                      {profileImage && <AvatarImage src={profileImage} alt={profileName} />}
+                      <AvatarFallback className="rounded-lg bg-[#b86a16] text-xs font-semibold text-white">
+                        {profileName?.[0]?.toUpperCase() || "U"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="grid flex-1 text-left leading-tight">
+                      <span className="truncate text-[13px] font-semibold">{profileName}</span>
+                      <span className="truncate text-[11px] text-white/50">{profileEmail}</span>
+                    </div>
+                    <ChevronsUpDown className="ml-auto size-4 text-white/50" />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  side={isMobile ? "bottom" : "right"}
+                  align="end"
+                  sideOffset={8}
+                  className="w-56"
+                >
+                  <DropdownMenuLabel className="font-normal">
+                    <p className="truncate text-sm font-semibold">{profileName}</p>
+                    <p className="truncate text-xs text-muted-foreground">{profileEmail}</p>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href="/dashboard/profile"
+                      className="cursor-pointer"
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <UserCircle /> Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="cursor-pointer text-destructive focus:text-destructive"
+                    onSelect={onSignOutClick}
+                  >
+                    <LogOut /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <div className="h-12 animate-pulse rounded-md bg-white/10" />
+            )}
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
@@ -417,6 +457,10 @@ export default function DashboardLayout({
         onSignOutClick={() => setLogoutDialogOpen(true)}
         role={session?.user?.role}
         sessionLoading={status === "loading" && !session}
+        profileName={profileName}
+        profileEmail={profileEmail}
+        profileImage={profileImage}
+        signedIn={status === "authenticated" && !!session?.user}
       />
 
       <SidebarInset className="min-w-0 bg-background">
@@ -516,30 +560,22 @@ export default function DashboardLayout({
         </main>
       </SidebarInset>
 
-      <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Sign out?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You will need to sign in again to access the dashboard.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={async () => {
-                setLogoutDialogOpen(false);
-                toast.success("Successfully logged out!");
-                setTimeout(async () => {
-                  await signOut({ callbackUrl: "/" });
-                }, 800);
-              }}
-            >
-              Sign out
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        tone="destructive"
+        icon={LogOut}
+        title="Sign out?"
+        description="You will need to sign in again to access the dashboard."
+        confirmLabel="Sign out"
+        onConfirm={() => {
+          setLogoutDialogOpen(false);
+          toast.success("Successfully logged out!");
+          setTimeout(async () => {
+            await signOut({ callbackUrl: "/" });
+          }, 800);
+        }}
+      />
     </SidebarProvider>
   );
 }

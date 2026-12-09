@@ -358,3 +358,18 @@ body.admin-theme .admin-scroll::-webkit-scrollbar-thumb {
   background: #dccfae;
   border-radius: 9999px;
 }
+
+/* Sidebar uses the site's own scrollbar (3px, rose thumb, gold on hover) on a transparent track. */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: var(--rose);
+  border-radius: 100vh;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--gold);
+}
