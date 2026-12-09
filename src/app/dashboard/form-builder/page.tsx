@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -555,25 +556,19 @@ function FormBuilderDashboardContent() {
   };
 
   const filterBar = (searchPlaceholder: string) => (
-    <Card className="gap-0 p-3 sm:p-4">
-      <form
-        className="flex flex-col gap-3 md:flex-row md:items-center"
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleApplyFilters();
-        }}
-      >
-        <div className="flex-1">
-          <Input
-            search
-            aria-label="Search label"
-            placeholder={searchPlaceholder}
-            value={tempSearch}
-            onChange={(e) => setTempSearch(e.target.value)}
-            className="w-full"
-          />
-        </div>
-        <div className="w-full md:w-64">
+    <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters}>
+      <FilterField kind="search" label="Search" htmlFor="fb-search">
+        <Input
+          id="fb-search"
+          search
+          aria-label="Search label"
+          placeholder={searchPlaceholder}
+          value={tempSearch}
+          onChange={(e) => setTempSearch(e.target.value)}
+          className="w-full"
+        />
+      </FilterField>
+      <FilterField kind="select" label="Answer format">
           <MultiSelectCombobox
             options={[
               "short_answer",
@@ -597,22 +592,8 @@ function FormBuilderDashboardContent() {
             }
             width="w-full"
           />
-        </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleClearFilters}
-            className="flex-1 md:flex-none"
-          >
-            Clear
-          </Button>
-          <Button type="submit" className="flex-1 md:flex-none">
-            Apply
-          </Button>
-        </div>
-      </form>
-    </Card>
+      </FilterField>
+    </FilterBar>
   );
 
   const libActions = (q: QuestionRow) => (

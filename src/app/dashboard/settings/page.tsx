@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Table,
@@ -247,19 +248,22 @@ export default function SettingsPage() {
         </AlertDescription>
       </Alert>
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Search settings"
-            placeholder="Search by key or value…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-      </Card>
+      <FilterBar onApply={() => {}} onClear={() => setSearch("")} className="mb-4">
+        <FilterField kind="search" label="Search" htmlFor="settings-search">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="settings-search"
+              type="search"
+              aria-label="Search settings"
+              placeholder="Search by key or value…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </FilterField>
+      </FilterBar>
 
       {filtered.length === 0 ? (
         <Card>

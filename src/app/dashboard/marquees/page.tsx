@@ -48,6 +48,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import {
   Select,
   SelectContent,
@@ -551,27 +552,24 @@ function MarqueesDashboardContent() {
         }
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="flex flex-col gap-3 md:flex-row md:items-center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="relative flex-1">
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="mb-4">
+        <FilterField kind="search" label="Search" htmlFor="marquees-search">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="marquees-search"
               type="search"
               aria-label="Search marquees"
+              placeholder="Search by title, content or link…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Search by title, content or link…"
               className="pl-9"
             />
           </div>
+        </FilterField>
+        <FilterField kind="select" label="Status" htmlFor="marquees-status">
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full md:w-44" aria-label="Filter by status">
+            <SelectTrigger id="marquees-status" className="w-full" aria-label="Filter by status">
               <SelectValue placeholder="All status" />
             </SelectTrigger>
             <SelectContent>
@@ -580,21 +578,11 @@ function MarqueesDashboardContent() {
               <SelectItem value="inactive">Inactive only</SelectItem>
             </SelectContent>
           </Select>
-          <div className="w-full md:w-56">
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
-          </div>
-          <div className="flex gap-2">
-            {hasFilters && (
-              <Button type="button" variant="ghost" onClick={handleClearFilters}>
-                Clear
-              </Button>
-            )}
-            <Button type="submit" className="flex-1 md:flex-none">
-              <Search /> Search
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+        <FilterField kind="date" label="Date range">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={5} />

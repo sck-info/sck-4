@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -657,64 +658,47 @@ function SlotsDashboardContent() {
         }
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="grid gap-3 sm:grid-cols-2 lg:flex lg:items-end"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="min-w-0 space-y-1.5 lg:flex-1">
-            <Label>Offering sub-category</Label>
-            <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
-              <SelectTrigger className="w-full" aria-label="Filter by offering">
-                <SelectValue placeholder="All offerings" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All offerings</SelectItem>
-                {subCategories.map((sub) => (
-                  <SelectItem key={sub.id} value={sub.id}>
-                    {sub.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      <FilterBar
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+        showClear={hasFilters}
+        className="mb-4 gap-0"
+      >
+        <FilterField kind="select" label="Offering sub-category">
+          <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
+            <SelectTrigger className="w-full" aria-label="Filter by offering">
+              <SelectValue placeholder="All offerings" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All offerings</SelectItem>
+              {subCategories.map((sub) => (
+                <SelectItem key={sub.id} value={sub.id}>
+                  {sub.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FilterField>
 
-          <div className="min-w-0 space-y-1.5 lg:w-48">
-            <Label>Booking status</Label>
-            <Select value={localStatus} onValueChange={setLocalStatus}>
-              <SelectTrigger className="w-full" aria-label="Filter by status">
-                <SelectValue placeholder="All status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All status</SelectItem>
-                <SelectItem value="available">Available only</SelectItem>
-                <SelectItem value="booked">Booked only</SelectItem>
-                <SelectItem value="suspended">Suspended only</SelectItem>
-                <SelectItem value="expired">Expired only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <FilterField kind="select" label="Booking status">
+          <Select value={localStatus} onValueChange={setLocalStatus}>
+            <SelectTrigger className="w-full" aria-label="Filter by status">
+              <SelectValue placeholder="All status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All status</SelectItem>
+              <SelectItem value="available">Available only</SelectItem>
+              <SelectItem value="booked">Booked only</SelectItem>
+              <SelectItem value="suspended">Suspended only</SelectItem>
+              <SelectItem value="expired">Expired only</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
 
-          <div className="min-w-0 space-y-1.5 lg:w-60">
-            <Label>Date range</Label>
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
-          </div>
-
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
-            {hasFilters && (
-              <Button type="button" variant="ghost" onClick={handleClearFilters}>
-                Clear
-              </Button>
-            )}
-            <Button type="submit" className="flex-1 lg:flex-none">
-              Apply
-            </Button>
-          </div>
-        </form>
-      </Card>
+        <FilterField kind="date" label="Date range">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={5} />

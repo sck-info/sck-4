@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import {
   Select,
   SelectContent,
@@ -308,27 +309,23 @@ function LocationsDashboardContent() {
         }
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="flex flex-col gap-3 md:flex-row md:items-center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="relative flex-1">
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="mb-4">
+        <FilterField kind="search" label="Search locations" htmlFor="loc-search">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="loc-search"
               type="search"
-              aria-label="Search locations"
               placeholder="Search by name..."
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               className="pl-9"
             />
           </div>
+        </FilterField>
+        <FilterField kind="select" label="Format type">
           <Select value={localType} onValueChange={setLocalType}>
-            <SelectTrigger className="w-full md:w-48" aria-label="Filter by format type">
+            <SelectTrigger className="w-full" aria-label="Filter by format type">
               <SelectValue placeholder="All format types" />
             </SelectTrigger>
             <SelectContent>
@@ -337,18 +334,8 @@ function LocationsDashboardContent() {
               <SelectItem value="online">Online</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex gap-2">
-            {hasFilters && (
-              <Button type="button" variant="ghost" onClick={handleClearFilters}>
-                Clear
-              </Button>
-            )}
-            <Button type="submit" className="flex-1 md:flex-none">
-              <Search /> Search
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+      </FilterBar>
 
       {loadingLoc ? (
         <PageLoader rows={5} />

@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -276,26 +277,23 @@ function CampaignsContent() {
       />
 
       {/* Filters */}
-      <Card className="gap-0 p-3 sm:p-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            applyFilters({});
-          }}
-          className="flex flex-col gap-3 sm:flex-row sm:items-center"
-        >
-          <div className="relative flex-1">
+      <FilterBar onApply={() => applyFilters({})} onClear={clearFilters} >
+        <FilterField kind="search" label="Search" htmlFor="filter-search">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="filter-search"
+              aria-label="Search campaigns"
+              placeholder="Search campaigns by title…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Search campaigns by title…"
               className="pl-9"
-              aria-label="Search campaigns"
             />
           </div>
+        </FilterField>
+        <FilterField kind="select" label="Status">
           <Select value={statusFilter} onValueChange={(v) => applyFilters({ status: v })}>
-            <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
+            <SelectTrigger className="w-full" aria-label="Filter by status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -305,18 +303,8 @@ function CampaignsContent() {
               <SelectItem value="CLOSED">Closed</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex gap-2">
-            <Button type="submit" className="flex-1 sm:flex-none">
-              <Search /> Search
-            </Button>
-            {hasFilters && (
-              <Button type="button" variant="ghost" onClick={clearFilters}>
-                <X /> Clear
-              </Button>
-            )}
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+      </FilterBar>
 
       <TablePaginationFooter pagination={pagination} variant="top" />
 

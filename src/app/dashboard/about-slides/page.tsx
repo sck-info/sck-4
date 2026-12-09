@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -393,17 +394,12 @@ function AboutSlidesPageContent() {
         }
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="relative flex-1">
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="mb-4">
+        <FilterField kind="search" label="Search" htmlFor="slides-search">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="slides-search"
               type="search"
               aria-label="Search slides"
               placeholder="Search tag or image description…"
@@ -412,8 +408,10 @@ function AboutSlidesPageContent() {
               className="pl-9"
             />
           </div>
+        </FilterField>
+        <FilterField kind="select" label="Status" htmlFor="slides-status">
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by status">
+            <SelectTrigger id="slides-status" className="w-full" aria-label="Filter by status">
               <SelectValue placeholder="All slides" />
             </SelectTrigger>
             <SelectContent>
@@ -422,18 +420,8 @@ function AboutSlidesPageContent() {
               <SelectItem value="inactive">Inactive only</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex gap-2">
-            {hasFilters && (
-              <Button type="button" variant="ghost" onClick={handleClearFilters}>
-                Clear
-              </Button>
-            )}
-            <Button type="submit" className="flex-1 sm:flex-none">
-              <Search /> Search
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={5} />

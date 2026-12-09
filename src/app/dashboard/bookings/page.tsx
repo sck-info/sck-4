@@ -42,6 +42,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -597,107 +598,85 @@ function BookingsDashboardContent() {
         }
       />
 
-      <Card className="gap-0 p-3 sm:p-4">
-        <form
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(180px,1.5fr)_repeat(4,minmax(0,1fr))_auto] xl:items-end"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="bookings-search">Search Seekers</Label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="bookings-search"
-                type="text"
-                placeholder="Search name, email, phone..."
-                value={localSearch}
-                onChange={(e) => setLocalSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="gap-0">
+        <FilterField kind="search" label="Search Seekers" htmlFor="bookings-search">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="bookings-search"
+              type="text"
+              placeholder="Search name, email, phone..."
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              className="pl-9"
+            />
           </div>
+        </FilterField>
 
-          <div className="space-y-1.5">
-            <Label>Category</Label>
-            <Select
-              value={localCategory}
-              onValueChange={(val) => {
-                setLocalCategory(val);
-                setLocalSubCategory("all");
-              }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c.id} value={c.name}>
-                    {c.name}
+        <FilterField kind="select" label="Category">
+          <Select
+            value={localCategory}
+            onValueChange={(val) => {
+              setLocalCategory(val);
+              setLocalSubCategory("all");
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c.id} value={c.name}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FilterField>
+
+        <FilterField kind="select" label="Session Offering">
+          <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Offerings" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Offerings</SelectItem>
+              {subCategories
+                .filter((sub) => {
+                  if (localCategory === "all") return true;
+                  const parentCategory = categories.find((c) => c.name === localCategory);
+                  return parentCategory ? sub.categoryId === parentCategory.id : true;
+                })
+                .map((sub) => (
+                  <SelectItem key={sub.id} value={sub.name}>
+                    {sub.name}
                   </SelectItem>
                 ))}
-              </SelectContent>
-            </Select>
-          </div>
+            </SelectContent>
+          </Select>
+        </FilterField>
 
-          <div className="space-y-1.5">
-            <Label>Session Offering</Label>
-            <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Offerings" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Offerings</SelectItem>
-                {subCategories
-                  .filter((sub) => {
-                    if (localCategory === "all") return true;
-                    const parentCategory = categories.find((c) => c.name === localCategory);
-                    return parentCategory ? sub.categoryId === parentCategory.id : true;
-                  })
-                  .map((sub) => (
-                    <SelectItem key={sub.id} value={sub.name}>
-                      {sub.name}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <FilterField kind="select" label="Status">
+          <Select value={localStatus} onValueChange={setLocalStatus}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+              <SelectItem value="cancellation_pending">Cancellation Pending</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
 
-          <div className="space-y-1.5">
-            <Label>Date range</Label>
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Status</Label>
-            <Select value={localStatus} onValueChange={setLocalStatus}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="confirmed">Confirmed</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-                <SelectItem value="cancellation_pending">Cancellation Pending</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
-            <Button type="button" variant="outline" onClick={handleClearFilters} className="flex-1 xl:flex-none">
-              Clear
-            </Button>
-            <Button type="submit" className="flex-1 bg-[#b86a16] text-white hover:bg-[#b86a16]/90 xl:flex-none">
-              Apply
-            </Button>
-          </div>
-        </form>
-      </Card>
+        <FilterField kind="date" label="Date range">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={6} />

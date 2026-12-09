@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageLoader } from "@/components/dashboard/page-loader";
@@ -467,17 +468,12 @@ function EventsDashboardContent() {
         }
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="flex flex-col gap-3 lg:flex-row lg:items-center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="relative flex-1">
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="mb-4">
+        <FilterField kind="search" label="Search" htmlFor="events-search">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="events-search"
               type="search"
               aria-label="Search events"
               placeholder="Search by title or description…"
@@ -486,8 +482,10 @@ function EventsDashboardContent() {
               className="pl-9"
             />
           </div>
+        </FilterField>
+        <FilterField kind="select" label="Type" htmlFor="events-type">
           <Select value={localType} onValueChange={setLocalType}>
-            <SelectTrigger className="w-full lg:w-40" aria-label="Filter by type">
+            <SelectTrigger id="events-type" className="w-full" aria-label="Filter by type">
               <SelectValue placeholder="All types" />
             </SelectTrigger>
             <SelectContent>
@@ -496,11 +494,10 @@ function EventsDashboardContent() {
               <SelectItem value="update">Update</SelectItem>
             </SelectContent>
           </Select>
-          <div className="w-full lg:w-56">
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
-          </div>
+        </FilterField>
+        <FilterField kind="select" label="Status" htmlFor="events-status">
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full lg:w-40" aria-label="Filter by status">
+            <SelectTrigger id="events-status" className="w-full" aria-label="Filter by status">
               <SelectValue placeholder="All status" />
             </SelectTrigger>
             <SelectContent>
@@ -509,16 +506,11 @@ function EventsDashboardContent() {
               <SelectItem value="inactive">Inactive</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={handleClearFilters}>
-              Clear
-            </Button>
-            <Button type="submit" className="flex-1 lg:flex-none">
-              <Search /> Search
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+        <FilterField kind="date" label="Date range">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={5} />

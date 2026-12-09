@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -298,70 +299,48 @@ function FeedbacksPageContent() {
         description="Review ratings, rewrite submissions into polished testimonials, and toggle landing page visibility."
       />
 
-      <Card className="p-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-          className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
-        >
-          <div className="w-full space-y-1.5 sm:min-w-[220px] sm:flex-1">
-            <Label htmlFor="feedback-search">Search feedback</Label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="feedback-search"
-                type="text"
-                placeholder="Search seeker, offering, comments..."
-                value={localSearch}
-                onChange={(e) => setLocalSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters}>
+        <FilterField kind="search" label="Search feedback" htmlFor="feedback-search">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="feedback-search"
+              type="text"
+              placeholder="Search seeker, offering, comments..."
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              className="pl-9"
+            />
           </div>
-
-          <div className="w-full space-y-1.5 sm:w-40">
-            <Label>Rating</Label>
-            <Select value={localRating} onValueChange={setLocalRating}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Ratings" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Ratings</SelectItem>
-                <SelectItem value="5">5 Stars</SelectItem>
-                <SelectItem value="4">4 Stars</SelectItem>
-                <SelectItem value="3">3 Stars</SelectItem>
-                <SelectItem value="2">2 Stars</SelectItem>
-                <SelectItem value="1">1 Star</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="w-full space-y-1.5 sm:w-44">
-            <Label>Visibility status</Label>
-            <Select value={localStatus} onValueChange={setLocalStatus}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="active">Showcased</SelectItem>
-                <SelectItem value="inactive">Hidden</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex w-full gap-2 sm:w-auto">
-            <Button type="button" variant="outline" onClick={handleClearFilters} className="flex-1 sm:flex-none">
-              Clear
-            </Button>
-            <Button type="submit" className="flex-1 sm:flex-none">
-              Apply
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+        <FilterField kind="select" label="Rating">
+          <Select value={localRating} onValueChange={setLocalRating}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Ratings" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Ratings</SelectItem>
+              <SelectItem value="5">5 Stars</SelectItem>
+              <SelectItem value="4">4 Stars</SelectItem>
+              <SelectItem value="3">3 Stars</SelectItem>
+              <SelectItem value="2">2 Stars</SelectItem>
+              <SelectItem value="1">1 Star</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+        <FilterField kind="select" label="Visibility status">
+          <Select value={localStatus} onValueChange={setLocalStatus}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="active">Showcased</SelectItem>
+              <SelectItem value="inactive">Hidden</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={6} />

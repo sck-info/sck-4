@@ -38,6 +38,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
@@ -348,17 +349,12 @@ function ScheduledMessagesContent() {
         }
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="relative flex-1">
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="mb-4">
+        <FilterField kind="search" label="Search" htmlFor="filter-search">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="filter-search"
               type="search"
               aria-label="Search messages"
               placeholder="Search message text…"
@@ -367,8 +363,10 @@ function ScheduledMessagesContent() {
               className="pl-9"
             />
           </div>
+        </FilterField>
+        <FilterField kind="select" label="Status">
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by status">
+            <SelectTrigger className="w-full" aria-label="Filter by status">
               <SelectValue placeholder="All broadcasts" />
             </SelectTrigger>
             <SelectContent>
@@ -377,18 +375,8 @@ function ScheduledMessagesContent() {
               <SelectItem value="sent">Dispatched</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex gap-2">
-            {hasFilters && (
-              <Button type="button" variant="ghost" onClick={handleClearFilters}>
-                Clear
-              </Button>
-            )}
-            <Button type="submit" className="flex-1 sm:flex-none">
-              <Search /> Search
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={5} />

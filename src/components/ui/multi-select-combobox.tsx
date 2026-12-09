@@ -180,7 +180,7 @@ export function MultiSelectCombobox({
     <div ref={containerRef} className={`relative ${width}`}>
       <Button
         variant="outline"
-        className="w-full justify-between bg-white border border-gray-300 h-auto py-2 px-3 hover:bg-gray-100/50"
+        className="w-full justify-between bg-white border border-input h-auto min-h-9 py-1.5 px-3 font-normal hover:bg-gray-100/50"
         onClick={() => {
           setIsOpen(!isOpen);
           if (showSelectedList) {

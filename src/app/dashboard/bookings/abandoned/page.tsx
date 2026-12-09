@@ -41,7 +41,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { ExportButton } from "@/components/dashboard/export-button";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { Label } from "@/components/ui/label";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -521,89 +521,63 @@ function AbandonedBookingsContent() {
         }
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_14rem_14rem_auto] xl:items-end"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
-            <Label htmlFor="lead-search">Search seekers</Label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="lead-search"
-                type="search"
-                placeholder="Search name, email, or phone…"
-                value={localSearch}
-                onChange={(e) => setLocalSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="mb-4 gap-0">
+        <FilterField kind="search" label="Search seekers" htmlFor="lead-search">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="lead-search"
+              type="search"
+              placeholder="Search name, email, or phone…"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              className="pl-9"
+            />
           </div>
+        </FilterField>
 
-          <div className="space-y-1.5">
-            <Label>Category</Label>
-            <Select
-              value={localCategory}
-              onValueChange={handleLocalCategoryChange}
-            >
-              <SelectTrigger className="w-full" aria-label="Filter by category">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c.id} value={c.name}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <FilterField kind="select" label="Category">
+          <Select
+            value={localCategory}
+            onValueChange={handleLocalCategoryChange}
+          >
+            <SelectTrigger className="w-full" aria-label="Filter by category">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c.id} value={c.name}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FilterField>
 
-          <div className="space-y-1.5">
-            <Label>Offering</Label>
-            <Select
-              value={localSubCategory}
-              onValueChange={(val) => setLocalSubCategory(val)}
-            >
-              <SelectTrigger className="w-full" aria-label="Filter by offering">
-                <SelectValue placeholder="All Offerings" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Offerings</SelectItem>
-                {filteredSubCategoriesOptions.map((s) => (
-                  <SelectItem key={s.id} value={s.name}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <FilterField kind="select" label="Offering">
+          <Select
+            value={localSubCategory}
+            onValueChange={(val) => setLocalSubCategory(val)}
+          >
+            <SelectTrigger className="w-full" aria-label="Filter by offering">
+              <SelectValue placeholder="All Offerings" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Offerings</SelectItem>
+              {filteredSubCategoriesOptions.map((s) => (
+                <SelectItem key={s.id} value={s.name}>
+                  {s.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FilterField>
 
-          <div className="space-y-1.5">
-            <Label>Date range</Label>
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
-          </div>
-
-          <div className="flex gap-2 sm:col-span-2 xl:col-span-1">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={handleClearFilters}
-              className="flex-1 xl:flex-none"
-            >
-              Clear
-            </Button>
-            <Button type="submit" className="flex-1 xl:flex-none">
-              <Search /> Apply
-            </Button>
-          </div>
-        </form>
-      </Card>
+        <FilterField kind="date" label="Date range">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={5} />

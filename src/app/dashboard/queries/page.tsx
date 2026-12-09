@@ -50,6 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Card } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -344,17 +345,12 @@ function QueriesPageContent() {
         description="Review inquiries submitted by users and reply directly through your WhatsApp gateway."
       />
 
-      <Card className="mb-4 gap-0 p-3 sm:p-4">
-        <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleApplyFilters();
-          }}
-        >
-          <div className="relative flex-1">
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters} className="mb-4">
+        <FilterField kind="search" label="Search" htmlFor="queries-search">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="queries-search"
               type="search"
               aria-label="Search queries"
               placeholder="Search by name, email, phone or message…"
@@ -363,8 +359,10 @@ function QueriesPageContent() {
               className="pl-9"
             />
           </div>
+        </FilterField>
+        <FilterField kind="select" label="Status" htmlFor="queries-status">
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
+            <SelectTrigger id="queries-status" className="w-full" aria-label="Filter by status">
               <SelectValue placeholder="All queries" />
             </SelectTrigger>
             <SelectContent>
@@ -373,18 +371,8 @@ function QueriesPageContent() {
               <SelectItem value="replied">Replied only</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex gap-2">
-            {hasFilters && (
-              <Button type="button" variant="ghost" onClick={handleClearFilters}>
-                Clear
-              </Button>
-            )}
-            <Button type="submit" className="flex-1 sm:flex-none">
-              <Search /> Search
-            </Button>
-          </div>
-        </form>
-      </Card>
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={6} />

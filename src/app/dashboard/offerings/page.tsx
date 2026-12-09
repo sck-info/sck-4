@@ -45,6 +45,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -512,52 +513,32 @@ function OfferingsDashboardContent() {
             </Card>
           )}
 
-          <Card>
-            <CardContent>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleApplyFilters();
-                }}
-                className="flex flex-col items-end gap-3 sm:flex-row"
-              >
-                <div className="w-full min-w-[200px] flex-1 space-y-1.5">
-                  <Label htmlFor="offSearch">Search offerings</Label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="offSearch"
-                      placeholder="Search by name or description"
-                      value={localSearch}
-                      onChange={(e) => setLocalSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
-                </div>
-                <div className="w-full space-y-1.5 sm:w-48">
-                  <Label>Display status</Label>
-                  <Select value={localStatus} onValueChange={setLocalStatus}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="All status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All status</SelectItem>
-                      <SelectItem value="active">Active only</SelectItem>
-                      <SelectItem value="inactive">Hidden only</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex w-full gap-2 sm:w-auto">
-                  <Button type="button" variant="outline" onClick={handleClearFilters} className="flex-1 sm:flex-none">
-                    Clear
-                  </Button>
-                  <Button type="submit" className="flex-1 sm:flex-none">
-                    Apply
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+          <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters}>
+            <FilterField kind="search" label="Search offerings" htmlFor="offSearch">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="offSearch"
+                  placeholder="Search by name or description"
+                  value={localSearch}
+                  onChange={(e) => setLocalSearch(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </FilterField>
+            <FilterField kind="select" label="Display status">
+              <Select value={localStatus} onValueChange={setLocalStatus}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="All status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All status</SelectItem>
+                  <SelectItem value="active">Active only</SelectItem>
+                  <SelectItem value="inactive">Hidden only</SelectItem>
+                </SelectContent>
+              </Select>
+            </FilterField>
+          </FilterBar>
 
           {loadingSubs && subCategories.length === 0 ? (
             <PageLoader rows={4} />

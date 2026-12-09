@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -408,57 +409,36 @@ function OfferingInquiriesContent() {
         }
       />
 
-      <Card>
-        <CardContent>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleApplyFilters();
-            }}
-            className="flex flex-col items-end gap-3 md:flex-row"
-          >
-            <div className="w-full min-w-[200px] flex-1 space-y-1.5">
-              <Label htmlFor="inqSearch">Search seeker</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="inqSearch"
-                  placeholder="Search seeker name, phone, email..."
-                  value={localSearch}
-                  onChange={(e) => setLocalSearch(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-            </div>
-            <div className="w-full space-y-1.5 md:w-48">
-              <Label>Inquiry status</Label>
-              <Select value={localStatus} onValueChange={setLocalStatus}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="All status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  <SelectItem value="pending">Pending only</SelectItem>
-                  <SelectItem value="completed">Completed only</SelectItem>
-                  <SelectItem value="cancelled">Cancelled only</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="w-full space-y-1.5 md:w-56">
-              <Label>Date range</Label>
-              <DateRangePicker value={dateRange} onChange={setDateRange} />
-            </div>
-            <div className="flex w-full gap-2 md:w-auto">
-              <Button type="button" variant="outline" onClick={handleClearFilters} className="flex-1 md:flex-none">
-                Clear
-              </Button>
-              <Button type="submit" className="flex-1 md:flex-none">
-                Apply
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+      <FilterBar onApply={handleApplyFilters} onClear={handleClearFilters}>
+        <FilterField kind="search" label="Search seeker" htmlFor="inqSearch">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="inqSearch"
+              placeholder="Search seeker name, phone, email..."
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        </FilterField>
+        <FilterField kind="select" label="Inquiry status">
+          <Select value={localStatus} onValueChange={setLocalStatus}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="pending">Pending only</SelectItem>
+              <SelectItem value="completed">Completed only</SelectItem>
+              <SelectItem value="cancelled">Cancelled only</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+        <FilterField kind="date" label="Date range">
+          <DateRangePicker value={dateRange} onChange={setDateRange} />
+        </FilterField>
+      </FilterBar>
 
       {loading ? (
         <PageLoader rows={5} />
