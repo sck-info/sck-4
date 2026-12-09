@@ -690,7 +690,7 @@ export function CampaignForm({
           <ArrowLeft />
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-semibold leading-tight sm:text-lg">
+          <h1 className="truncate font-display text-lg font-bold leading-tight text-[#1c1f4a] sm:text-xl">
             {mode === "create" ? "Create campaign form" : form.title || "Edit campaign form"}
           </h1>
           <p className="hidden truncate text-xs text-muted-foreground sm:block">

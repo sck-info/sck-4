@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { settings } from "@/db/schema";
 
@@ -30,6 +30,22 @@ export async function upsertSetting(key: string, value: string, userId: string |
       target: settings.key,
       set: { value, updatedBy: userId, updatedAt: new Date() },
     });
+}
+
+export async function listSettings() {
+  return db
+    .select({ key: settings.key, value: settings.value, updatedAt: settings.updatedAt })
+    .from(settings)
+    .orderBy(settings.key);
+}
+
+export async function settingExists(key: string) {
+  const rows = await db.select({ id: settings.id }).from(settings).where(eq(settings.key, key)).limit(1);
+  return rows.length > 0;
+}
+
+export async function deleteSetting(key: string) {
+  await db.delete(settings).where(eq(settings.key, key));
 }
 
 export { UPI_ID_REGEX } from "@/lib/settings-shared";

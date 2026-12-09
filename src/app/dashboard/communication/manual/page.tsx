@@ -1,35 +1,50 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import {
   Loader2,
   Send,
   Upload,
   Link as LinkIcon,
-  MessageSquare,
   Search,
   FileText,
   X,
+  Users,
+  MessageSquare,
+  Image as ImageIcon,
+  Video,
+  Music,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+
+const MEDIA_TYPES: { value: string; label: string; icon: LucideIcon }[] = [
+  { value: "text", label: "Text", icon: MessageSquare },
+  { value: "image", label: "Image", icon: ImageIcon },
+  { value: "video", label: "Video", icon: Video },
+  { value: "audio", label: "Audio", icon: Music },
+  { value: "document", label: "Document", icon: FileText },
+];
 
 const compressImageClient = (file: File, maxWidth = 1200, maxQuality = 0.7): Promise<File> => {
   return new Promise((resolve) => {
@@ -116,6 +131,7 @@ export default function ManualBroadcastPage() {
     type: string;
   } | null>(null);
   const [sending, setSending] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // Load active seekers (filtered by USER role on backend)
   useEffect(() => {
@@ -141,6 +157,22 @@ export default function ManualBroadcastPage() {
       u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
     );
   });
+
+  const allFilteredSelected =
+    filteredUsers.length > 0 && filteredUsers.every((u) => selectedUserIds.includes(u.id));
+
+  const selectedUsers = users.filter((u) => selectedUserIds.includes(u.id));
+
+  const recipientPhones = useMemo(() => {
+    const selectedPhones = users
+      .filter((u) => selectedUserIds.includes(u.id) && u.phone)
+      .map((u) => u.phone as string);
+    const typedPhones = customPhones
+      .split(",")
+      .map((p) => p.replace(/D/g, ""))
+      .filter(Boolean);
+    return Array.from(new Set([...selectedPhones, ...typedPhones]));
+  }, [users, selectedUserIds, customPhones]);
 
   const handleToggleUser = (id: string) => {
     setSelectedUserIds((prev) =>
@@ -199,21 +231,8 @@ export default function ManualBroadcastPage() {
     if (fileInput) fileInput.value = "";
   };
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const selectedPhones = users
-      .filter((u) => selectedUserIds.includes(u.id) && u.phone)
-      .map((u) => u.phone as string);
-
-    const typedPhones = customPhones
-      .split(",")
-      .map((p) => p.replace(/\D/g, ""))
-      .filter(Boolean);
-
-    const allRecipientPhones = Array.from(
-      new Set([...selectedPhones, ...typedPhones]),
-    );
+  const handleSend = async () => {
+    const allRecipientPhones = recipientPhones;
 
     if (allRecipientPhones.length === 0) {
       toast.error(
@@ -281,270 +300,293 @@ export default function ManualBroadcastPage() {
     }
   };
 
+  const recipientCount = recipientPhones.length;
+  const canSend = recipientCount > 0 && !sending;
+  const mediaLabel = MEDIA_TYPES.find((m) => m.value === mediaType)?.label ?? "Text";
+
   return (
-    <div className="w-full space-y-4 py-1">
-      <div>
-        <h1 className="text-xl font-bold text-[#1c1f4a] font-display">
-          Manual WhatsApp Broadcast
-        </h1>
-        <p className="text-[11px] text-[#5a5e7a] mt-0.5">
-          Dispatch instant text, image, video, audio, or document attachments
-          via WhatsApp. Memory-only, no database logging.
-        </p>
-      </div>
+    <div className="w-full">
+      <PageHeader
+        title="Manual WhatsApp Broadcast"
+        description="Send an instant message, image, video, audio or document to selected seekers. Nothing is stored in the database."
+      />
 
-      <Card className="border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden shadow-sm w-full">
-        <CardTitle className="text-xs font-bold text-[#1c1f4a] flex items-center gap-2 py-2 px-5 border-b">
-          <MessageSquare className="w-4 h-4 text-[#b86a16]" />
-          Compose Broadcast Message
-        </CardTitle>
-        <CardContent className="p-5">
-          <form onSubmit={handleSend} className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex justify-between items-end">
-                <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                  Select Target Seekers ({selectedUserIds.length} selected)
-                </Label>
-                <button
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (recipientCount === 0) {
+            toast.error("Select at least one seeker or enter a phone number.");
+            return;
+          }
+          setConfirmOpen(true);
+        }}
+        className="w-full"
+      >
+        <div className="space-y-6">
+          {/* ---------- 1. Recipients ---------- */}
+          <Card>
+            <CardHeader>
+              <CardTitle>1. Recipients</CardTitle>
+              <CardDescription>
+                Pick active seekers, or add phone numbers manually.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="search"
+                    aria-label="Filter seekers"
+                    placeholder="Filter seekers by name or email…"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={handleToggleAllFiltered}
-                  className="text-[10px] font-extrabold text-[#b86a16] hover:underline cursor-pointer"
+                  disabled={filteredUsers.length === 0}
                 >
-                  Toggle All Filtered
-                </button>
+                  {allFilteredSelected ? "Deselect" : "Select"} all
+                  {searchQuery ? " filtered" : ""}
+                </Button>
               </div>
 
-              <div className="relative">
-                <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
-                <Input
-                  type="text"
-                  placeholder="Filter seekers by name or email..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 text-xs text-[#5a5e7a] border border-[#e8dcc4] bg-white rounded-xl h-10"
-                />
-              </div>
+              {selectedUsers.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-2">
+                  {selectedUsers.map((u) => (
+                    <Badge key={u.id} variant="secondary" className="gap-1 pr-1 font-normal">
+                      {u.name}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleUser(u.id)}
+                        aria-label={`Remove ${u.name}`}
+                        className="rounded-full p-0.5 hover:bg-black/10"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto h-6 px-2 text-xs"
+                    onClick={() => setSelectedUserIds([])}
+                  >
+                    Clear all
+                  </Button>
+                </div>
+              )}
 
-              <div className="border border-[#e8dcc4] bg-white rounded-xl max-h-48 overflow-y-auto divide-y divide-[#e8dcc4]/40 p-1">
+              <div className="max-h-64 overflow-y-auto rounded-lg border">
                 {loadingUsers ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-4 h-4 text-[#b86a16] animate-spin" />
+                  <div className="space-y-2 p-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <Skeleton key={i} className="h-10 w-full" />
+                    ))}
                   </div>
                 ) : filteredUsers.length === 0 ? (
-                  <p className="text-center text-xs text-[#5a5e7a] py-6">
-                    No matching active seekers found.
-                  </p>
+                  <EmptyState
+                    icon={Users}
+                    title="No matching seekers"
+                    description="Try a different name or email."
+                    className="py-8"
+                  />
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-1 p-1">
+                  <ul className="grid divide-y md:grid-cols-2 md:divide-y-0">
                     {filteredUsers.map((u) => {
                       const checked = selectedUserIds.includes(u.id);
                       return (
-                        <div
-                          key={u.id}
-                          onClick={() => handleToggleUser(u.id)}
-                          className="flex items-center gap-3 px-3 py-1.5 hover:bg-[#fcf9f2] rounded-lg transition-colors cursor-pointer select-none"
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={() => handleToggleUser(u.id)}
-                            className="rounded border-[#e8dcc4]"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-bold text-[#1c1f4a] truncate">
-                              {u.name}
-                            </p>
-                            <p className="text-[10px] text-[#5a5e7a] truncate">
-                              {u.email}
-                            </p>
-                          </div>
-                        </div>
+                        <li key={u.id}>
+                          <label
+                            className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors hover:bg-gray-50 ${
+                              checked ? "bg-accent/40" : ""
+                            }`}
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={() => handleToggleUser(u.id)}
+                              aria-label={`Select ${u.name}`}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium">{u.name}</span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {u.phone || u.email}
+                              </span>
+                            </span>
+                          </label>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 )}
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                Or Send to Custom Phone Numbers (Comma-separated)
-              </Label>
-              <Input
-                type="text"
-                placeholder="e.g. 919876543210"
-                value={customPhones}
-                onChange={(e) => setCustomPhones(e.target.value)}
-                className="w-full text-xs text-[#5a5e7a] border border-[#e8dcc4] bg-white rounded-xl h-9 px-3 outline-none"
-              />
-              <p className="text-[9px] text-[#5a5e7a] font-medium">
-                Ensure phone numbers include country prefix (e.g. 91 for India)
-                without plus signs, spaces, or hyphens.
-              </p>
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="custom-phones">Additional phone numbers</Label>
+                <Input
+                  id="custom-phones"
+                  type="text"
+                  inputMode="tel"
+                  placeholder="919876543210, 919812345678"
+                  value={customPhones}
+                  onChange={(e) => setCustomPhones(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Comma-separated. Include the country code (91 for India) with no plus sign,
+                  spaces or hyphens.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
 
-            <div className="space-y-1.5">
-              <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                Media Attachment Type
-              </Label>
-              <Select
-                value={mediaType}
-                onValueChange={(val) => setMediaType(val)}
-              >
-                <SelectTrigger className="w-full text-xs text-[#5a5e7a] border border-[#e8dcc4] bg-white rounded-xl h-9 px-3 outline-none">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="text">✦ Plain Text Message</SelectItem>
-                  <SelectItem value="image">
-                    ✦ Image (JPG, PNG, WEBP)
-                  </SelectItem>
-                  <SelectItem value="video">✦ Video (MP4)</SelectItem>
-                  <SelectItem value="audio">✦ Audio (MP3, WAV)</SelectItem>
-                  <SelectItem value="document">
-                    ✦ Document (PDF, DOCX, ZIP, etc.)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          {/* ---------- 2. Message ---------- */}
+          <Card>
+            <CardHeader>
+              <CardTitle>2. Message</CardTitle>
+              <CardDescription>Choose what to send, then write the text.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <Tabs value={mediaType} onValueChange={setMediaType}>
+                <TabsList className="h-auto w-full flex-wrap justify-start">
+                  {MEDIA_TYPES.map((m) => (
+                    <TabsTrigger key={m.value} value={m.value} className="flex-none">
+                      <m.icon className="size-4" />
+                      {m.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
 
-            {mediaType !== "text" && (
-              <div className="space-y-3 bg-[#fcf9f2] border border-[#e8dcc4]/50 p-4 rounded-xl">
-                <div className="flex gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setMediaSource("url")}
-                    className={`flex-1 py-1.5 text-center text-xs font-bold border rounded-lg transition-all cursor-pointer ${
-                      mediaSource === "url"
-                        ? "border-[#b86a16] bg-[#b86a16]/5 text-[#b86a16]"
-                        : "border-[#e8dcc4] bg-white text-[#5a5e7a]"
-                    }`}
+              {mediaType !== "text" && (
+                <div className="space-y-3 rounded-lg border p-4">
+                  <RadioGroup
+                    value={mediaSource}
+                    onValueChange={setMediaSource}
+                    className="flex flex-wrap gap-x-6 gap-y-2"
                   >
-                    Provide Media URL
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMediaSource("upload")}
-                    className={`flex-1 py-1.5 text-center text-xs font-bold border rounded-lg transition-all cursor-pointer ${
-                      mediaSource === "upload"
-                        ? "border-[#b86a16] bg-[#b86a16]/5 text-[#b86a16]"
-                        : "border-[#e8dcc4] bg-white text-[#5a5e7a]"
-                    }`}
-                  >
-                    Upload Local File
-                  </button>
-                </div>
+                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                      <RadioGroupItem value="url" /> Link to a file
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                      <RadioGroupItem value="upload" /> Upload a file
+                    </label>
+                  </RadioGroup>
 
-                {mediaSource === "url" ? (
-                  <div className="space-y-1">
-                    <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider flex items-center gap-1">
-                      <LinkIcon className="w-3 h-3 text-[#b86a16]" />
-                      Public File URL
-                    </Label>
-                    <Input
-                      type="url"
-                      placeholder="https://example.com/file.pdf"
-                      value={mediaUrl}
-                      onChange={(e) => setMediaUrl(e.target.value)}
-                      className="w-full text-xs text-[#5a5e7a] border border-[#e8dcc4] bg-white rounded-xl h-9 px-3 outline-none"
-                    />
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider flex items-center gap-1">
-                      <Upload className="w-3 h-3 text-[#b86a16]" />
-                      Select Local File
-                    </Label>
-
-                    {selectedFile ? (
-                      <div className="relative border border-[#e8dcc4] bg-white rounded-xl p-4 flex flex-col items-center justify-center gap-3">
-                        {filePreview ? (
-                          <img
-                            src={filePreview}
-                            alt="Upload Preview"
-                            className="w-24 h-24 object-cover rounded-lg border border-dashed border-[#e8dcc4]"
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center justify-center p-2 text-center text-gray-500">
-                            <FileText className="w-8 h-8 text-[#b86a16] mb-1" />
-                            <p className="text-[10px] font-bold text-[#1c1f4a] truncate max-w-xs">
-                              {fileDetails?.name}
-                            </p>
-                            <p className="text-[9px] mt-0.5">
-                              {fileDetails?.size}
-                            </p>
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleRemoveFile}
-                          className="px-2.5 py-1 text-[10px] font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          Remove File
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-[#e8dcc4] hover:border-[#b86a16] bg-white/10 hover:bg-gray-50/30 rounded-xl cursor-pointer transition p-4">
-                        <div className="flex flex-col items-center justify-center text-center">
-                          <Upload className="w-6 h-6 text-[#b86a16] mb-1 animate-bounce" />
-                          <p className="text-[11px] text-[#1c1f4a] font-bold">
-                            Click to upload file
-                          </p>
-                          <p className="text-[9px] text-gray-500">
-                            Support image, video, audio, or document (Max 200MB)
-                          </p>
-                        </div>
-                        <input
-                          id="manual-file-input"
-                          type="file"
-                          onChange={handleFileChange}
-                          className="hidden"
+                  {mediaSource === "url" ? (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="media-url">Public file URL</Label>
+                      <div className="relative">
+                        <LinkIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="media-url"
+                          type="url"
+                          placeholder="https://example.com/file.pdf"
+                          value={mediaUrl}
+                          onChange={(e) => setMediaUrl(e.target.value)}
+                          className="pl-9"
                         />
-                      </label>
-                    )}
-                  </div>
-                )}
+                      </div>
+                    </div>
+                  ) : selectedFile ? (
+                    <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
+                      {filePreview ? (
+                        <img
+                          src={filePreview}
+                          alt="Upload preview"
+                          className="size-14 shrink-0 rounded-md border object-cover"
+                        />
+                      ) : (
+                        <span className="flex size-14 shrink-0 items-center justify-center rounded-md border bg-background">
+                          <FileText className="size-6 text-muted-foreground" />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{fileDetails?.name}</p>
+                        <p className="text-xs text-muted-foreground">{fileDetails?.size}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={handleRemoveFile}
+                        aria-label="Remove file"
+                      >
+                        <X />
+                      </Button>
+                    </div>
+                  ) : (
+                    <label className="flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-center transition-colors hover:border-[#b86a16] hover:bg-gray-50">
+                      <Upload className="size-5 text-muted-foreground" />
+                      <span className="text-sm font-medium">Click to choose a file</span>
+                      <span className="text-xs text-muted-foreground">
+                        Image, video, audio or document (max 200MB)
+                      </span>
+                      <input
+                        id="manual-file-input"
+                        type="file"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="message-body">
+                  {mediaType === "text" ? "Message" : "Caption (optional)"}
+                </Label>
+                <Textarea
+                  id="message-body"
+                  rows={6}
+                  placeholder={
+                    mediaType === "text"
+                      ? "Write your WhatsApp message here…"
+                      : "Add an optional caption for your attachment…"
+                  }
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  required={mediaType === "text"}
+                />
+                <p className="text-right text-xs text-muted-foreground">
+                  {message.length} characters
+                </p>
               </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                {mediaType === "text"
-                  ? "Message Text Body"
-                  : "Caption Message (Optional)"}
-              </Label>
-              <textarea
-                placeholder={
-                  mediaType === "text"
-                    ? "Write your WhatsApp message here..."
-                    : "Add an optional caption for your media attachment..."
-                }
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                className="w-full text-xs text-[#5a5e7a] border border-[#e8dcc4] bg-white rounded-xl p-3 focus:outline-none min-h-[110px] font-sans"
-                required={mediaType === "text"}
-              />
-            </div>
-
-            <div className="pt-1">
-              <Button
-                type="submit"
-                disabled={sending}
-                className="w-full h-10 rounded-xl bg-[#b86a16] hover:bg-[#b86a16]/90 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm transition-all"
-              >
-                {sending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-                {sending
-                  ? "Sending manual broadcast..."
-                  : "Dispatch Manual WhatsApp Broadcast"}
+            </CardContent>
+            <CardFooter className="justify-between gap-3 border-t pt-6">
+              <p className="text-sm text-muted-foreground">
+                {recipientCount === 0
+                  ? "No recipients selected"
+                  : `${recipientCount} ${recipientCount === 1 ? "recipient" : "recipients"} · ${mediaLabel}`}
+              </p>
+              <Button type="submit" disabled={!canSend}>
+                {sending ? <Loader2 className="animate-spin" /> : <Send />}
+                {sending ? "Sending…" : "Send broadcast"}
               </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            </CardFooter>
+          </Card>
+        </div>
+
+      </form>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        tone="warning"
+        icon={Send}
+        title={`Send to ${recipientCount} ${recipientCount === 1 ? "recipient" : "recipients"}?`}
+        description="This message goes out on WhatsApp immediately and can't be recalled."
+        confirmLabel="Send now"
+        onConfirm={() => {
+          setConfirmOpen(false);
+          void handleSend();
+        }}
+      />
     </div>
   );
 }

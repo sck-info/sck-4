@@ -12,8 +12,10 @@ import {
   Trash2,
   Play,
   CheckCircle,
+  Clock,
   Plus,
   Search,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,11 +29,16 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
   SelectContent,
@@ -40,7 +47,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
-import { formatDate } from "@/lib/format";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 
 interface ScheduledMessage {
   id: string;
@@ -116,6 +127,7 @@ function ScheduledMessagesContent() {
   const [modalOpen, setModalOpen] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
   const [runningCron, setRunningCron] = useState(false);
+  const [runConfirmOpen, setRunConfirmOpen] = useState(false);
 
   // Fetch scheduled messages
   const fetchScheduled = useCallback(async () => {
@@ -277,200 +289,207 @@ function ScheduledMessagesContent() {
     }
   };
 
+  const hasFilters = !!searchQuery || statusFilter !== "all";
+
+  const statusBadge = (msg: ScheduledMessage) =>
+    msg.isSent ? (
+      <StatusBadge tone="success">
+        <CheckCircle className="size-3" /> Dispatched
+      </StatusBadge>
+    ) : (
+      <StatusBadge tone="warning">
+        <Clock className="size-3" /> Pending
+      </StatusBadge>
+    );
+
+  const dispatchTime = (msg: ScheduledMessage) =>
+    msg.isSent && msg.sentAt
+      ? new Date(msg.sentAt).toLocaleString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        })
+      : "6:00 AM (scheduled)";
+
+  const cancelButton = (msg: ScheduledMessage) =>
+    !msg.isSent && (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setActionId(msg.id)}
+        aria-label="Cancel scheduled broadcast"
+        title="Cancel broadcast"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    );
+
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Scheduled WhatsApp Messages
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Create text notification templates. The system will broadcast them to all active seekers automatically at 6:00 AM IST on the selected date.
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto shrink-0">
-          <Button
-            onClick={handleForceRunCron}
-            disabled={runningCron}
-            className="rounded-full border border-[#e8dcc4] bg-white hover:bg-[#fcf9f2] text-[#1c1f4a] font-bold text-xs flex items-center justify-center gap-2 h-10 px-4 cursor-pointer shadow-sm transition-all w-full sm:w-auto"
-          >
-            {runningCron ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Play className="w-4 h-4 text-[#b86a16]" />
-            )}
-            {runningCron ? "Running Dispatches..." : "Run Today's Scheduled Messages Now"}
-          </Button>
+    <div className="w-full">
+      <PageHeader
+        title="Scheduled WhatsApp Messages"
+        description="Write a message and pick a date. It is sent to all active seekers automatically at 6:00 AM IST that day."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setRunConfirmOpen(true)}
+              disabled={runningCron}
+            >
+              {runningCron ? <Loader2 className="animate-spin" /> : <Play />}
+              {runningCron ? "Running…" : "Run today's messages now"}
+            </Button>
+            <Button onClick={handleOpenCreate}>
+              <Plus /> Create schedule
+            </Button>
+          </>
+        }
+      />
 
-          <button
-            onClick={handleOpenCreate}
-            className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs shadow-sm transition-all cursor-pointer w-full sm:w-auto text-center"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            Create Schedule
-          </button>
-        </div>
-      </div>
-
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Messages</Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
-              placeholder="Search message text keywords..."
+              type="search"
+              aria-label="Search messages"
+              placeholder="Search message text…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full sm:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Dispatch Status</Label>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by status">
+              <SelectValue placeholder="All broadcasts" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Broadcasts</SelectItem>
-              <SelectItem value="pending">Pending / Queued</SelectItem>
-              <SelectItem value="sent">Dispatched Only</SelectItem>
+              <SelectItem value="all">All broadcasts</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="sent">Dispatched</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 sm:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading scheduled messages...
-          </p>
-        </div>
+        <PageLoader rows={5} />
       ) : error ? (
-        <div className="p-6 border border-[#c4796a]/20 bg-[#faf0ee] rounded-2xl text-center text-[#c4796a]">
-          <p className="text-sm font-semibold">{error}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : scheduledList.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <CalendarIcon className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No scheduled broadcasts found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search criteria or status filter to locate broadcasts.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={CalendarIcon}
+            title={hasFilters ? "No matching broadcasts" : "Nothing scheduled yet"}
+            description={
+              hasFilters
+                ? "Try adjusting your search or status filter."
+                : "Create a schedule to send a message to all active seekers on a chosen date."
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button onClick={handleOpenCreate}>
+                  <Plus /> Create schedule
+                </Button>
+              )
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
-            <div className="w-full overflow-x-auto">
-              <Table className="w-full min-w-[700px]">
-                <TableHeader className="bg-[#1c1f4a]/5">
-                  <TableRow className="border-b border-[#e8dcc4]">
-                    <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                      Broadcast Template Message
-                    </TableHead>
-                    <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                      Target Broadcast Date
-                    </TableHead>
-                    <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                      Dispatch Time
-                    </TableHead>
-                    <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                      Status
-                    </TableHead>
-                    <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">
-                      Actions
-                    </TableHead>
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Message</TableHead>
+                  <TableHead>Send date</TableHead>
+                  <TableHead>Time</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-12 pr-4 text-right">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {scheduledList.map((msg) => (
+                  <TableRow key={msg.id}>
+                    <TableCell className="max-w-md whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed">
+                      {msg.message}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm font-medium">
+                      {msg.scheduledDate}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      {dispatchTime(msg)}
+                    </TableCell>
+                    <TableCell>{statusBadge(msg)}</TableCell>
+                    <TableCell className="pr-4 text-right">{cancelButton(msg)}</TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {scheduledList.map((msg) => (
-                    <TableRow
-                      key={msg.id}
-                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-all"
-                    >
-                      <TableCell className="py-3 px-4 text-xs font-medium text-[#1c1f4a] max-w-md whitespace-pre-wrap leading-relaxed">
-                        {msg.message}
-                      </TableCell>
-                      <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a]">
-                        {msg.scheduledDate}
-                      </TableCell>
-                      <TableCell className="py-3 px-4 text-xs text-[#5a5e7a] font-medium">
-                        {msg.isSent && msg.sentAt ? (
-                          <span>{new Date(msg.sentAt).toLocaleString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}</span>
-                        ) : (
-                          <span className="text-gray-400 italic">Scheduled 6:00 AM</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-3 px-4 text-xs">
-                        {msg.isSent ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase bg-[#6b8f71]/15 text-[#6b8f71]">
-                            <CheckCircle className="w-3 h-3" /> Dispatched
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase bg-[#b86a16]/15 text-[#b86a16]">
-                            ✦ Pending Queue
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-3 px-4 text-right">
-                        {!msg.isSent && (
-                          <button
-                            onClick={() => setActionId(msg.id)}
-                            className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                            title="Cancel scheduled broadcast"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {scheduledList.map((msg) => (
+              <Card key={msg.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  {statusBadge(msg)}
+                  {cancelButton(msg)}
+                </div>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.message}</p>
+                <p className="text-xs text-muted-foreground">
+                  {msg.scheduledDate} · {dispatchTime(msg)}
+                </p>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-[500px] border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5">
-            <DialogTitle className="text-sm font-bold flex items-center gap-2 text-white">
-              <CalendarIcon className="w-4.5 h-4.5 text-[#b86a16]" />
-              Schedule Broadcast Message
-            </DialogTitle>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>Schedule a broadcast</DialogTitle>
+            <DialogDescription>
+              Sent to all active seekers at 6:00 AM IST on the date you pick.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Target Date
-              </Label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="block">Send date</Label>
               <DatePicker
                 value={selectedDateObj}
                 onChange={handleDateChange}
@@ -482,89 +501,73 @@ function ScheduledMessagesContent() {
                   return d < today;
                 }}
               />
-              <p className="text-[10px] text-gray-500 italic mt-0.5">
-                The broadcast will trigger at 6:00 AM IST on the selected date.
-              </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="messageContent" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Message Content Template
-              </Label>
-              <textarea
+            <div className="space-y-1.5">
+              <Label htmlFor="messageContent">Message</Label>
+              <Textarea
                 id="messageContent"
-                rows={5}
+                rows={6}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 disabled={submitting}
-                placeholder="Enter notification or message to send to all users..."
-                className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                placeholder="Write the message to send to all active seekers…"
                 required
               />
+              <p className="text-right text-xs text-muted-foreground">
+                {message.length} characters
+              </p>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={submitting}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-              >
-                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Broadcast"}
+              <Button type="submit" disabled={submitting}>
+                {submitting && <Loader2 className="animate-spin" />}
+                Schedule broadcast
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!actionId} onOpenChange={(open) => !open && setActionId(null)}>
-        <DialogContent className="rounded-2xl border-[#e8dcc4] bg-white font-sans max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-[#1c1f4a] font-bold">
-              Cancel Scheduled Broadcast
-            </DialogTitle>
-            <p className="text-xs text-[#5a5e7a] leading-relaxed">
-              Are you sure you want to cancel and remove this scheduled broadcast message from the dispatch queue?
-            </p>
-          </DialogHeader>
-          <div className="flex justify-end gap-2 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setActionId(null)}
-              className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50"
-            >
-              Back
-            </Button>
-            <Button
-              type="button"
-              onClick={handleCancelMessage}
-              className="bg-[#c4796a] hover:bg-[#c4796a]/90 text-white text-xs font-semibold rounded-xl"
-            >
-              Cancel Broadcast
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={!!actionId}
+        onOpenChange={(open) => !open && setActionId(null)}
+        tone="destructive"
+        title="Cancel this broadcast?"
+        description="It will be removed from the dispatch queue and won't be sent."
+        cancelLabel="Keep it"
+        confirmLabel="Cancel broadcast"
+        onConfirm={handleCancelMessage}
+      />
+
+      <ConfirmDialog
+        open={runConfirmOpen}
+        onOpenChange={setRunConfirmOpen}
+        tone="warning"
+        icon={Play}
+        title="Run today's messages now?"
+        description="Every message scheduled for today is sent to all active seekers immediately."
+        confirmLabel="Run now"
+        onConfirm={() => {
+          setRunConfirmOpen(false);
+          void handleForceRunCron();
+        }}
+      />
     </div>
   );
 }
 
 export default function ScheduledMessagesPage() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-      </div>
-    }>
+    <Suspense fallback={<PageLoader rows={5} />}>
       <ScheduledMessagesContent />
     </Suspense>
   );

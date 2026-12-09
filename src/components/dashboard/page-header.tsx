@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 type PageHeaderProps = {
   title: React.ReactNode;
   description?: React.ReactNode;
+  /** Deprecated and ignored: headings carry no icon. */
   icon?: React.ComponentType<{ className?: string }>;
   /** Buttons / controls aligned to the right on wide screens, stacked on mobile. */
   actions?: React.ReactNode;
@@ -15,7 +16,7 @@ type PageHeaderProps = {
 export function PageHeader({
   title,
   description,
-  icon: Icon,
+  icon: _icon,
   actions,
   eyebrow,
   className,
@@ -24,20 +25,11 @@ export function PageHeader({
     <div className={cn("flex flex-col gap-4 pb-4 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="min-w-0 space-y-1">
         {eyebrow}
-        <div className="flex items-center gap-3">
-          {Icon && (
-            <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-[#b86a16] sm:flex">
-              <Icon className="size-5" />
-            </span>
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-2xl font-bold text-[#1c1f4a]">{title}</h1>
+          {description && (
+            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           )}
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              {title}
-            </h1>
-            {description && (
-              <p className="text-sm text-muted-foreground">{description}</p>
-            )}
-          </div>
         </div>
       </div>
       {actions && (
