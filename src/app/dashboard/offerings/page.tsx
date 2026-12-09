@@ -72,14 +72,9 @@ type SubCategoryRow = {
   topTags: string[];
   tags: string[];
   requiresBooking: boolean;
-  paymentQrId: string | null;
+  price: number | null;
   sortOrder: number;
   isActive: boolean;
-};
-
-type QRRow = {
-  id: string;
-  name: string;
 };
 
 function OfferingsDashboardContent() {
@@ -107,7 +102,6 @@ function OfferingsDashboardContent() {
   // Data states
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [subCategories, setSubCategories] = useState<SubCategoryRow[]>([]);
-  const [qrs, setQrs] = useState<QRRow[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
   const [loadingSubs, setLoadingSubs] = useState(true);
 
@@ -139,7 +133,7 @@ function OfferingsDashboardContent() {
     topTagsRaw: "",
     tagsRaw: "",
     requiresBooking: true,
-    paymentQrId: "none",
+    priceRaw: "",
     sortOrder: 10,
     isActive: true,
   });
@@ -190,22 +184,8 @@ function OfferingsDashboardContent() {
     }
   }, [activeCategory, page, limit, searchQuery, statusFilter]);
 
-  // Fetch QRs list for mapping
-  const fetchQRs = async () => {
-    try {
-      const res = await fetch("/api/qrs?page=1&limit=100");
-      if (res.ok) {
-        const json = await res.json();
-        setQrs(json.data);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   useEffect(() => {
     fetchCategories();
-    fetchQRs();
   }, [fetchCategories]);
 
   useEffect(() => {
@@ -341,7 +321,7 @@ function OfferingsDashboardContent() {
       topTagsRaw: "",
       tagsRaw: "",
       requiresBooking: true,
-      paymentQrId: "none",
+      priceRaw: "",
       sortOrder: maxVal + 10,
       isActive: true,
     });
@@ -356,7 +336,7 @@ function OfferingsDashboardContent() {
       topTagsRaw: Array.isArray(sub.topTags) ? sub.topTags.join(", ") : "",
       tagsRaw: Array.isArray(sub.tags) ? sub.tags.join(", ") : "",
       requiresBooking: sub.requiresBooking,
-      paymentQrId: sub.paymentQrId || "none",
+      priceRaw: sub.price ? String(sub.price) : "",
       sortOrder: sub.sortOrder,
       isActive: sub.isActive,
     });
@@ -367,6 +347,11 @@ function OfferingsDashboardContent() {
     e.preventDefault();
     if (!subFormData.name.trim()) {
       toast.error("Offering name is required");
+      return;
+    }
+    const priceText = subFormData.priceRaw.trim();
+    if (priceText && !/^d+$/.test(priceText)) {
+      toast.error("Price must be a whole number of rupees");
       return;
     }
     setSubFormLoading(true);
@@ -380,7 +365,7 @@ function OfferingsDashboardContent() {
       topTags: subFormData.topTagsRaw.split(",").map((t) => t.trim()).filter(Boolean),
       tags: subFormData.tagsRaw.split(",").map((t) => t.trim()).filter(Boolean),
       requiresBooking: subFormData.requiresBooking,
-      paymentQrId: subFormData.paymentQrId === "none" ? null : subFormData.paymentQrId,
+      price: priceText ? Number(priceText) : null,
       sortOrder: subFormData.sortOrder,
       isActive: subFormData.isActive,
     };
@@ -594,6 +579,7 @@ function OfferingsDashboardContent() {
                             }`}>
                               {sub.requiresBooking ? "Slot Booking" : "Direct Form"}
                             </span>
+                            <div className="text-[10px] text-[#5a5e7a] mt-1 font-semibold">{sub.price ? `₹${sub.price}` : "Free"}</div>
                           </TableCell>
                           <TableCell className="py-3 px-4 text-xs">
                             <div className="flex flex-wrap gap-1">
@@ -789,24 +775,17 @@ function OfferingsDashboardContent() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Linked Payment QR</Label>
-                <Select
-                  value={subFormData.paymentQrId}
-                  onValueChange={(val) => setSubFormData({ ...subFormData, paymentQrId: val })}
+                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Price (₹)</Label>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={subFormData.priceRaw}
+                  onChange={(e) => setSubFormData({ ...subFormData, priceRaw: e.target.value.replace(/D/g, "") })}
+                  placeholder="Leave empty for free"
                   disabled={subFormLoading}
-                >
-                  <SelectTrigger className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No QR (Free/Direct Submission)</SelectItem>
-                    {qrs.map((qr) => (
-                      <SelectItem key={qr.id} value={qr.id}>
-                        {qr.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
+                />
+                <p className="text-[10px] text-[#5a5e7a]">Paid offerings show a UPI QR / Pay button and need a receipt.</p>
               </div>
               <div className="space-y-2">
                 <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Sort Weight</Label>

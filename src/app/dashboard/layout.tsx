@@ -16,7 +16,7 @@ import {
   Users,
   MessageSquare,
   MapPin,
-  QrCode,
+  Settings,
   Grid,
   Sliders,
   Calendar,
@@ -83,7 +83,6 @@ const ADMIN_MENU_SECTIONS = [
       { name: "Offerings", href: "/dashboard/offerings", icon: Grid },
       { name: "Form Builder", href: "/dashboard/form-builder", icon: Sliders },
       { name: "Locations", href: "/dashboard/locations", icon: MapPin },
-      { name: "Payment QRs", href: "/dashboard/payment-qrs", icon: QrCode },
       { name: "Feedbacks & Reviews", href: "/dashboard/feedbacks", icon: Star },
     ],
   },
@@ -121,7 +120,10 @@ const ADMIN_MENU_SECTIONS = [
   },
   {
     title: "Access Control",
-    items: [{ name: "Users", href: "/dashboard/users", icon: Users }],
+    items: [
+      { name: "Users", href: "/dashboard/users", icon: Users },
+      { name: "Settings", href: "/dashboard/settings", icon: Settings },
+    ],
   },
 ];
 

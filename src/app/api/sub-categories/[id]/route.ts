@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { offeringSubCategories, paymentQrs } from "@/db/schema";
+import { offeringSubCategories } from "@/db/schema";
+import { getPaymentSettings } from "@/lib/settings";
 import { auth } from "@/lib/auth";
 import { eq } from "drizzle-orm";
 
@@ -22,19 +23,9 @@ export async function GET(
 
     const subCategory = subCategoryList[0];
 
-    let paymentQr = null;
-    if (subCategory.paymentQrId) {
-      const qrList = await db
-        .select()
-        .from(paymentQrs)
-        .where(eq(paymentQrs.id, subCategory.paymentQrId))
-        .limit(1);
-      if (qrList.length > 0) {
-        paymentQr = qrList[0];
-      }
-    }
+    const payment = await getPaymentSettings();
 
-    return NextResponse.json({ success: true, data: { subCategory, paymentQr } });
+    return NextResponse.json({ success: true, data: { subCategory, payment } });
   } catch (err) {
     console.error("GET sub-category error:", err);
     return NextResponse.json({ error: "Failed to fetch sub-category" }, { status: 500 });
@@ -55,7 +46,7 @@ export async function PATCH(
     const body = await req.json();
     const {
       categoryId,
-      paymentQrId,
+      price,
       name,
       description,
       topTags,
@@ -67,7 +58,13 @@ export async function PATCH(
 
     const updateFields: any = {};
     if (categoryId !== undefined) updateFields.categoryId = categoryId;
-    if (paymentQrId !== undefined) updateFields.paymentQrId = paymentQrId || null;
+    if (price !== undefined) {
+      const parsed = price === null || price === "" ? null : Number(price);
+      if (parsed !== null && (!Number.isInteger(parsed) || parsed < 0)) {
+        return NextResponse.json({ error: "Price must be a whole number of rupees (0 or more)" }, { status: 400 });
+      }
+      updateFields.price = parsed && parsed > 0 ? parsed : null;
+    }
     if (name !== undefined) updateFields.name = name;
     if (description !== undefined) updateFields.description = description;
     if (topTags !== undefined) updateFields.topTags = topTags || null;

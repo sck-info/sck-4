@@ -29,10 +29,6 @@ ON password_reset_tokens FOR EACH ROW EXECUTE FUNCTION notify_app_event ();
 CREATE OR REPLACE TRIGGER user_queries_app_event AFTER INSERT OR UPDATE OR DELETE
 ON user_queries FOR EACH ROW EXECUTE FUNCTION notify_app_event ();
 
--- (9) Payment QRs Trigger
-CREATE OR REPLACE TRIGGER payment_qrs_app_event AFTER INSERT OR UPDATE OR DELETE
-ON payment_qrs FOR EACH ROW EXECUTE FUNCTION notify_app_event ();
-
 -- (10) Session Locations Trigger
 CREATE OR REPLACE TRIGGER session_locations_app_event AFTER INSERT OR UPDATE OR DELETE
 ON session_locations FOR EACH ROW EXECUTE FUNCTION notify_app_event ();
@@ -108,3 +104,7 @@ ON offering_inquiries FOR EACH ROW EXECUTE FUNCTION notify_app_event ();
 CREATE OR REPLACE TRIGGER marquees_app_event AFTER INSERT OR UPDATE OR DELETE
 ON marquees FOR EACH ROW EXECUTE FUNCTION notify_app_event ();
 
+
+-- (25) Settings Trigger
+CREATE OR REPLACE TRIGGER settings_app_event AFTER INSERT OR UPDATE OR DELETE
+ON settings FOR EACH ROW EXECUTE FUNCTION notify_app_event ();

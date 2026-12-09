@@ -16,10 +16,10 @@ const ADMIN_ROUTES = [
   "/dashboard/offerings",
   "/dashboard/form-builder",
   "/dashboard/locations",
-  "/dashboard/payment-qrs",
   "/dashboard/feedbacks",
   "/dashboard/campaigns",
   "/dashboard/offering-inquiries",
+  "/dashboard/settings",
 ];
 
 function requestedPath(req: { nextUrl: { pathname: string; search: string } }) {

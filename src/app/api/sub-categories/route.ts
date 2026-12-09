@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const {
       categoryId,
-      paymentQrId,
+      price,
       name,
       description,
       topTags,
@@ -88,11 +88,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Category ID and Name are required" }, { status: 400 });
     }
 
+    const parsedPrice = price === undefined || price === null || price === "" ? null : Number(price);
+    if (parsedPrice !== null && (!Number.isInteger(parsedPrice) || parsedPrice < 0)) {
+      return NextResponse.json({ error: "Price must be a whole number of rupees (0 or more)" }, { status: 400 });
+    }
+
     const [newSubCategory] = await db
       .insert(offeringSubCategories)
       .values({
         categoryId,
-        paymentQrId: paymentQrId || null,
+        price: parsedPrice && parsedPrice > 0 ? parsedPrice : null,
         name,
         description,
         topTags: topTags || null,

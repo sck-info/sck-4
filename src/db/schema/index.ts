@@ -6,7 +6,7 @@ export * from "./about_slides";
 export * from "./gallery";
 export * from "./password_reset_tokens";
 export * from "./user_queries";
-export * from "./payment_qrs";
+export * from "./settings";
 export * from "./session_locations";
 export * from "./form_questions";
 export * from "./offering_categories";

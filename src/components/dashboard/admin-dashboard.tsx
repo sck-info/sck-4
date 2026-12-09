@@ -15,7 +15,6 @@ import {
   CheckCircle,
   FileText,
   MapPin,
-  QrCode,
   HelpCircle,
   Layers,
   Sparkles,
@@ -76,7 +75,6 @@ type StatsData = {
   totalCategories: number;
   totalOfferings: number;
   totalLocations: number;
-  totalPaymentQrs: number;
   totalQuestions: number;
   bookingsByStatus: BookingStatusRow[];
   bookingsByFormat: BookingFormatRow[];
@@ -101,7 +99,6 @@ export default function AdminDashboard() {
     totalCategories: 0,
     totalOfferings: 0,
     totalLocations: 0,
-    totalPaymentQrs: 0,
     totalQuestions: 0,
     bookingsByStatus: [],
     bookingsByFormat: [],
@@ -304,14 +301,6 @@ export default function AdminDashboard() {
       icon: MapPin,
       bgColor: "bg-[#4a6fa5]/10",
       textColor: "text-[#4a6fa5]",
-    },
-    {
-      label: "PAYMENT QR CODES",
-      value: stats.totalPaymentQrs,
-      subLabel: "Active QR mappings",
-      icon: QrCode,
-      bgColor: "bg-[#6b8f71]/10",
-      textColor: "text-[#6b8f71]",
     },
     {
       label: "SCREENING QUESTIONS",

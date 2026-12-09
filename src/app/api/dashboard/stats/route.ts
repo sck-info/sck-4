@@ -14,7 +14,6 @@ import {
   offeringCategories,
   offeringSubCategories,
   sessionLocations,
-  paymentQrs,
   formQuestions,
   roles,
 } from "@/db/schema";
@@ -68,7 +67,6 @@ export async function GET() {
     const categoriesCount = await db.select({ count: sql<number>`count(*)` }).from(offeringCategories);
     const offeringsCount = await db.select({ count: sql<number>`count(*)` }).from(offeringSubCategories);
     const locationsCount = await db.select({ count: sql<number>`count(*)` }).from(sessionLocations);
-    const paymentQrsCount = await db.select({ count: sql<number>`count(*)` }).from(paymentQrs);
     const questionsCount = await db.select({ count: sql<number>`count(*)` }).from(formQuestions);
 
     // 2. Booking Status Breakdown
@@ -146,7 +144,6 @@ export async function GET() {
         totalCategories: Number(categoriesCount[0]?.count || 0),
         totalOfferings: Number(offeringsCount[0]?.count || 0),
         totalLocations: Number(locationsCount[0]?.count || 0),
-        totalPaymentQrs: Number(paymentQrsCount[0]?.count || 0),
         totalQuestions: Number(questionsCount[0]?.count || 0),
         bookingsByStatus: bookingsByStatus.map((row) => ({
           status: row.status || "unknown",

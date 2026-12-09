@@ -18,6 +18,8 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { TimeSelect } from "@/components/ui/time-select";
 import { format } from "date-fns";
 import { formatDate, formatTimeRange } from "@/lib/format";
+import { QRCodeSVG } from "qrcode.react";
+import { buildUpiLink } from "@/lib/settings-shared";
 import { isValidNumberValue, sanitizeNumberInput } from "@/lib/utils";
 import {
   Select,
@@ -44,14 +46,10 @@ type SubCategory = {
   description: string | null;
   requiresBooking: boolean;
   categoryId: string;
-  paymentQrId: string | null;
+  price: number | null;
 };
 
-type PaymentQr = {
-  id: string;
-  name: string;
-  qrImageUrl: string;
-} | null;
+type PaymentInfo = { upiId: string; payeeName: string };
 
 type Slot = {
   id: string;
@@ -64,11 +62,11 @@ type Slot = {
 
 export default function BookingClient({
   subCategory,
-  paymentQr,
+  payment,
   initialQuestions,
 }: {
   subCategory: SubCategory;
-  paymentQr: PaymentQr;
+  payment: PaymentInfo;
   initialQuestions: Question[];
 }) {
   const { data: session, status } = useSession();
@@ -85,8 +83,23 @@ export default function BookingClient({
   // States
   const [currentSubCategory, setCurrentSubCategory] =
     useState<SubCategory>(subCategory);
-  const [currentPaymentQr, setCurrentPaymentQr] =
-    useState<PaymentQr>(paymentQr);
+  const [currentPayment, setCurrentPayment] =
+    useState<PaymentInfo>(payment);
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    setIsMobile(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  }, []);
+  const price = currentSubCategory.price ?? 0;
+  const needsPayment = price > 0;
+  const upiLink =
+    needsPayment && currentPayment.upiId
+      ? buildUpiLink({
+          upiId: currentPayment.upiId,
+          payeeName: currentPayment.payeeName,
+          amount: price,
+          note: currentSubCategory.name,
+        })
+      : "";
   const [questions, setQuestions] = useState<Question[]>(initialQuestions);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(true);
@@ -151,9 +164,9 @@ export default function BookingClient({
       const res = await fetch(`/api/sub-categories/${subCategory.id}`);
       const json = await res.json();
       if (json.success && json.data) {
-        const { subCategory: latestSub, paymentQr: qr } = json.data;
+        const { subCategory: latestSub, payment: latestPayment } = json.data;
         setCurrentSubCategory(latestSub);
-        setCurrentPaymentQr(qr);
+        setCurrentPayment(latestPayment);
         if (!latestSub.isActive) {
           router.push("/offerings");
         }
@@ -221,7 +234,7 @@ export default function BookingClient({
   // Real-time Update listeners
   useRealtime(["offering_slots"], loadSlots);
   useRealtime(["sub_category_questions", "form_questions"], reloadQuestions);
-  useRealtime(["offering_sub_categories"], reloadSubCategory);
+  useRealtime(["offering_sub_categories", "settings"], reloadSubCategory);
 
   // Debounced Autosave Effect for Abandoned Lead Recovery
   useEffect(() => {
@@ -401,7 +414,7 @@ export default function BookingClient({
     }
 
     // Payment receipt validation
-    if (currentPaymentQr && !receiptFile) {
+    if (needsPayment && !receiptFile) {
       setErrorMsg(
         "Please upload your transaction screenshot receipt to complete registration.",
       );
@@ -1412,7 +1425,7 @@ export default function BookingClient({
               })}
             </div>
 
-            {currentPaymentQr && (
+            {needsPayment && (
               <div
                 style={{
                   marginTop: 28,
@@ -1431,44 +1444,79 @@ export default function BookingClient({
                     marginBottom: 8,
                   }}
                 >
-                  3. Scan QR Code &amp; Pay
+                  3. Pay {"₹"}{price} via UPI
                 </h4>
-                <p
-                  style={{
-                    fontSize: 12,
-                    color: "var(--text-mid)",
-                    lineHeight: 1.5,
-                    margin: "0 0 14px 0",
-                  }}
-                >
-                  Scan the QR code below via UPI or your banking application to
-                  complete the session fee payment.
-                </p>
-                <img
-                  src={currentPaymentQr.qrImageUrl}
-                  alt={currentPaymentQr.name}
-                  style={{
-                    width: 180,
-                    height: 180,
-                    objectFit: "contain",
-                    borderRadius: 10,
-                    border: "1px solid #ddd",
-                    background: "white",
-                    display: "block",
-                    margin: "0 auto 12px",
-                  }}
-                />
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: "var(--gold)",
-                    display: "block",
-                    marginBottom: 20,
-                  }}
-                >
-                  {currentPaymentQr.name}
-                </span>
+                {upiLink ? (
+                  <>
+                    <p
+                      style={{
+                        fontSize: 12,
+                        color: "var(--text-mid)",
+                        lineHeight: 1.5,
+                        margin: "0 0 14px 0",
+                      }}
+                    >
+                      {isMobile
+                        ? "Tap the button to pay in your UPI app, then upload the payment screenshot below."
+                        : "Scan the QR code with any UPI app to pay, then upload the payment screenshot below."}
+                    </p>
+                    {isMobile ? (
+                      <a
+                        href={upiLink}
+                        style={{
+                          display: "inline-block",
+                          padding: "12px 28px",
+                          borderRadius: 12,
+                          background: "var(--indigo)",
+                          color: "white",
+                          fontSize: 14,
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          marginBottom: 12,
+                        }}
+                      >
+                        Pay {"₹"}{price} with UPI
+                      </a>
+                    ) : (
+                      <div
+                        style={{
+                          width: 192,
+                          padding: 6,
+                          borderRadius: 10,
+                          border: "1px solid #ddd",
+                          background: "white",
+                          margin: "0 auto 12px",
+                        }}
+                      >
+                        <QRCodeSVG value={upiLink} size={180} level="M" />
+                      </div>
+                    )}
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: "var(--gold)",
+                        display: "block",
+                        marginBottom: 20,
+                      }}
+                    >
+                      {currentPayment.payeeName} &middot; {currentPayment.upiId}
+                    </span>
+                  </>
+                ) : (
+                  <p
+                    style={{
+                      fontSize: 12,
+                      color: "var(--text-mid)",
+                      lineHeight: 1.5,
+                      margin: "0 0 20px 0",
+                    }}
+                  >
+                    Online payment is not available right now. Please contact
+                    the organizers to pay {"₹"}{price}, then upload the payment
+                    screenshot below.
+                  </p>
+                )}
 
                 <div
                   style={{
