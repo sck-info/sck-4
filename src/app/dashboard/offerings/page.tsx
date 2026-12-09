@@ -47,6 +47,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -464,25 +465,15 @@ function OfferingsDashboardContent() {
         </Card>
       ) : (
         <div className="space-y-6">
-          <div className="-mx-1 flex gap-1 overflow-x-auto border-b px-1">
-            {categories.map((cat) => {
-              const isSel = activeCategory?.id === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleTabChange(cat.name)}
-                  className={`-mb-px cursor-pointer whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                    isSel
-                      ? "border-[#b86a16] text-[#b86a16]"
-                      : "border-transparent text-muted-foreground hover:text-[#1c1f4a]"
-                  }`}
-                >
+          <Tabs value={activeCategory?.name ?? ""} onValueChange={handleTabChange}>
+            <TabsList className="h-auto max-w-full flex-wrap justify-start">
+              {categories.map((cat) => (
+                <TabsTrigger key={cat.id} value={cat.name}>
                   {cat.name}
-                </button>
-              );
-            })}
-          </div>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
 
           {activeCategory && (
             <Card>
