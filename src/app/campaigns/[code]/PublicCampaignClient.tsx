@@ -14,6 +14,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Star, Phone, Clock, UserRound, ArrowRight, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { validatePromptAnswer } from "@/lib/campaign-answer-validation";
+import { isValidNumberValue, sanitizeNumberInput } from "@/lib/utils";
 
 type Props = {
   code: string;
@@ -73,6 +74,10 @@ function validateAnswer(question: CampaignQuestion, value: unknown) {
 
   if (question.questionType === "SHORT_ANSWER" && typeof value === "string") {
     return validatePromptAnswer(question, value);
+  }
+
+  if (question.questionType === "NUMBER") {
+    return isValidNumberValue(value) ? null : "Enter a valid number.";
   }
 
   if (question.questionType === "SINGLE_SELECT") {
@@ -391,8 +396,9 @@ export function PublicCampaignClient({ code, initialBundle, initialMessage }: Pr
           {q.questionType === "NUMBER" && (
             <Input
               type="text"
+              inputMode="decimal"
               value={String(value ?? "")}
-              onChange={(e) => setAnswer(q.id, e.target.value)}
+              onChange={(e) => setAnswer(q.id, sanitizeNumberInput(e.target.value))}
               placeholder="Enter a number"
               className="bg-white border-[#e8dcc4] text-xs h-10 rounded-xl"
             />

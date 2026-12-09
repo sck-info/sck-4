@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { bookings, offeringSlots, offeringSubCategories, users, bookingDrafts } from "@/db/schema";
+import { bookings, offeringSlots, offeringSubCategories, users, bookingDrafts, subCategoryQuestions, formQuestions } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { eq, and, gt } from "drizzle-orm";
 import { uploadImages } from "@/lib/cloudinaryUpload";
 import { formatDate, getTodayIST } from "@/lib/format";
 import { sendWhatsApp } from "@/lib/whatsapp";
+import { isValidNumberValue } from "@/lib/utils";
 
 const ADMIN_NOTIFICATION_PHONE = process.env.ADMIN_NOTIFICATION_PHONE;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -63,6 +64,45 @@ export async function POST(req: Request) {
     }
 
     const subCategory = subCatList[0];
+
+    // Validate form responses against linked offering questions
+    const linkedQuestions = await db
+      .select({
+        id: formQuestions.id,
+        fieldLabel: formQuestions.fieldLabel,
+        fieldType: formQuestions.fieldType,
+        isRequired: subCategoryQuestions.isRequired,
+      })
+      .from(subCategoryQuestions)
+      .innerJoin(formQuestions, eq(subCategoryQuestions.questionId, formQuestions.id))
+      .where(eq(subCategoryQuestions.subCategoryId, subCategoryId));
+
+    for (const q of linkedQuestions) {
+      const answer = formResponses?.[q.id];
+      const isEmpty =
+        answer === undefined ||
+        answer === null ||
+        answer === "" ||
+        (typeof answer === "string" && answer.trim() === "") ||
+        (Array.isArray(answer) && answer.length === 0);
+
+      if (q.isRequired && isEmpty) {
+        return NextResponse.json(
+          { error: `Please answer the required question: "${q.fieldLabel}"` },
+          { status: 400 }
+        );
+      }
+
+      if (!isEmpty && q.fieldType === "number") {
+        if (!isValidNumberValue(answer)) {
+          return NextResponse.json(
+            { error: `Please enter a valid number for "${q.fieldLabel}"` },
+            { status: 400 }
+          );
+        }
+        formResponses[q.id] = typeof answer === "string" ? answer.trim() : String(answer);
+      }
+    }
 
     // If slotId is provided, perform checks
     let slotRecord = null;

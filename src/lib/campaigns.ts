@@ -9,6 +9,7 @@ import {
   campaignSections,
 } from "@/db/schema";
 import { validatePromptAnswer } from "@/lib/campaign-answer-validation";
+import { isValidNumberValue } from "@/lib/utils";
 import type { CampaignUpsertInput } from "@/lib/validators/campaign";
 
 const campaignCodeAlphabet =
@@ -111,8 +112,9 @@ export function normalizeAnswerValue(question: {
         ? pass(value)
         : fail("Enter a valid date");
     case "NUMBER": {
-      const numberValue = Number(value);
-      return Number.isFinite(numberValue) ? pass(numberValue) : fail("Enter a number");
+      if (!isValidNumberValue(value)) return fail("Enter a valid number");
+      const numberValue = typeof value === "number" ? value : Number(String(value).trim());
+      return Number.isFinite(numberValue) ? pass(numberValue) : fail("Enter a valid number");
     }
     case "URL":
       return typeof value === "string" && isValidUrl(value)

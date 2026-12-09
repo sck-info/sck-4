@@ -18,6 +18,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { TimeSelect } from "@/components/ui/time-select";
 import { format } from "date-fns";
 import { formatDate, formatTimeRange } from "@/lib/format";
+import { isValidNumberValue, sanitizeNumberInput } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -380,8 +381,21 @@ export default function BookingClient({
 
     // Question validation
     for (const q of questions) {
-      if (q.isRequired && !formResponses[q.id]) {
+      const rawVal = formResponses[q.id];
+      const isEmpty =
+        rawVal === undefined ||
+        rawVal === null ||
+        rawVal === "" ||
+        (typeof rawVal === "string" && rawVal.trim() === "") ||
+        (Array.isArray(rawVal) && rawVal.length === 0);
+
+      if (q.isRequired && isEmpty) {
         setErrorMsg(`Please answer the required question: "${q.fieldLabel}"`);
+        return;
+      }
+
+      if (!isEmpty && q.fieldType === "number" && !isValidNumberValue(rawVal)) {
+        setErrorMsg(`Please enter a valid number for: "${q.fieldLabel}"`);
         return;
       }
     }
@@ -1153,11 +1167,12 @@ export default function BookingClient({
                     {q.fieldType === "number" && (
                       <input
                         type="text"
+                        inputMode="decimal"
                         required={q.isRequired}
                         placeholder="Enter number..."
                         value={val}
                         onChange={(e) =>
-                          handleInputChange(q.id, e.target.value)
+                          handleInputChange(q.id, sanitizeNumberInput(e.target.value))
                         }
                         style={{
                           width: "100%",
