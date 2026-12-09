@@ -13,19 +13,11 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  AlertCircle,
   Loader2,
-  ListFilter,
   Eye,
-  RefreshCw,
   Phone,
   Mail,
   User,
-  MessageSquare,
-  Star,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Search,
   CalendarPlus,
@@ -41,22 +33,17 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -64,6 +51,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 import { formatDate, formatTimeRange } from "@/lib/format";
 import { getGoogleCalendarUrl } from "@/lib/calendar";
@@ -467,344 +459,369 @@ function BookingsDashboardContent() {
     }
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">Bookings Tracker Queue</h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">Review registrations, manage statuses, and dispatch confirmations.</p>
-        </div>
-        <div className="flex items-center gap-2">
+  const statusTone = (s: BookingRow["status"]) =>
+    s === "confirmed" ? "success" : s === "completed" ? "info" : s === "cancelled" ? "danger" : "warning";
+
+  const renderActions = (booking: BookingRow) => (
+    <div className="inline-flex items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={() => setViewResponsesBooking(booking)}
+        title="View Responses"
+        aria-label="View Responses"
+      >
+        <Eye className="size-4" />
+      </Button>
+
+      {booking.status === "confirmed" && booking.slotDate && (
+        <Button variant="ghost" size="icon" asChild>
+          <a
+            href={getGoogleCalendarUrl(booking, true)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Add to Google Calendar"
+            aria-label="Add to Google Calendar"
+          >
+            <CalendarPlus className="size-4" />
+          </a>
+        </Button>
+      )}
+
+      {booking.status === "pending" && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setConfirmStatusUpdate({ booking, nextStatus: "confirmed" })}
+          disabled={actionLoading}
+          title="Confirm Booking"
+        >
+          Confirm
+        </Button>
+      )}
+
+      {booking.status === "confirmed" && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setConfirmStatusUpdate({ booking, nextStatus: "completed" })}
+          disabled={actionLoading}
+          title="Mark Completed"
+        >
+          Complete
+        </Button>
+      )}
+
+      {booking.status === "cancellation_pending" && (
+        <>
           <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setConfirmStatusUpdate({ booking, nextStatus: "confirmed" })}
+            disabled={actionLoading}
+            title="Deny Cancellation"
+          >
+            Keep
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            onClick={() => setCancelBooking(booking)}
+            disabled={actionLoading}
+            title="Approve Cancellation"
+          >
+            Cancel
+          </Button>
+        </>
+      )}
+
+      {(booking.status === "pending" || booking.status === "confirmed") && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => setCancelBooking(booking)}
+          disabled={actionLoading}
+          title="Cancel Booking"
+          aria-label="Cancel Booking"
+          className="text-destructive hover:text-destructive"
+        >
+          <XCircle className="size-4" />
+        </Button>
+      )}
+    </div>
+  );
+
+  const renderStatus = (booking: BookingRow) => (
+    <div className="flex flex-col items-start gap-1.5">
+      <StatusBadge tone={statusTone(booking.status)} className="capitalize">
+        {booking.status.replace("_", " ")}
+      </StatusBadge>
+      {booking.status === "cancelled" && booking.cancellationReason && (
+        <span className="block max-w-[150px] truncate text-xs text-destructive" title={booking.cancellationReason}>
+          Reason: {booking.cancellationReason}
+        </span>
+      )}
+    </div>
+  );
+
+  const renderSlot = (booking: BookingRow) =>
+    booking.slotDate ? (
+      <div className="space-y-1">
+        <div className="flex items-center gap-1.5 font-medium text-[#1c1f4a]">
+          <Calendar className="size-3.5 text-[#b86a16]" />
+          {formatDate(booking.slotDate)}
+        </div>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Clock className="size-3" />
+          {booking.startTime && booking.endTime ? formatTimeRange(booking.startTime, booking.endTime) : ""}
+        </div>
+      </div>
+    ) : (
+      <span className="italic text-muted-foreground">Coordinated directly</span>
+    );
+
+  return (
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="Bookings Tracker Queue"
+        description="Review registrations, manage statuses, and dispatch confirmations."
+        actions={
+          <Button
+            type="button"
             onClick={handleExportCSV}
             disabled={exporting || bookings.length === 0}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer rounded-xl shadow-sm transition-all"
+            className="bg-[#b86a16] text-white hover:bg-[#b86a16]/90"
           >
-            {exporting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Download className="w-3.5 h-3.5" />
-            )}
+            {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
             Export Bookings (CSV)
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[150px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Seekers</Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
-            <Input
-              type="text"
-              placeholder="Search name, email, phone..."
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
-            />
+      <Card className="gap-0 p-3 sm:p-4">
+        <form
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(180px,1.5fr)_repeat(4,minmax(0,1fr))_auto] xl:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="bookings-search">Search Seekers</Label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="bookings-search"
+                type="text"
+                placeholder="Search name, email, phone..."
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
           </div>
-        </div>
 
-        <div className="w-full md:w-40 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Category</Label>
-          <Select value={localCategory} onValueChange={(val) => {
-            setLocalCategory(val);
-            setLocalSubCategory("all");
-          }}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.name}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="w-full md:w-40 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Session Offering</Label>
-          <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Offerings" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Offerings</SelectItem>
-              {subCategories
-                .filter((sub) => {
-                  if (localCategory === "all") return true;
-                  const parentCategory = categories.find((c) => c.name === localCategory);
-                  return parentCategory ? sub.categoryId === parentCategory.id : true;
-                })
-                .map((sub) => (
-                  <SelectItem key={sub.id} value={sub.name}>
-                    {sub.name}
+          <div className="space-y-1.5">
+            <Label>Category</Label>
+            <Select
+              value={localCategory}
+              onValueChange={(val) => {
+                setLocalCategory(val);
+                setLocalSubCategory("all");
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.name}>
+                    {c.name}
                   </SelectItem>
                 ))}
-            </SelectContent>
-          </Select>
-        </div>
- 
-        <div className="w-full md:w-56 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Date range</Label>
-          <DateRangePicker value={dateRange} onChange={setDateRange} />
-        </div>
- 
-        <div className="w-full md:w-40 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Status</Label>
-          <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-              <SelectItem value="cancellation_pending">Cancellation Pending</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0 shrink-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 md:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="space-y-1.5">
+            <Label>Session Offering</Label>
+            <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="All Offerings" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Offerings</SelectItem>
+                {subCategories
+                  .filter((sub) => {
+                    if (localCategory === "all") return true;
+                    const parentCategory = categories.find((c) => c.name === localCategory);
+                    return parentCategory ? sub.categoryId === parentCategory.id : true;
+                  })
+                  .map((sub) => (
+                    <SelectItem key={sub.id} value={sub.name}>
+                      {sub.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Date range</Label>
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Status</Label>
+            <Select value={localStatus} onValueChange={setLocalStatus}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="confirmed">Confirmed</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+                <SelectItem value="cancellation_pending">Cancellation Pending</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
+            <Button type="button" variant="outline" onClick={handleClearFilters} className="flex-1 xl:flex-none">
+              Clear
+            </Button>
+            <Button type="submit" className="flex-1 bg-[#b86a16] text-white hover:bg-[#b86a16]/90 xl:flex-none">
+              Apply
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">Loading bookings...</p>
-        </div>
+        <PageLoader rows={6} />
       ) : bookings.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <CheckCircle className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">No bookings found</h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search criteria, category/offering, or status filters to locate bookings.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={CheckCircle}
+            title="No bookings found"
+            description="Try adjusting your search criteria, category/offering, or status filters to locate bookings."
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-x-auto shadow-xs">
+
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">User / Credentials</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Offering</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Timing slot</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Format / Location</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Booking Status</TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">Actions</TableHead>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead>User / Credentials</TableHead>
+                  <TableHead>Offering</TableHead>
+                  <TableHead>Timing slot</TableHead>
+                  <TableHead>Format / Location</TableHead>
+                  <TableHead>Booking Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {bookings.map((booking) => (
-                  <TableRow
-                    key={booking.id}
-                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors text-xs"
-                  >
-                    <TableCell className="py-3 px-4">
+                  <TableRow key={booking.id}>
+                    <TableCell>
                       <div className="space-y-1">
-                        <div className="font-bold text-[#1c1f4a] flex items-center gap-1">
-                          <User className="w-3.5 h-3.5 text-[#9396ae]" /> {booking.userName}
+                        <div className="flex items-center gap-1.5 font-medium text-[#1c1f4a]">
+                          <User className="size-3.5 text-muted-foreground" /> {booking.userName}
                         </div>
-                        <div className="text-[10px] text-[#5a5e7a] flex items-center gap-1 font-mono">
-                          <Mail className="w-3 h-3 text-[#9396ae]" /> {booking.userEmail}
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Mail className="size-3" /> {booking.userEmail}
                         </div>
                         {booking.userPhone && (
-                          <div className="text-[10px] text-[#5a5e7a] flex items-center gap-1 font-mono">
-                            <Phone className="w-3 h-3 text-[#6b8f71]" /> {booking.userPhone}
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Phone className="size-3" /> {booking.userPhone}
                           </div>
                         )}
                       </div>
                     </TableCell>
-
-                    <TableCell className="py-3 px-4 text-[#1c1f4a] font-bold">
-                      {booking.subCategoryName}
+                    <TableCell className="font-medium text-[#1c1f4a]">{booking.subCategoryName}</TableCell>
+                    <TableCell>{renderSlot(booking)}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{booking.selectedFormat || "Direct Submission"}</Badge>
                     </TableCell>
-
-                    <TableCell className="py-3 px-4">
-                      {booking.slotDate ? (
-                        <div className="space-y-1 font-semibold">
-                          <div className="text-[#1c1f4a] font-semibold flex items-center gap-1">
-                            <Calendar className="w-3.5 h-3.5 text-[#b86a16]" />
-                            {formatDate(booking.slotDate)}
-                          </div>
-                          <div className="text-[10px] text-[#5a5e7a] flex items-center gap-1 font-medium">
-                            <Clock className="w-3 h-3 text-gray-400" />
-                            {booking.startTime && booking.endTime
-                              ? formatTimeRange(booking.startTime, booking.endTime)
-                              : ""}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-[#5a5e7a] italic">Coordinated directly</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell className="py-3 px-4">
-                      <div className="space-y-1">
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase bg-white border border-[#e8dcc4] text-[#1c1f4a]">
-                          {booking.selectedFormat || "Direct Submission"}
-                        </span>
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="py-3 px-4">
-                      <div className="flex flex-col gap-1.5 items-start">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase ${
-                          booking.status === "confirmed"
-                            ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                            : booking.status === "completed"
-                            ? "bg-[#1c1f4a]/10 text-[#1c1f4a]"
-                            : booking.status === "cancelled"
-                            ? "bg-[#c4796a]/15 text-[#c4796a]"
-                            : "bg-[#b86a16]/15 text-[#b86a16]"
-                        }`}>
-                          {booking.status.replace("_", " ")}
-                        </span>
-
-                        {booking.status === "cancelled" && booking.cancellationReason && (
-                          <span className="text-[10px] text-[#c4796a] font-semibold block max-w-[150px] truncate" title={booking.cancellationReason}>
-                            Reason: {booking.cancellationReason}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-2">
-                        <button
-                          onClick={() => setViewResponsesBooking(booking)}
-                          className="p-1.5 hover:bg-[#1c1f4a]/10 text-[#1c1f4a] border border-transparent hover:border-[#1c1f4a]/30 rounded-xl transition-all cursor-pointer"
-                          title="View Responses"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-
-                        {booking.status === "confirmed" && booking.slotDate && (
-                          <a
-                            href={getGoogleCalendarUrl(booking, true)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer inline-flex items-center"
-                            title="Add to Google Calendar"
-                          >
-                            <CalendarPlus className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-
-                        {booking.status === "pending" && (
-                          <button
-                            onClick={() => setConfirmStatusUpdate({ booking, nextStatus: "confirmed" })}
-                            disabled={actionLoading}
-                            className="p-1.5 bg-[#6b8f71]/15 hover:bg-[#6b8f71]/25 border border-transparent hover:border-[#6b8f71]/40 rounded-xl text-[#6b8f71] transition-all cursor-pointer font-bold"
-                            title="Confirm Booking"
-                          >
-                            Confirm
-                          </button>
-                        )}
-
-                        {booking.status === "confirmed" && (
-                          <button
-                            onClick={() => setConfirmStatusUpdate({ booking, nextStatus: "completed" })}
-                            disabled={actionLoading}
-                            className="p-1.5 bg-[#1c1f4a]/10 hover:bg-[#1c1f4a]/15 border border-transparent hover:border-[#1c1f4a]/30 rounded-xl text-[#1c1f4a] transition-all cursor-pointer font-bold"
-                            title="Mark Completed"
-                          >
-                            Complete
-                          </button>
-                        )}
-
-                        {booking.status === "cancellation_pending" && (
-                          <>
-                            <button
-                              onClick={() => setConfirmStatusUpdate({ booking, nextStatus: "confirmed" })}
-                              disabled={actionLoading}
-                              className="p-1.5 bg-[#6b8f71]/15 hover:bg-[#6b8f71]/25 border border-transparent hover:border-[#6b8f71]/40 rounded-xl text-[#6b8f71] transition-all cursor-pointer font-bold"
-                              title="Deny Cancellation"
-                            >
-                              Keep
-                            </button>
-                            <button
-                              onClick={() => setCancelBooking(booking)}
-                              disabled={actionLoading}
-                              className="p-1.5 bg-[#c4796a]/15 hover:bg-[#c4796a]/25 border border-transparent hover:border-[#c4796a]/40 rounded-xl text-[#c4796a] transition-all cursor-pointer font-bold"
-                              title="Approve Cancellation"
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        )}
-
-                        {(booking.status === "pending" || booking.status === "confirmed") && (
-                          <button
-                            onClick={() => setCancelBooking(booking)}
-                            disabled={actionLoading}
-                            className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer font-bold"
-                            title="Cancel Booking"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </TableCell>
+                    <TableCell>{renderStatus(booking)}</TableCell>
+                    <TableCell className="text-right">{renderActions(booking)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {bookings.map((booking) => (
+              <Card key={booking.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="truncate font-medium text-[#1c1f4a]">{booking.userName}</p>
+                    <p className="flex items-center gap-1.5 break-all text-xs text-muted-foreground">
+                      <Mail className="size-3 shrink-0" /> {booking.userEmail}
+                    </p>
+                    {booking.userPhone && (
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Phone className="size-3 shrink-0" /> {booking.userPhone}
+                      </p>
+                    )}
+                  </div>
+                  {renderStatus(booking)}
+                </div>
+                <div className="space-y-2 text-sm">
+                  <p className="font-medium text-[#1c1f4a]">{booking.subCategoryName}</p>
+                  {renderSlot(booking)}
+                  <Badge variant="outline">{booking.selectedFormat || "Direct Submission"}</Badge>
+                </div>
+                <div className="flex justify-end border-t pt-3">{renderActions(booking)}</div>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={!!viewResponsesBooking} onOpenChange={(open) => !open && setViewResponsesBooking(null)}>
-        <DialogContent className="max-w-2xl border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5 flex flex-row items-center justify-between -mx-0 -mt-0">
-            <DialogTitle className="text-white text-sm font-bold flex items-center gap-2">
-              <ListFilter className="w-4 h-4 text-[#b86a16]" />
-              Booking Questionnaire details
-            </DialogTitle>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Booking Questionnaire details</DialogTitle>
+            <DialogDescription>Responses submitted by the seeker for this booking.</DialogDescription>
           </DialogHeader>
 
           {viewResponsesBooking && (
-            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-              <div className="grid grid-cols-2 gap-4 text-xs border-b border-[#e8dcc4]/50 pb-4">
+            <div className="max-h-[70vh] space-y-4 overflow-y-auto">
+              <div className="grid grid-cols-1 gap-4 border-b pb-4 text-sm sm:grid-cols-2">
                 <div>
-                  <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Customer</span>
-                  <span className="font-bold text-[#1c1f4a]">{viewResponsesBooking.userName}</span>
+                  <span className="block text-xs font-medium uppercase text-muted-foreground">Customer</span>
+                  <span className="font-medium text-[#1c1f4a]">{viewResponsesBooking.userName}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Offering session</span>
-                  <span className="font-bold text-[#1c1f4a]">{viewResponsesBooking.subCategoryName}</span>
+                  <span className="block text-xs font-medium uppercase text-muted-foreground">Offering session</span>
+                  <span className="font-medium text-[#1c1f4a]">{viewResponsesBooking.subCategoryName}</span>
                 </div>
               </div>
 
-              <div className="space-y-3 pt-2">
-                <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase tracking-wider">Responses Payload</span>
+              <div className="space-y-3">
+                <span className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Responses Payload
+                </span>
 
                 {sortedQuestions.length > 0 ? (
-                  <div className="space-y-3.5">
+                  <div className="space-y-3">
                     {sortedQuestions.map((q) => {
                       const answer = viewResponsesBooking.formResponses[q.id];
                       let displayVal = "";
@@ -823,13 +840,13 @@ function BookingsDashboardContent() {
                       }
 
                       return (
-                        <div key={q.id} className="p-3.5 bg-white/30 border border-[#e8dcc4]/60 rounded-xl space-y-1">
-                          <span className="text-xs font-semibold text-[#1c1f4a]">{q.fieldLabel}</span>
-                          <p className="text-xs text-[#5a5e7a] leading-relaxed font-medium">
+                        <div key={q.id} className="space-y-1 rounded-lg border p-3">
+                          <span className="text-sm font-medium text-[#1c1f4a]">{q.fieldLabel}</span>
+                          <p className="text-sm leading-relaxed text-muted-foreground">
                             {answer !== undefined ? (
-                              displayVal || <span className="text-gray-400 italic">Not answered</span>
+                              displayVal || <span className="italic">Not answered</span>
                             ) : (
-                              <span className="text-gray-400 italic">Not answered</span>
+                              <span className="italic">Not answered</span>
                             )}
                           </p>
                         </div>
@@ -837,15 +854,15 @@ function BookingsDashboardContent() {
                     })}
                   </div>
                 ) : (
-                  <div className="space-y-3.5">
+                  <div className="space-y-3">
                     {Object.entries(viewResponsesBooking.formResponses).map(([key, val]) => (
-                      <div key={key} className="p-3 bg-white/30 border border-[#e8dcc4] rounded-xl space-y-1">
-                        <span className="text-xs font-bold text-[#1c1f4a]">{allQuestions[key] || `Question ID: ${key}`}</span>
-                        <p className="text-xs text-[#5a5e7a] leading-relaxed">{String(val)}</p>
+                      <div key={key} className="space-y-1 rounded-lg border p-3">
+                        <span className="text-sm font-medium text-[#1c1f4a]">{allQuestions[key] || `Question ID: ${key}`}</span>
+                        <p className="text-sm leading-relaxed text-muted-foreground">{String(val)}</p>
                       </div>
                     ))}
                     {Object.keys(viewResponsesBooking.formResponses).length === 0 && (
-                      <span className="text-xs text-[#5a5e7a] italic">No questionnaire answers registered.</span>
+                      <span className="text-sm italic text-muted-foreground">No questionnaire answers registered.</span>
                     )}
                   </div>
                 )}
@@ -856,100 +873,80 @@ function BookingsDashboardContent() {
       </Dialog>
 
       <Dialog open={!!cancelBooking} onOpenChange={(open) => !open && setCancelBooking(null)}>
-        <DialogContent className="max-w-md border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5">
-            <DialogTitle className="text-white text-sm font-bold">Cancel Seeker Booking</DialogTitle>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cancel Seeker Booking</DialogTitle>
+            <DialogDescription>The reason is sent to the seeker via WhatsApp.</DialogDescription>
           </DialogHeader>
 
           {cancelBooking && (
-            <form onSubmit={handleCancelSubmit} className="p-6 space-y-4">
-              <div className="space-y-1 text-xs">
-                <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Seeker name</span>
-                <span className="font-bold text-[#1c1f4a]">{cancelBooking.userName}</span>
+            <form onSubmit={handleCancelSubmit} className="space-y-4">
+              <div className="space-y-1 text-sm">
+                <span className="block text-xs font-medium uppercase text-muted-foreground">Seeker name</span>
+                <span className="font-medium text-[#1c1f4a]">{cancelBooking.userName}</span>
               </div>
 
-              <div className="space-y-1 text-xs">
-                <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Therapy Session</span>
-                <span className="font-bold text-[#1c1f4a]">{cancelBooking.subCategoryName}</span>
+              <div className="space-y-1 text-sm">
+                <span className="block text-xs font-medium uppercase text-muted-foreground">Therapy Session</span>
+                <span className="font-medium text-[#1c1f4a]">{cancelBooking.subCategoryName}</span>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="cancelReason" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Reason for Cancellation
-                </Label>
-                <textarea
+              <div className="space-y-1.5">
+                <Label htmlFor="cancelReason">Reason for Cancellation</Label>
+                <Textarea
                   id="cancelReason"
                   rows={4}
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                   disabled={actionLoading}
                   placeholder="Specify cancellation details (sent to seeker via WhatsApp)..."
-                  className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
                   required
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+              <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setCancelBooking(null)}
                   disabled={actionLoading}
-                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
                 >
                   Back
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="bg-[#c4796a] hover:bg-[#c4796a]/90 text-white rounded-xl text-xs font-semibold"
-                >
-                  {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Cancel"}
+                <Button type="submit" variant="destructive" disabled={actionLoading}>
+                  {actionLoading ? <Loader2 className="size-4 animate-spin" /> : "Confirm Cancel"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           )}
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!confirmStatusUpdate} onOpenChange={(open) => !open && setConfirmStatusUpdate(null)}>
-        <AlertDialogContent className="rounded-2xl border-[#e8dcc4] bg-white font-sans max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-[#1c1f4a] font-bold">Confirm Status Update</AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-              Are you sure you want to transition booking reference for{" "}
-              <strong className="text-[#1c1f4a]">{confirmStatusUpdate?.booking.userName}</strong> to status{" "}
-              <strong className="text-[#1c1f4a] uppercase">{confirmStatusUpdate?.nextStatus.replace("_", " ")}</strong>?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (confirmStatusUpdate) {
-                  executeStatusTransition(confirmStatusUpdate.booking.id, confirmStatusUpdate.nextStatus);
-                }
-              }}
-              className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white text-xs font-semibold rounded-xl"
-            >
-              Confirm
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!confirmStatusUpdate}
+        onOpenChange={(open) => !open && setConfirmStatusUpdate(null)}
+        title="Confirm Status Update"
+        description={
+          <>
+            Are you sure you want to transition booking reference for{" "}
+            <strong>{confirmStatusUpdate?.booking.userName}</strong> to status{" "}
+            <strong className="uppercase">{confirmStatusUpdate?.nextStatus.replace("_", " ")}</strong>?
+          </>
+        }
+        confirmLabel="Confirm"
+        onConfirm={() => {
+          if (confirmStatusUpdate) {
+            executeStatusTransition(confirmStatusUpdate.booking.id, confirmStatusUpdate.nextStatus);
+          }
+        }}
+      />
     </div>
   );
 }
 
 export default function BookingsDashboard() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-      </div>
-    }>
+    <Suspense fallback={<PageLoader rows={6} />}>
       <BookingsDashboardContent />
     </Suspense>
   );

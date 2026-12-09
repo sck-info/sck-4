@@ -8,7 +8,6 @@ import {
   Camera,
   MessageSquare,
   Users,
-  Loader2,
   Calendar,
   AlertTriangle,
   Star,
@@ -17,7 +16,7 @@ import {
   MapPin,
   HelpCircle,
   Layers,
-  Sparkles,
+  BookOpen,
 } from "lucide-react";
 import {
   Card,
@@ -26,6 +25,10 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { toast } from "sonner";
 import {
   ResponsiveContainer,
@@ -152,14 +155,7 @@ export default function AdminDashboard() {
   if (!mounted) return null;
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 min-h-[50vh]">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-        <p className="text-xs text-[#5a5e7a] font-medium">
-          Synchronizing overview tracker...
-        </p>
-      </div>
-    );
+    return <PageLoader rows={4} />;
   }
 
   // Color mapping
@@ -183,42 +179,42 @@ export default function AdminDashboard() {
       value: stats.totalBookings,
       description: "Successful registration checkouts",
       icon: Calendar,
-      color: "border-[#b86a16]/30 text-[#b86a16] bg-[#b86a16]/5",
+      tone: "gold" as const,
     },
     {
       title: "ACTIVE USERS",
       value: stats.totalUsers,
       description: "Registered seeker accounts",
       icon: Users,
-      color: "border-[#6b8f71]/30 text-[#6b8f71] bg-[#6b8f71]/5",
+      tone: "sage" as const,
     },
     {
       title: "INTERESTED PENDING LEADS",
       value: stats.totalDrafts,
       description: "Dropped out before payment",
       icon: AlertTriangle,
-      color: "border-[#c4796a]/30 text-[#c4796a] bg-[#c4796a]/5",
+      tone: "rose" as const,
     },
     {
       title: "FEEDBACK SCORE",
       value: `${stats.averageRating} / 5`,
       description: "Average customer rating score",
       icon: Star,
-      color: "border-[#e5c158]/30 text-[#e5c158] bg-[#e5c158]/5",
+      tone: "gold" as const,
     },
     {
       title: "PENDING QUERIES",
       value: stats.pendingQueries,
       description: "Awaiting WhatsApp gateway replies",
       icon: MessageSquare,
-      color: "border-[#7a5e9a]/30 text-[#7a5e9a] bg-[#7a5e9a]/5",
+      tone: "indigo" as const,
     },
     {
       title: "AVAILABLE / ANNOUNCED SLOTS",
       value: `${stats.upcomingAvailableSlots ?? 0} / ${stats.totalSlots ?? 0}`,
       description: "Upcoming available vs total announced slots",
       icon: CheckCircle,
-      color: "border-[#4a6fa5]/30 text-[#4a6fa5] bg-[#4a6fa5]/5",
+      tone: "slate" as const,
     },
   ];
 
@@ -259,119 +255,89 @@ export default function AdminDashboard() {
       value: stats.totalAboutSlides,
       subLabel: "Active Carousel Slides",
       icon: Images,
-      bgColor: "bg-[#c4796a]/10",
-      textColor: "text-[#c4796a]",
+      tone: "rose" as const,
     },
     {
       label: "GALLERY COLLECTION",
       value: stats.totalGallery,
       subLabel: "Uploaded Photos",
       icon: Camera,
-      bgColor: "bg-[#4a6fa5]/10",
-      textColor: "text-[#4a6fa5]",
+      tone: "slate" as const,
     },
     {
       label: "IMPACT METRICS",
       value: stats.totalMetrics,
       subLabel: "Configured Statistics",
       icon: TrendingUp,
-      bgColor: "bg-[#6b8f71]/10",
-      textColor: "text-[#6b8f71]",
+      tone: "sage" as const,
     },
     {
       label: "OFFERING CATEGORIES",
       value: stats.totalCategories,
       subLabel: "Configured Folders",
       icon: Layers,
-      bgColor: "bg-[#b86a16]/10",
-      textColor: "text-[#b86a16]",
+      tone: "gold" as const,
     },
     {
       label: "PROGRAM OFFERINGS",
       value: stats.totalOfferings,
       subLabel: "Active Sessions",
-      icon: Sparkles,
-      bgColor: "bg-[#7a5e9a]/10",
-      textColor: "text-[#7a5e9a]",
+      icon: BookOpen,
+      tone: "indigo" as const,
     },
     {
       label: "LOCATIONS",
       value: stats.totalLocations,
       subLabel: "Offline Locations & virtual sites",
       icon: MapPin,
-      bgColor: "bg-[#4a6fa5]/10",
-      textColor: "text-[#4a6fa5]",
+      tone: "slate" as const,
     },
     {
       label: "SCREENING QUESTIONS",
       value: stats.totalQuestions,
       subLabel: "Active form prompts",
       icon: HelpCircle,
-      bgColor: "bg-[#c4796a]/10",
-      textColor: "text-[#c4796a]",
+      tone: "rose" as const,
     },
   ];
 
   return (
-    <div className="space-y-8 w-full">
-      <div className="border-b border-[#e8dcc4] pb-5">
-        <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-          ADMINISTRATOR DASHBOARD
-        </h1>
-        <p className="text-xs text-[#5a5e7a] mt-1 font-medium">
-          Real-time business performance analytics, booking flows, and website
-          engagement indicators.
-        </p>
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="Administrator Dashboard"
+        description="Real-time business performance analytics, booking flows, and website engagement indicators."
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {kpis.map((kpi) => (
+          <StatCard
+            key={kpi.title}
+            label={kpi.title}
+            value={kpi.value}
+            hint={kpi.description}
+            icon={kpi.icon}
+            tone={kpi.tone}
+          />
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {kpis.map((kpi, idx) => {
-          const Icon = kpi.icon;
-          return (
-            <Card
-              key={idx}
-              className="flex flex-col justify-between py-4 border-[#e8dcc4] bg-white rounded-2xl shadow-xs hover:shadow-sm transition-all duration-300"
-            >
-              <CardContent className="p-0 px-5 flex flex-col justify-between h-full min-h-[95px]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider truncate">
-                      {kpi.title}
-                    </p>
-                    <h3 className="text-xl font-bold text-[#1c1f4a] mt-1.5 truncate">
-                      {kpi.value}
-                    </h3>
-                  </div>
-                  <div
-                    className={`p-2 rounded-xl border shrink-0 ${kpi.color}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                </div>
-                <p className="text-[10px] text-[#5a5e7a] mt-3 font-semibold leading-tight flex items-center">
-                  {kpi.description}
-                </p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="border-[#e8dcc4] bg-white rounded-2xl shadow-xs">
-          <CardHeader className="pb-2 border-b border-gray-100">
-            <CardTitle className="text-xs font-bold text-[#1c1f4a] uppercase">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="shadow-xs">
+          <CardHeader className="border-b">
+            <CardTitle className="text-sm font-semibold text-[#1c1f4a]">
               Booking Status Distribution
             </CardTitle>
-            <CardDescription className="text-[10px] text-[#5a5e7a] font-medium">
+            <CardDescription>
               Proportion of registrations by status code
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-6 h-72">
+          <CardContent className="h-72">
             {pieData.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-xs text-[#5a5e7a]">
-                No booking metrics available to analyze yet.
-              </div>
+              <EmptyState
+                title="No booking metrics yet"
+                description="No booking metrics available to analyze yet."
+                className="h-full py-6"
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -391,8 +357,8 @@ export default function AdminDashboard() {
                   <ChartTooltip
                     contentStyle={{
                       background: "white",
-                      border: "1px solid #e8dcc4",
-                      borderRadius: "12px",
+                      border: "1px solid #e5e7eb",
+                      borderRadius: "8px",
                       fontSize: "11px",
                       fontFamily: "sans-serif",
                     }}
@@ -402,7 +368,7 @@ export default function AdminDashboard() {
                     iconSize={8}
                     iconType="circle"
                     formatter={(value) => (
-                      <span className="text-[10px] font-bold text-[#1c1f4a] uppercase">
+                      <span className="text-[10px] font-semibold uppercase text-[#1c1f4a]">
                         {value}
                       </span>
                     )}
@@ -413,20 +379,22 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-[#e8dcc4] bg-white rounded-2xl shadow-xs">
-          <CardHeader className="pb-2 border-b border-gray-100">
-            <CardTitle className="text-xs font-bold text-[#1c1f4a] uppercase">
+        <Card className="shadow-xs">
+          <CardHeader className="border-b">
+            <CardTitle className="text-sm font-semibold text-[#1c1f4a]">
               Service Format Preference
             </CardTitle>
-            <CardDescription className="text-[10px] text-[#5a5e7a] font-medium">
+            <CardDescription>
               Online video consults vs walk-in bookings
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-6 h-72">
+          <CardContent className="h-72">
             {barData.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-xs text-[#5a5e7a]">
-                No delivery format metrics recorded.
-              </div>
+              <EmptyState
+                title="No format metrics yet"
+                description="No delivery format metrics recorded."
+                className="h-full py-6"
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -448,8 +416,8 @@ export default function AdminDashboard() {
                     cursor={{ fill: "rgba(28, 31, 74, 0.03)" }}
                     contentStyle={{
                       background: "white",
-                      border: "1px solid #e8dcc4",
-                      borderRadius: "12px",
+                      border: "1px solid #e5e7eb",
+                      borderRadius: "8px",
                       fontSize: "11px",
                     }}
                   />
@@ -465,82 +433,81 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="border-[#e8dcc4] bg-white rounded-2xl shadow-xs p-6 flex flex-col justify-between">
-          <div>
-            <h3 className="text-xs font-bold text-[#1c1f4a] uppercase">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card className="shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold text-[#1c1f4a]">
               Time Slot Utilization
-            </h3>
-            <p className="text-[10px] text-[#5a5e7a] mt-0.5 font-medium">
-              Ratio of booked vs total active slots
-            </p>
-          </div>
+            </CardTitle>
+            <CardDescription>Ratio of booked vs total active slots</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="relative flex items-center justify-center py-2">
+              <svg className="h-32 w-32 -rotate-90 transform">
+                <circle
+                  cx="64"
+                  cy="64"
+                  r="50"
+                  stroke="#f3f4f6"
+                  strokeWidth="10"
+                  fill="transparent"
+                />
+                <circle
+                  cx="64"
+                  cy="64"
+                  r="50"
+                  stroke="#b86a16"
+                  strokeWidth="10"
+                  fill="transparent"
+                  strokeDasharray={314}
+                  strokeDashoffset={314 - (314 * utilizationRate) / 100}
+                  strokeLinecap="round"
+                  className="transition-all duration-1000 ease-out"
+                />
+              </svg>
+              <div className="absolute text-center">
+                <span className="text-2xl font-semibold text-[#1c1f4a]">
+                  {utilizationRate}%
+                </span>
+                <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Booked Rate
+                </p>
+              </div>
+            </div>
 
-          <div className="relative flex items-center justify-center py-6">
-            <svg className="w-32 h-32 transform -rotate-90">
-              <circle
-                cx="64"
-                cy="64"
-                r="50"
-                stroke="#f3f4f6"
-                strokeWidth="10"
-                fill="transparent"
-              />
-              <circle
-                cx="64"
-                cy="64"
-                r="50"
-                stroke="#b86a16"
-                strokeWidth="10"
-                fill="transparent"
-                strokeDasharray={314}
-                strokeDashoffset={314 - (314 * utilizationRate) / 100}
-                strokeLinecap="round"
-                className="transition-all duration-1000 ease-out"
-              />
-            </svg>
-            <div className="absolute text-center">
-              <span className="text-2xl font-black text-[#1c1f4a]">
-                {utilizationRate}%
-              </span>
-              <p className="text-[8px] text-[#5a5e7a] font-bold uppercase tracking-wider mt-0.5">
-                Booked Rate
-              </p>
+            <div className="space-y-2 border-t pt-4 text-sm text-muted-foreground">
+              <div className="flex justify-between">
+                <span>Booked slots</span>
+                <span className="font-mono text-[#1c1f4a]">{bookedSlots}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Available slots</span>
+                <span className="font-mono text-[#1c1f4a]">{availableSlots}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Total configured</span>
+                <span className="font-mono text-[#1c1f4a]">{totalSlotsCount}</span>
+              </div>
             </div>
-          </div>
-
-          <div className="space-y-2 border-t border-[#e8dcc4]/50 pt-4">
-            <div className="flex justify-between text-xs font-bold text-[#5a5e7a]">
-              <span>BOOKED SLOTS</span>
-              <span className="font-mono text-[#1c1f4a]">{bookedSlots}</span>
-            </div>
-            <div className="flex justify-between text-xs font-bold text-[#5a5e7a]">
-              <span>AVAILABLE SLOTS</span>
-              <span className="font-mono text-[#1c1f4a]">{availableSlots}</span>
-            </div>
-            <div className="flex justify-between text-xs font-bold text-[#5a5e7a]">
-              <span>TOTAL CONFIGURED</span>
-              <span className="font-mono text-[#1c1f4a]">
-                {totalSlotsCount}
-              </span>
-            </div>
-          </div>
+          </CardContent>
         </Card>
 
-        <Card className="border-[#e8dcc4] bg-white rounded-2xl shadow-xs md:col-span-2 p-6 flex flex-col justify-between overflow-hidden">
-          <CardHeader className="pb-2 border-b border-gray-100 p-0 mb-4">
-            <CardTitle className="text-xs font-bold text-[#1c1f4a] uppercase">
+        <Card className="overflow-hidden shadow-xs md:col-span-2">
+          <CardHeader className="border-b">
+            <CardTitle className="text-sm font-semibold text-[#1c1f4a]">
               Sub-category Booking Breakdown
             </CardTitle>
-            <CardDescription className="text-[10px] text-[#5a5e7a] font-medium">
+            <CardDescription>
               Distribution of seeker registrations across offering programs
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-0 flex-1 h-64">
+          <CardContent className="h-64">
             {stats.bookingsBySubCategory.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-xs text-[#5a5e7a]">
-                No offering registrations recorded yet.
-              </div>
+              <EmptyState
+                title="No registrations yet"
+                description="No offering registrations recorded yet."
+                className="h-full py-6"
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -566,8 +533,8 @@ export default function AdminDashboard() {
                     cursor={{ fill: "rgba(184, 106, 22, 0.04)" }}
                     contentStyle={{
                       background: "white",
-                      border: "1px solid #e8dcc4",
-                      borderRadius: "12px",
+                      border: "1px solid #e5e7eb",
+                      borderRadius: "8px",
                       fontSize: "11px",
                     }}
                   />
@@ -583,50 +550,32 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <Card className="border-[#e8dcc4] bg-white rounded-2xl shadow-xs p-6">
-        <div className="border-b border-[#e8dcc4]/40 pb-4">
-          <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#b86a16]" />
-            <h3 className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider">
-              Website Static Assets Overview
-            </h3>
-          </div>
-          <p className="text-[10px] text-[#5a5e7a] mt-0.5 font-medium">
+      <Card className="shadow-xs">
+        <CardHeader className="border-b">
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#1c1f4a]">
+            <FileText className="size-4 text-[#b86a16]" />
+            Website Static Assets Overview
+          </CardTitle>
+          <CardDescription>
             Summary of active content, structures, payment gateways, and
             screening forms configured on the website.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          {staticAssets.map((asset, idx) => {
-            const Icon = asset.icon;
-            return (
-              <div
-                key={idx}
-                className="bg-white border border-[#e8dcc4] p-5 rounded-2xl flex flex-col justify-between hover:border-[#b86a16] transition-all duration-300"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider line-clamp-1">
-                    {asset.label}
-                  </span>
-                  <div
-                    className={`p-2 rounded-xl shrink-0 ${asset.bgColor} ${asset.textColor}`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <div className="text-2xl font-black text-[#1c1f4a]">
-                    {asset.value}
-                  </div>
-                  <div className="text-[9px] text-[#5a5e7a] font-bold uppercase mt-1">
-                    {asset.subLabel}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {staticAssets.map((asset) => (
+              <StatCard
+                key={asset.label}
+                label={asset.label}
+                value={asset.value}
+                hint={asset.subLabel}
+                icon={asset.icon}
+                tone={asset.tone}
+                className="shadow-none"
+              />
+            ))}
+          </div>
+        </CardContent>
       </Card>
     </div>
   );

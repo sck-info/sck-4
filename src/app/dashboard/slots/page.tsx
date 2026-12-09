@@ -15,11 +15,10 @@ import {
   Trash2,
   Loader2,
   AlertCircle,
-  CheckCircle,
   Play,
   Pause,
-  AlertTriangle,
   Edit2,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   Table,
@@ -30,23 +29,23 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -56,6 +55,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 
 type SlotRow = {
@@ -566,278 +570,295 @@ function SlotsDashboardContent() {
     pushParams(params);
   };
 
+  const statusTone = (status: SlotRow["status"]) =>
+    status === "booked"
+      ? "success"
+      : status === "suspended"
+        ? "danger"
+        : status === "expired"
+          ? "neutral"
+          : "info";
+
+  const locationsText = (slot: SlotRow) =>
+    slot.locations && slot.locations.length > 0
+      ? slot.locations.map((loc) => `${loc.name} (${(loc.type || "").toUpperCase()})`).join(", ")
+      : "";
+
+  const slotStatusBadge = (slot: SlotRow) => (
+    <StatusBadge tone={statusTone(slot.status)} className="capitalize">
+      {slot.status}
+    </StatusBadge>
+  );
+
+  const slotActions = (slot: SlotRow) => {
+    if (slot.status === "booked") {
+      return <span className="text-xs italic text-muted-foreground">Booked</span>;
+    }
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label="Slot actions">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => handleOpenEdit(slot)}>
+            <Edit2 /> Edit
+          </DropdownMenuItem>
+          {slot.status === "available" && (
+            <DropdownMenuItem onClick={() => setSuspendConfirmSlot(slot)}>
+              <Pause /> Suspend
+            </DropdownMenuItem>
+          )}
+          {(slot.status === "suspended" || slot.status === "expired") && (
+            <DropdownMenuItem onClick={() => handleToggleStatus(slot)}>
+              <Play /> Open again
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onClick={() => setDeleteSlot(slot)}
+            className="text-destructive focus:text-destructive"
+          >
+            <Trash2 /> Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
+  const durationOptions = (
+    <>
+      <SelectItem value="15">15 mins</SelectItem>
+      <SelectItem value="30">30 mins</SelectItem>
+      <SelectItem value="45">45 mins</SelectItem>
+      <SelectItem value="60">1 hr</SelectItem>
+      <SelectItem value="75">1 hr 15 mins</SelectItem>
+      <SelectItem value="90">1 hr 30 mins</SelectItem>
+      <SelectItem value="105">1 hr 45 mins</SelectItem>
+      <SelectItem value="120">2 hrs</SelectItem>
+    </>
+  );
+
+  const hasFilters =
+    statusFilter !== "all" ||
+    subCategoryFilter !== "all" ||
+    startDateParam !== defaultFromStr ||
+    endDateParam !== defaultToStr;
+
   return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Slots Announcer Console
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Announce available session times and prevent timing conflicts in
-            real-time.
-          </p>
-        </div>
-        <Button
-          onClick={handleOpenAnnounce}
-          className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-full h-9 px-5 text-xs font-semibold shrink-0"
+    <div className="w-full">
+      <PageHeader
+        title="Announce Slots"
+        description="Announce available session times and prevent timing conflicts in real time."
+        actions={
+          <Button onClick={handleOpenAnnounce}>
+            <Plus /> Announce timings
+          </Button>
+        }
+      />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="grid gap-3 sm:grid-cols-2 lg:flex lg:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
         >
-          <Plus className="w-3.5 h-3.5 mr-1" /> Announce Timings
-        </Button>
-      </div>
+          <div className="min-w-0 space-y-1.5 lg:flex-1">
+            <Label>Offering sub-category</Label>
+            <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
+              <SelectTrigger className="w-full" aria-label="Filter by offering">
+                <SelectValue placeholder="All offerings" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All offerings</SelectItem>
+                {subCategories.map((sub) => (
+                  <SelectItem key={sub.id} value={sub.id}>
+                    {sub.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[180px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Offering sub-category
-          </Label>
-          <Select value={localSubCategory} onValueChange={setLocalSubCategory}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Offerings" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Offerings</SelectItem>
-              {subCategories.map((sub) => (
-                <SelectItem key={sub.id} value={sub.id}>
-                  {sub.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+          <div className="min-w-0 space-y-1.5 lg:w-48">
+            <Label>Booking status</Label>
+            <Select value={localStatus} onValueChange={setLocalStatus}>
+              <SelectTrigger className="w-full" aria-label="Filter by status">
+                <SelectValue placeholder="All status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All status</SelectItem>
+                <SelectItem value="available">Available only</SelectItem>
+                <SelectItem value="booked">Booked only</SelectItem>
+                <SelectItem value="suspended">Suspended only</SelectItem>
+                <SelectItem value="expired">Expired only</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="w-full md:w-44 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Booking Status
-          </Label>
-          <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="available">Available Only</SelectItem>
-              <SelectItem value="booked">Booked Only</SelectItem>
-              <SelectItem value="suspended">Suspended Only</SelectItem>
-              <SelectItem value="expired">Expired Only</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+          <div className="min-w-0 space-y-1.5 lg:w-60">
+            <Label>Date range</Label>
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+          </div>
 
-        <div className="w-full md:w-56 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Filter Date Range
-          </Label>
-          <DateRangePicker
-            value={dateRange}
-            onChange={setDateRange}
-          />
-        </div>
-
-        <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 md:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 lg:flex-none">
+              Apply
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading slots queue...
-          </p>
-        </div>
+        <PageLoader rows={5} />
       ) : slots.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <Calendar className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No slots found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your filters or date picker search to locate timings
-            slots.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={Calendar}
+            title="No slots found"
+            description="Try adjusting your filters or date range to locate timing slots."
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button onClick={handleOpenAnnounce}>
+                  <Plus /> Announce timings
+                </Button>
+              )
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Offering sub-category
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Date
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Timing block
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Format options
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Booking Status
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">
-                    Actions
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Offering sub-category</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Timing block</TableHead>
+                  <TableHead>Format options</TableHead>
+                  <TableHead>Booking status</TableHead>
+                  <TableHead className="w-16 pr-4 text-right">
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {slots.map((slot) => (
-                  <TableRow
-                    key={slot.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
-                      slot.status === "booked"
-                        ? "opacity-75 bg-[#f6faf8]/40"
-                        : ""
-                    }`}
-                  >
-                    <TableCell className="py-3 px-4 text-xs font-bold text-[#1c1f4a]">
+                  <TableRow key={slot.id}>
+                    <TableCell className="px-4 py-3 text-sm font-medium">
                       {slot.subCategoryName}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs text-[#5a5e7a] font-semibold">
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                       {formatDate(slot.slotDate)}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs text-[#1c1f4a] font-medium">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#b86a16]" />
-                        {formatTime12h(slot.startTime)} -{" "}
-                        {formatTime12h(slot.endTime)}
+                    <TableCell className="whitespace-nowrap text-sm">
+                      <span className="flex items-center gap-1.5">
+                        <Clock className="size-3.5 text-[#b86a16]" />
+                        {formatTime12h(slot.startTime)} - {formatTime12h(slot.endTime)}
                       </span>
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs text-[#5a5e7a] font-medium max-w-[200px] truncate" title={slot.locations?.map(loc => `${loc.name} (${(loc.type || "").toUpperCase()})`).join(", ")}>
-                      {slot.locations && slot.locations.length > 0 ? (
-                        slot.locations.map(loc => `${loc.name} (${(loc.type || "").toUpperCase()})`).join(", ")
-                      ) : (
-                        <span className="italic text-gray-400">None selected</span>
-                      )}
+                    <TableCell
+                      className="max-w-[220px] truncate text-sm text-muted-foreground"
+                      title={locationsText(slot)}
+                    >
+                      {locationsText(slot) || <span className="italic">None selected</span>}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase ${
-                          slot.status === "booked"
-                            ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                            : slot.status === "suspended"
-                              ? "bg-[#c4796a]/15 text-[#c4796a]"
-                              : slot.status === "expired"
-                                ? "bg-[#9396ae]/20 text-[#5a5e7a]"
-                                : "bg-[#b86a16]/10 text-[#b86a16]"
-                        }`}
-                      >
-                        {slot.status}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5 justify-end">
-                        {slot.status !== "booked" && (
-                          <button
-                            onClick={() => handleOpenEdit(slot)}
-                            className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                            title="Edit timings slot"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        {slot.status === "available" && (
-                          <button
-                            onClick={() => setSuspendConfirmSlot(slot)}
-                            className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                            title="Suspend timings slot"
-                          >
-                            <Pause className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        {(slot.status === "suspended" || slot.status === "expired") && (
-                          <button
-                            onClick={() => handleToggleStatus(slot)}
-                            className="p-1.5 hover:bg-[#6b8f71]/10 text-[#6b8f71] border border-transparent hover:border-[#6b8f71]/30 rounded-xl transition-all cursor-pointer"
-                            title="Open timing slot again"
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        {slot.status !== "booked" ? (
-                          <button
-                            onClick={() => setDeleteSlot(slot)}
-                            className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                            title="Delete timings slot"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        ) : (
-                          <span className="text-xs text-[#5a5e7a] font-semibold italic select-none pr-2">
-                            Booked
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
+                    <TableCell>{slotStatusBadge(slot)}</TableCell>
+                    <TableCell className="pr-4 text-right">{slotActions(slot)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {slots.map((slot) => (
+              <Card key={slot.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#1c1f4a]">
+                      {slot.subCategoryName}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{formatDate(slot.slotDate)}</p>
+                  </div>
+                  {slotActions(slot)}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-sm">
+                    <Clock className="size-3.5 text-[#b86a16]" />
+                    {formatTime12h(slot.startTime)} - {formatTime12h(slot.endTime)}
+                  </span>
+                  {slotStatusBadge(slot)}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {locationsText(slot) || <span className="italic">No format selected</span>}
+                </p>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
-      <Dialog open={modalOpen} onOpenChange={(open) => {
-        setModalOpen(open);
-        if (!open) setEditingSlot(null);
-      }}>
-        <DialogContent className="sm:max-w-[500px] [&>button]:text-white/80 hover:[&>button]:bg-white/10 hover:[&>button]:text-white [&>button]:z-50">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-5 rounded-t-3xl flex flex-row items-center gap-2">
-            <DialogTitle className="text-white text-md font-bold">
-              {editingSlot ? "Edit Timings Slot" : "Announce Timings Slot"}
-            </DialogTitle>
+      <Dialog
+        open={modalOpen}
+        onOpenChange={(open) => {
+          setModalOpen(open);
+          if (!open) setEditingSlot(null);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>{editingSlot ? "Edit timings slot" : "Announce timings slot"}</DialogTitle>
+            <DialogDescription>
+              {editingSlot
+                ? "Update the date, time or formats for this slot."
+                : "Choose an offering, dates, timings and formats to publish."}
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleAnnounceSubmit} className="space-y-4 pt-4">
-
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Offering Session
-              </Label>
+          <form onSubmit={handleAnnounceSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Offering session</Label>
               <Select
                 value={formData.subCategoryId}
-                onValueChange={(val) =>
-                  setFormData({ ...formData, subCategoryId: val })
-                }
+                onValueChange={(val) => setFormData({ ...formData, subCategoryId: val })}
                 disabled={formLoading}
               >
-                <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select offering" />
                 </SelectTrigger>
                 <SelectContent>
-                  {subCategories.filter((sub) => sub.isActive).map((sub) => (
-                    <SelectItem key={sub.id} value={sub.id}>
-                      {sub.name}
-                    </SelectItem>
-                  ))}
+                  {subCategories
+                    .filter((sub) => sub.isActive)
+                    .map((sub) => (
+                      <SelectItem key={sub.id} value={sub.id}>
+                        {sub.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
 
             {!editingSlot && (
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Repeat Pattern
-                </Label>
+              <div className="space-y-1.5">
+                <Label>Repeat pattern</Label>
                 <Select
                   value={formData.repeatType}
                   onValueChange={(val: "once" | "daily" | "weekly") =>
@@ -845,7 +866,7 @@ function SlotsDashboardContent() {
                   }
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -857,11 +878,9 @@ function SlotsDashboardContent() {
               </div>
             )}
 
-            {(editingSlot || formData.repeatType === "once") ? (
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                  Slot Date
-                </Label>
+            {editingSlot || formData.repeatType === "once" ? (
+              <div className="space-y-1.5">
+                <Label className="block">Slot date</Label>
                 <DatePicker
                   value={formData.slotDate}
                   onChange={(d) => setFormData({ ...formData, slotDate: d })}
@@ -870,11 +889,9 @@ function SlotsDashboardContent() {
                 />
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                    Start Date
-                  </Label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label className="block">Start date</Label>
                   <DatePicker
                     value={formData.startDate}
                     onChange={handleStartDateChange}
@@ -882,10 +899,8 @@ function SlotsDashboardContent() {
                     disabledDates={disableBeforeTomorrow}
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                    End Date
-                  </Label>
+                <div className="space-y-1.5">
+                  <Label className="block">End date</Label>
                   <DatePicker
                     value={formData.endDate}
                     onChange={(d) => setFormData({ ...formData, endDate: d })}
@@ -898,10 +913,8 @@ function SlotsDashboardContent() {
 
             {!editingSlot && formData.repeatType === "weekly" && (
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                  Days of the Week
-                </Label>
-                <div className="grid grid-cols-4 gap-2 p-3 bg-white/30 border border-[#e8dcc4] rounded-xl">
+                <Label className="block">Days of the week</Label>
+                <div className="grid grid-cols-4 gap-2 rounded-lg border p-3">
                   {[
                     { label: "Sun", val: 0 },
                     { label: "Mon", val: 1 },
@@ -911,18 +924,20 @@ function SlotsDashboardContent() {
                     { label: "Fri", val: 5 },
                     { label: "Sat", val: 6 },
                   ].map((day) => (
-                    <label key={day.val} className="flex items-center gap-1.5 text-xs text-[#1c1f4a] font-medium cursor-pointer">
-                      <input
-                        type="checkbox"
+                    <label
+                      key={day.val}
+                      className="flex cursor-pointer items-center gap-2 text-sm"
+                    >
+                      <Checkbox
                         checked={formData.daysOfWeek.includes(day.val)}
-                        onChange={(e) => {
-                          const updated = e.target.checked
-                            ? [...formData.daysOfWeek, day.val]
-                            : formData.daysOfWeek.filter((d) => d !== day.val);
+                        onCheckedChange={(checked) => {
+                          const updated =
+                            checked === true
+                              ? [...formData.daysOfWeek, day.val]
+                              : formData.daysOfWeek.filter((d) => d !== day.val);
                           setFormData({ ...formData, daysOfWeek: updated });
                         }}
                         disabled={formLoading}
-                        className="rounded border-[#e8dcc4] text-[#b86a16] focus:ring-[#b86a16] cursor-pointer"
                       />
                       <span>{day.label}</span>
                     </label>
@@ -932,11 +947,9 @@ function SlotsDashboardContent() {
             )}
 
             {editingSlot ? (
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                    Start Time
-                  </Label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Start time</Label>
                   <Select
                     value={timingsList[0]?.startTime || "09:00"}
                     onValueChange={(val) => {
@@ -949,12 +962,12 @@ function SlotsDashboardContent() {
                     }}
                     disabled={formLoading}
                   >
-                    <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="max-h-48">
                       {TIME_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                        <SelectItem key={opt.value} value={opt.value}>
                           {opt.label}
                         </SelectItem>
                       ))}
@@ -962,10 +975,8 @@ function SlotsDashboardContent() {
                   </Select>
                 </div>
 
-                <div className="space-y-1">
-                  <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                    Duration
-                  </Label>
+                <div className="space-y-1.5">
+                  <Label>Duration</Label>
                   <Select
                     value={String(timingsList[0]?.duration || 60)}
                     onValueChange={(val) => {
@@ -979,72 +990,64 @@ function SlotsDashboardContent() {
                     }}
                     disabled={formLoading}
                   >
-                    <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="15">15 mins</SelectItem>
-                      <SelectItem value="30">30 mins</SelectItem>
-                      <SelectItem value="45">45 mins</SelectItem>
-                      <SelectItem value="60">1 hr</SelectItem>
-                      <SelectItem value="75">1 hr 15 mins</SelectItem>
-                      <SelectItem value="90">1 hr 30 mins</SelectItem>
-                      <SelectItem value="105">1 hr 45 mins</SelectItem>
-                      <SelectItem value="120">2 hrs</SelectItem>
-                    </SelectContent>
+                    <SelectContent>{durationOptions}</SelectContent>
                   </Select>
                 </div>
               </div>
             ) : (
-              <div className="space-y-3 border-t border-b border-[#e8dcc4]/50 py-3">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                  Timings List
-                </Label>
+              <div className="space-y-3">
+                <Label className="block">Timings list</Label>
 
-                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                <div className="max-h-36 space-y-1.5 overflow-y-auto">
                   {timingsList.map((t, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between bg-white/60 border border-[#e8dcc4]/60 p-2.5 rounded-xl text-xs font-medium text-[#1c1f4a]"
+                      className="flex items-center justify-between rounded-lg border bg-muted/30 py-1.5 pl-3 pr-1.5 text-sm"
                     >
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#b86a16]" />
+                      <div className="flex flex-wrap items-center gap-x-2">
+                        <Clock className="size-3.5 text-[#b86a16]" />
                         <span>
                           {formatTime12h(t.startTime)} - {formatTime12h(t.endTime)}
                         </span>
-                        <span className="text-[10px] text-gray-400 font-bold uppercase">
+                        <span className="text-xs text-muted-foreground">
                           ({t.duration >= 60 ? `${Math.floor(t.duration / 60)}h ${t.duration % 60}m`.replace(" 0m", "") : `${t.duration} mins`})
                         </span>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remove timing"
                         onClick={() => {
                           setTimingsList(timingsList.filter((_, i) => i !== idx));
                         }}
                         disabled={formLoading}
-                        className="text-gray-400 hover:text-red-500 transition-colors"
+                        className="text-muted-foreground hover:text-destructive"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        <Trash2 />
+                      </Button>
                     </div>
                   ))}
                   {timingsList.length === 0 && (
-                    <p className="text-xs text-[#5a5e7a] italic">No timings slots announced yet.</p>
+                    <p className="text-sm italic text-muted-foreground">
+                      No timings slots added yet.
+                    </p>
                   )}
                 </div>
 
-                <div className="flex gap-2 items-end pt-1">
-                  <div className="flex-1 space-y-1">
-                    <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                      Start Time
-                    </Label>
+                <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Start time</Label>
                     <Select value={currStartTime} onValueChange={setCurrStartTime} disabled={formLoading}>
-                      <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-9 rounded-xl text-xs text-[#1c1f4a]">
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="max-h-48">
                         {TIME_OPTIONS.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                          <SelectItem key={opt.value} value={opt.value}>
                             {opt.label}
                           </SelectItem>
                         ))}
@@ -1052,33 +1055,24 @@ function SlotsDashboardContent() {
                     </Select>
                   </div>
 
-                  <div className="flex-1 space-y-1">
-                    <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                      Duration
-                    </Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Duration</Label>
                     <Select value={currDuration} onValueChange={setCurrDuration} disabled={formLoading}>
-                      <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-9 rounded-xl text-xs text-[#1c1f4a]">
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="15">15 mins</SelectItem>
-                        <SelectItem value="30">30 mins</SelectItem>
-                        <SelectItem value="45">45 mins</SelectItem>
-                        <SelectItem value="60">1 hr</SelectItem>
-                        <SelectItem value="75">1 hr 15 mins</SelectItem>
-                        <SelectItem value="90">1 hr 30 mins</SelectItem>
-                        <SelectItem value="105">1 hr 45 mins</SelectItem>
-                        <SelectItem value="120">2 hrs</SelectItem>
-                      </SelectContent>
+                      <SelectContent>{durationOptions}</SelectContent>
                     </Select>
                   </div>
 
                   <Button
                     type="button"
+                    variant="outline"
+                    className="col-span-2 sm:col-span-1"
                     onClick={() => {
                       const durationMin = parseInt(currDuration);
                       const computedEndTime = calculateEndTime(currStartTime, durationMin);
-                      
+
                       // Check for overlaps in the timingsList
                       const overlaps = timingsList.some((t) => {
                         return currStartTime < t.endTime && computedEndTime > t.startTime;
@@ -1099,234 +1093,157 @@ function SlotsDashboardContent() {
                       ]);
                     }}
                     disabled={formLoading}
-                    className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl h-9 px-3.5 text-xs font-semibold"
                   >
-                    Add
+                    <Plus /> Add
                   </Button>
                 </div>
               </div>
             )}
 
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                Select Formats &amp; Locations
-              </Label>
-              <div className="p-3 bg-white/30 border border-[#e8dcc4] rounded-xl space-y-2.5 max-h-32 overflow-y-auto">
+              <Label className="block">Formats &amp; locations</Label>
+              <div className="max-h-36 space-y-2.5 overflow-y-auto rounded-lg border p-3">
                 {locationsList.map((loc) => (
-                  <label
-                    key={loc.id}
-                    className="flex items-center gap-2 text-xs font-medium text-[#1c1f4a] cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
+                  <label key={loc.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <Checkbox
                       checked={formData.selectedLocIds.includes(loc.id)}
-                      onChange={(e) =>
-                        handleCheckboxChange(loc.id, e.target.checked)
+                      onCheckedChange={(checked) =>
+                        handleCheckboxChange(loc.id, checked === true)
                       }
                       disabled={formLoading}
-                      className="rounded border-[#e8dcc4] text-[#b86a16] focus:ring-[#b86a16] cursor-pointer"
                     />
                     <span>
                       {loc.name}{" "}
-                      <span className="text-[10px] text-gray-400 font-bold uppercase">
-                        ({loc.type})
-                      </span>
+                      <span className="text-xs uppercase text-muted-foreground">({loc.type})</span>
                     </span>
                   </label>
                 ))}
                 {locationsList.length === 0 && (
-                  <span className="text-xs text-[#5a5e7a] italic">
-                    No active offline locations or online meetings configured in
-                    directory.
+                  <span className="text-sm italic text-muted-foreground">
+                    No active offline locations or online meetings configured in directory.
                   </span>
                 )}
               </div>
             </div>
+
             {formError && (
-              <div className="p-3 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-semibold rounded-xl flex items-center gap-1">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{formError}</span>
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50 -mx-6 px-6">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-              >
+              <Button type="submit" disabled={formLoading}>
                 {formLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="animate-spin" />
                 ) : editingSlot ? (
-                  "Save Changes"
+                  "Save changes"
                 ) : (
-                  "Publish Slot"
+                  "Publish slot"
                 )}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!conflictResult} onOpenChange={(open) => !open && setConflictResult(null)}>
-        <DialogContent className="sm:max-w-[550px] rounded-3xl [&>button]:text-white/80 hover:[&>button]:bg-white/10 hover:[&>button]:text-white [&>button]:z-50">
-          <DialogHeader className="bg-[#b86a16] text-white -mx-6 -mt-6 px-6 py-5 rounded-t-3xl">
-            <DialogTitle className="text-white text-md font-bold flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 shrink-0" />
-              Timing Slots Conflicted
-            </DialogTitle>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[550px]">
+          <DialogHeader>
+            <DialogTitle>Timing slots conflicted</DialogTitle>
+            <DialogDescription>
+              Some slots overlapped with existing sessions and were skipped.
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 pt-4 font-sans">
-            <div className="p-3.5 bg-white border border-[#e8dcc4] rounded-2xl">
-              <p className="text-xs text-[#1c1f4a] font-medium leading-relaxed">
-                Successfully announced <span className="font-extrabold text-[#b86a16]">{conflictResult?.createdCount}</span> slot(s).
-                Skipped <span className="font-extrabold text-[#c4796a]">{conflictResult?.skippedCount}</span> slot(s) because they overlap with existing sessions.
-              </p>
-            </div>
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed">
+              Successfully announced{" "}
+              <span className="font-semibold text-[#b86a16]">{conflictResult?.createdCount}</span>{" "}
+              slot(s). Skipped{" "}
+              <span className="font-semibold text-destructive">{conflictResult?.skippedCount}</span>{" "}
+              slot(s) because they overlap with existing sessions.
+            </p>
 
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
-                Skipped Overlapping Slots
-              </Label>
-              <div className="max-h-60 overflow-y-auto border border-[#e8dcc4]/60 rounded-2xl divide-y divide-[#e8dcc4]/30 bg-white shadow-sm">
+              <Label className="block">Skipped overlapping slots</Label>
+              <div className="max-h-60 divide-y overflow-y-auto rounded-lg border">
                 {conflictResult?.duplicates.map((dup, idx) => (
-                  <div key={idx} className="p-3 text-xs flex justify-between items-center gap-3">
+                  <div key={idx} className="flex items-center justify-between gap-3 p-3 text-sm">
                     <div className="space-y-1">
-                      <div className="font-bold text-[#1c1f4a]">
-                        {formatDate(dup.date)}
-                      </div>
-                      <div className="text-[11px] text-[#5a5e7a] flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#b86a16]" />
+                      <div className="font-medium">{formatDate(dup.date)}</div>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Clock className="size-3 text-[#b86a16]" />
                         {formatTime12h(dup.startTime)} - {formatTime12h(dup.endTime)}
                       </div>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#b86a16]/10 text-[#b86a16] shrink-0">
+                    <StatusBadge tone="warning" className="shrink-0">
                       {dup.subCategoryName}
-                    </span>
+                    </StatusBadge>
                   </div>
                 ))}
               </div>
             </div>
-
-            <div className="flex justify-end pt-4 border-t border-[#e8dcc4]/50 -mx-6 px-6">
-              <Button
-                onClick={() => setConflictResult(null)}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold px-5"
-              >
-                Acknowledge
-              </Button>
-            </div>
           </div>
+
+          <DialogFooter>
+            <Button onClick={() => setConflictResult(null)}>Acknowledge</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteSlot} onOpenChange={(open) => !open && setDeleteSlot(null)}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Cancel Timings Slot</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to permanently delete this announced session timing slot? Users will no longer be able to select or book this session.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!deleteSlot}
+        onOpenChange={(open) => !open && setDeleteSlot(null)}
+        tone="destructive"
+        title="Delete this timings slot?"
+        description="This permanently deletes the announced session timing slot. Users will no longer be able to select or book it."
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+      />
 
-      {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
+      <ConfirmDialog
+        open={!!blockedDeleteReason}
+        onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+        tone="warning"
+        title="Deletion blocked"
+        description={blockedDeleteReason}
+        confirmLabel="Close"
+        cancelLabel="Dismiss"
+        onConfirm={() => setBlockedDeleteReason(null)}
+      />
 
-      {suspendConfirmSlot && (
-        <AlertDialog open={!!suspendConfirmSlot} onOpenChange={(open) => !open && setSuspendConfirmSlot(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <Pause className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Suspend Timings Slot
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  Are you sure you want to suspend this session timing slot? Users will not be able to book this slot while it is suspended.
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-              <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  if (suspendConfirmSlot) {
-                    handleToggleStatus(suspendConfirmSlot);
-                    setSuspendConfirmSlot(null);
-                  }
-                }}
-                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl py-2 h-9"
-              >
-                Suspend
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
+      <ConfirmDialog
+        open={!!suspendConfirmSlot}
+        onOpenChange={(open) => !open && setSuspendConfirmSlot(null)}
+        tone="warning"
+        icon={Pause}
+        title="Suspend this timings slot?"
+        description="Users will not be able to book this slot while it is suspended."
+        confirmLabel="Suspend"
+        onConfirm={() => {
+          if (suspendConfirmSlot) {
+            handleToggleStatus(suspendConfirmSlot);
+            setSuspendConfirmSlot(null);
+          }
+        }}
+      />
     </div>
   );
 }
 
 export default function SlotsDashboard() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={5} />}>
       <SlotsDashboardContent />
     </Suspense>
   );

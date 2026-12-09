@@ -7,21 +7,7 @@ import TablePaginationFooter from "@/components/dashboard/TablePaginationFooter"
 import { type PaginationMeta, DEFAULT_PAGE_LIMIT } from "@/lib/pagination";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { DateRange } from "react-day-picker";
-import {
-  HelpCircle,
-  Search,
-  Download,
-  Trash2,
-  Edit2,
-  Loader2,
-  AlertTriangle,
-  Mail,
-  Phone,
-  Calendar,
-  MessageSquare,
-  X,
-  ExternalLink,
-} from "lucide-react";
+import { HelpCircle, Search, Download, Trash2, Edit2, Loader2, Mail, MoreHorizontal, ExternalLink } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -33,22 +19,22 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -56,6 +42,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
 
@@ -371,322 +362,301 @@ function OfferingInquiriesContent() {
     }
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Offering Inquiries Queue
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1 font-medium">
-            Review and manage requests from seekers seeking direct guidance on choosing the right offering.
-          </p>
-        </div>
+  const statusTone = (s: InquiryRow["status"]) =>
+    s === "completed" ? "success" : s === "cancelled" ? "danger" : "warning";
 
-        <div className="flex items-center gap-2.5">
+  const requestDelete = (id: string) => {
+    setDeleteInquiryId(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const rowActions = (inquiry: InquiryRow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label="Row actions">
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => handleOpenEdit(inquiry)}>
+          <Edit2 className="size-4" /> Edit inquiry &amp; notes
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="text-destructive focus:text-destructive"
+          onClick={() => requestDelete(inquiry.id)}
+        >
+          <Trash2 className="size-4" /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const waLink = (inquiry: InquiryRow) => {
+    const cleanPhone = inquiry.phone.replace(/\D/g, "");
+    const cleanCode = inquiry.phoneCode.replace(/\+/g, "");
+    return `https://wa.me/${cleanCode}${cleanPhone}`;
+  };
+
+  return (
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="Offering Inquiries Queue"
+        description="Review and manage requests from seekers seeking direct guidance on choosing the right offering."
+        actions={
           <Button
+            variant="outline"
             onClick={handleExportCSV}
             disabled={exporting || inquiries.length === 0}
-            className="border border-[#e8dcc4] bg-white hover:bg-gray-50/50 text-[#1c1f4a] rounded-xl text-xs font-semibold h-9 px-4 cursor-pointer flex items-center gap-2 shadow-xs"
           >
-            {exporting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Download className="w-3.5 h-3.5" />
-            )}
-            <span>Export Inquiries (CSV)</span>
+            {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+            Export inquiries (CSV)
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Search Seeker
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
-            <Input
-              type="text"
-              placeholder="Search seeker name, phone, email..."
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
-            />
-          </div>
-        </div>
-
-        <div className="w-full md:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Inquiry Status
-          </Label>
-          <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="pending">Pending Only</SelectItem>
-              <SelectItem value="completed">Completed Only</SelectItem>
-              <SelectItem value="cancelled">Cancelled Only</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="w-full md:w-56 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Filter Date Range
-          </Label>
-          <DateRangePicker value={dateRange} onChange={setDateRange} />
-        </div>
-
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleClearFilters}
-            className="flex-1 md:flex-initial h-9 px-3.5 border-[#e8dcc4] text-[#5a5e7a] hover:bg-gray-50/50 rounded-xl text-xs font-semibold"
+      <Card>
+        <CardContent>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleApplyFilters();
+            }}
+            className="flex flex-col items-end gap-3 md:flex-row"
           >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="flex-1 md:flex-initial h-9 px-4 bg-[#1c1f4a] hover:bg-[#2b2f6b] text-white rounded-xl text-xs font-semibold"
-          >
-            Apply Filters
-          </Button>
-        </div>
-      </div>
+            <div className="w-full min-w-[200px] flex-1 space-y-1.5">
+              <Label htmlFor="inqSearch">Search seeker</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="inqSearch"
+                  placeholder="Search seeker name, phone, email..."
+                  value={localSearch}
+                  onChange={(e) => setLocalSearch(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </div>
+            <div className="w-full space-y-1.5 md:w-48">
+              <Label>Inquiry status</Label>
+              <Select value={localStatus} onValueChange={setLocalStatus}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="All status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="pending">Pending only</SelectItem>
+                  <SelectItem value="completed">Completed only</SelectItem>
+                  <SelectItem value="cancelled">Cancelled only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-full space-y-1.5 md:w-56">
+              <Label>Date range</Label>
+              <DateRangePicker value={dateRange} onChange={setDateRange} />
+            </div>
+            <div className="flex w-full gap-2 md:w-auto">
+              <Button type="button" variant="outline" onClick={handleClearFilters} className="flex-1 md:flex-none">
+                Clear
+              </Button>
+              <Button type="submit" className="flex-1 md:flex-none">
+                Apply
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 min-h-[300px]">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-2" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading offering inquiries...
-          </p>
-        </div>
+        <PageLoader rows={5} />
       ) : inquiries.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 border border-dashed border-[#e8dcc4] rounded-2xl bg-white/10 p-8 text-center">
-          <div className="w-12 h-12 rounded-full bg-[#b86a16]/10 flex items-center justify-center text-[#b86a16] mb-3">
-            <HelpCircle className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-bold text-[#1c1f4a]">
-            No Offering Inquiries Found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] max-w-sm mt-1 leading-relaxed">
-            {searchQuery || statusFilter !== "all" || startDateParam
-              ? "No records matched your search or status criteria. Try clearing filters."
-              : "When seekers ask for guidance on the offerings page, their requests will appear here in real-time."}
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={HelpCircle}
+            title="No offering inquiries found"
+            description={
+              searchQuery || statusFilter !== "all" || startDateParam
+                ? "No records matched your search or status criteria. Try clearing filters."
+                : "When seekers ask for guidance on the offerings page, their requests will appear here in real-time."
+            }
+          />
+        </Card>
       ) : (
-        <div className="border border-[#e8dcc4] rounded-2xl bg-white overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
+        <div className="space-y-4">
+          <Card className="hidden overflow-hidden p-0 md:block">
             <Table>
-              <TableHeader className="bg-white/60">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                    Seeker Details
-                  </TableHead>
-                  <TableHead className="py-3 px-4 text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                    WhatsApp Phone
-                  </TableHead>
-                  <TableHead className="py-3 px-4 text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                    Status
-                  </TableHead>
-                  <TableHead className="py-3 px-4 text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                    Admin Notes
-                  </TableHead>
-                  <TableHead className="py-3 px-4 text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-                    Requested Date
-                  </TableHead>
-                  <TableHead className="py-3 px-4 text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider text-right">
-                    Actions
-                  </TableHead>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Seeker details</TableHead>
+                  <TableHead>WhatsApp phone</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Admin notes</TableHead>
+                  <TableHead>Requested date</TableHead>
+                  <TableHead className="px-4 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {inquiries.map((inquiry) => {
-                  const cleanPhone = inquiry.phone.replace(/\D/g, "");
-                  const cleanCode = inquiry.phoneCode.replace(/\+/g, "");
-                  const waUrl = `https://wa.me/${cleanCode}${cleanPhone}`;
-
-                  return (
-                    <TableRow
-                      key={inquiry.id}
-                      className="border-b border-[#e8dcc4]/50 hover:bg-gray-50/20 transition-colors"
-                    >
-                      <TableCell className="py-3 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-bold text-xs text-[#1c1f4a]">
-                            {inquiry.name}
-                          </span>
-                          {inquiry.email ? (
-                            <span className="text-[11px] text-[#5a5e7a] flex items-center gap-1 mt-0.5">
-                              <Mail className="w-3 h-3 text-[#9396ae]" />
-                              {inquiry.email}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-[#9396ae] italic mt-0.5">
-                              No email provided
-                            </span>
-                          )}
+                {inquiries.map((inquiry) => (
+                  <TableRow key={inquiry.id}>
+                    <TableCell className="px-4">
+                      <div className="font-medium text-[#1c1f4a]">{inquiry.name}</div>
+                      {inquiry.email ? (
+                        <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                          <Mail className="size-3" />
+                          {inquiry.email}
                         </div>
-                      </TableCell>
-
-                      <TableCell className="py-3 px-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#1c1f4a]">
-                            {inquiry.phoneCode} {inquiry.phone}
-                          </span>
-                          <a
-                            href={waUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1 hover:bg-[#6b8f71]/15 text-[#6b8f71] rounded-lg transition-colors"
-                            title="Chat on WhatsApp"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        </div>
-                      </TableCell>
-
-                      <TableCell className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase ${
-                            inquiry.status === "completed"
-                              ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                              : inquiry.status === "cancelled"
-                                ? "bg-[#c4796a]/15 text-[#c4796a]"
-                                : "bg-[#b86a16]/10 text-[#b86a16]"
-                          }`}
-                        >
-                          {inquiry.status}
+                      ) : (
+                        <div className="mt-0.5 text-xs italic text-muted-foreground">No email provided</div>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <span className="font-mono text-xs font-medium">
+                          {inquiry.phoneCode} {inquiry.phone}
                         </span>
-                      </TableCell>
-
-                      <TableCell className="py-3 px-4 max-w-xs">
-                        {inquiry.notes ? (
-                          <p className="text-xs text-[#1c1f4a] line-clamp-2 leading-relaxed">
-                            {inquiry.notes}
-                          </p>
-                        ) : (
-                          <span className="text-[11px] text-[#9396ae] italic">
-                            No notes added
-                          </span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="py-3 px-4 text-xs text-[#5a5e7a] whitespace-nowrap">
-                        {formatDate(inquiry.createdAt)}
-                      </TableCell>
-
-                      <TableCell className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5 justify-end">
-                          <button
-                            onClick={() => handleOpenEdit(inquiry)}
-                            className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                            title="Edit Inquiry & Notes"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => {
-                              setDeleteInquiryId(inquiry.id);
-                              setDeleteDialogOpen(true);
-                            }}
-                            className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                            title="Delete Inquiry"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                        <Button variant="ghost" size="icon-sm" asChild>
+                          <a href={waLink(inquiry)} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" title="Chat on WhatsApp">
+                            <ExternalLink className="size-3.5" />
+                          </a>
+                        </Button>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge tone={statusTone(inquiry.status)} className="capitalize">
+                        {inquiry.status}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell className="max-w-xs">
+                      {inquiry.notes ? (
+                        <p className="line-clamp-2 text-sm">{inquiry.notes}</p>
+                      ) : (
+                        <span className="text-xs italic text-muted-foreground">No notes added</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      {formatDate(inquiry.createdAt)}
+                    </TableCell>
+                    <TableCell className="px-4 text-right">{rowActions(inquiry)}</TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
+          </Card>
+
+          <div className="space-y-3 md:hidden">
+            {inquiries.map((inquiry) => (
+              <Card key={inquiry.id}>
+                <CardContent className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-medium text-[#1c1f4a]">{inquiry.name}</div>
+                      {inquiry.email ? (
+                        <div className="mt-0.5 flex items-center gap-1 break-all text-xs text-muted-foreground">
+                          <Mail className="size-3 shrink-0" />
+                          {inquiry.email}
+                        </div>
+                      ) : (
+                        <div className="mt-0.5 text-xs italic text-muted-foreground">No email provided</div>
+                      )}
+                    </div>
+                    <StatusBadge tone={statusTone(inquiry.status)} className="capitalize">
+                      {inquiry.status}
+                    </StatusBadge>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="font-mono font-medium text-foreground">
+                      {inquiry.phoneCode} {inquiry.phone}
+                    </span>
+                    <span>{formatDate(inquiry.createdAt)}</span>
+                  </div>
+                  {inquiry.notes ? (
+                    <p className="line-clamp-3 text-sm">{inquiry.notes}</p>
+                  ) : (
+                    <p className="text-xs italic text-muted-foreground">No notes added</p>
+                  )}
+                  <div className="flex justify-end gap-2 border-t pt-3">
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={waLink(inquiry)} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="size-3.5" /> WhatsApp
+                      </a>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleOpenEdit(inquiry)}>
+                      <Edit2 className="size-3.5" /> Edit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => requestDelete(inquiry.id)}
+                    >
+                      <Trash2 className="size-3.5" /> Delete
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent className="max-w-md border border-[#e8dcc4] bg-white rounded-3xl p-6 sm:p-7 shadow-xl font-sans">
-          <DialogHeader className="text-left space-y-1">
-            <DialogTitle className="text-base sm:text-lg font-bold text-[#1c1f4a]">
-              Edit Offering Inquiry
-            </DialogTitle>
-            <DialogDescription className="text-xs text-[#5a5e7a]">
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit offering inquiry</DialogTitle>
+            <DialogDescription>
               Update seeker contact details, consultation status, and internal notes.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSaveEdit} className="space-y-3.5 mt-2">
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Seeker Name
-              </Label>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="editName">Seeker name</Label>
               <Input
-                type="text"
+                id="editName"
                 required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a]"
               />
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Code
-                </Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="editCode">Code</Label>
                 <Input
-                  type="text"
+                  id="editCode"
                   required
                   value={editPhoneCode}
                   onChange={(e) => setEditPhoneCode(e.target.value)}
-                  className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs font-mono text-[#1c1f4a]"
+                  className="font-mono"
                 />
               </div>
-              <div className="col-span-2 space-y-1">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  WhatsApp Phone
-                </Label>
+              <div className="col-span-2 space-y-1.5">
+                <Label htmlFor="editPhone">WhatsApp phone</Label>
                 <Input
-                  type="text"
+                  id="editPhone"
                   required
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs font-mono text-[#1c1f4a]"
+                  className="font-mono"
                 />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Email Address
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="editEmail">Email address</Label>
               <Input
+                id="editEmail"
                 type="email"
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
                 placeholder="seeker@example.com"
-                className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a]"
               />
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Inquiry Status
-              </Label>
-              <Select
-                value={editStatus}
-                onValueChange={(val: any) => setEditStatus(val)}
-              >
-                <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
+            <div className="space-y-1.5">
+              <Label>Inquiry status</Label>
+              <Select value={editStatus} onValueChange={(val: any) => setEditStatus(val)}>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -697,73 +667,43 @@ function OfferingInquiriesContent() {
               </Select>
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Admin Notes & Remarks
-              </Label>
-              <textarea
+            <div className="space-y-1.5">
+              <Label htmlFor="editNotes">Admin notes &amp; remarks</Label>
+              <Textarea
+                id="editNotes"
                 rows={3}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Log discussion details, seeker questions, or recommendations..."
-                className="w-full p-2.5 bg-white/50 border border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a] outline-none focus:ring-1 focus:ring-[#b86a16]"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#e8dcc4]/50">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 disabled={editLoading}
                 onClick={() => setEditModalOpen(false)}
-                className="h-9 px-4 rounded-xl border-[#e8dcc4] text-[#1c1f4a] text-xs font-semibold hover:bg-gray-50/50"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={editLoading}
-                className="h-9 px-5 rounded-xl bg-[#1c1f4a] hover:bg-[#2b2f6b] text-white text-xs font-semibold shadow-sm cursor-pointer"
-              >
-                {editLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Save Changes"}
+              <Button type="submit" disabled={editLoading}>
+                {editLoading ? <Loader2 className="size-4 animate-spin" /> : "Save changes"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                Delete Offering Inquiry
-              </AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to delete this guidance inquiry record? This action cannot be undone.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel
-              disabled={deleteLoading}
-              className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9"
-            >
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              disabled={deleteLoading}
-              className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9"
-            >
-              {deleteLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete offering inquiry"
+        description="Are you sure you want to delete this guidance inquiry record? This action cannot be undone."
+        confirmLabel="Delete"
+        tone="destructive"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
@@ -771,11 +711,7 @@ function OfferingInquiriesContent() {
 export default function OfferingInquiriesPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        </div>
-      }
+      fallback={<PageLoader rows={5} />}
     >
       <OfferingInquiriesContent />
     </Suspense>

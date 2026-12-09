@@ -12,11 +12,8 @@ import {
   Clock,
   Loader2,
   Eye,
-  RefreshCw,
   Phone,
   Mail,
-  User,
-  MessageSquare,
   Download,
   AlertTriangle,
   Search,
@@ -32,10 +29,17 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import {
@@ -457,429 +461,419 @@ function AbandonedBookingsContent() {
     ? subCategories.filter((s) => s.categoryId === activeCategoryId)
     : subCategories;
 
+  const hasFilters =
+    !!searchQuery || categoryFilter !== "all" || subCategoryFilter !== "all";
+
+  const formatAnswer = (answer: any) => {
+    if (answer && typeof answer === "object" && !Array.isArray(answer)) {
+      const selected = Array.isArray(answer.selected)
+        ? answer.selected.join(", ")
+        : String(answer.selected);
+      const specify = answer.customValue
+        ? ` (Specified: "${answer.customValue}")`
+        : "";
+      return `${selected}${specify}`;
+    }
+    return Array.isArray(answer) ? answer.join(", ") : String(answer || "");
+  };
+
+  const answerBlock = (key: string, label: string, answer: any) => {
+    const displayVal = formatAnswer(answer);
+    return (
+      <div key={key} className="pt-3 first:pt-0">
+        <span className="block text-xs font-medium text-muted-foreground">
+          {label}
+        </span>
+        <p className="mt-0.5 whitespace-pre-wrap break-words text-sm">
+          {displayVal || (
+            <span className="italic text-muted-foreground">Left empty</span>
+          )}
+        </p>
+      </div>
+    );
+  };
+
+  const viewButton = (row: AbandonedBookingRow) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => setViewLeadDetails(row)}
+      aria-label="View entered responses"
+      title="View entered responses"
+    >
+      <Eye />
+    </Button>
+  );
+
+  const notSelected = (
+    <span className="italic text-muted-foreground">Not selected yet</span>
+  );
+
   return (
-    <div className="w-full space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-[#1c1f4a] font-display">
-            Interested Pending Leads
-          </h1>
-          <p className="text-[11px] text-[#5a5e7a] mt-0.5">
-            View draft registrations where seekers entered form details or
-            selected slots but dropped out before final payment submission.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="w-full">
+      <PageHeader
+        title="Interested Pending Leads"
+        description="View draft registrations where seekers entered form details or selected slots but dropped out before final payment submission."
+        actions={
           <Button
             onClick={handleExportCSV}
             disabled={exporting || leads.length === 0}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer rounded-xl shadow-sm transition-all"
           >
-            {exporting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Download className="w-3.5 h-3.5" />
-            )}
+            {exporting ? <Loader2 className="animate-spin" /> : <Download />}
             Export leads (CSV)
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Search Seekers
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
-            <Input
-              type="text"
-              placeholder="Search name, email, or phone..."
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
-            />
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_14rem_14rem_auto] xl:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
+            <Label htmlFor="lead-search">Search seekers</Label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="lead-search"
+                type="search"
+                placeholder="Search name, email, or phone…"
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
           </div>
-        </div>
 
-        <div className="w-full md:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Filter Category
-          </Label>
-          <Select
-            value={localCategory}
-            onValueChange={handleLocalCategoryChange}
-          >
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.name}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+          <div className="space-y-1.5">
+            <Label>Category</Label>
+            <Select
+              value={localCategory}
+              onValueChange={handleLocalCategoryChange}
+            >
+              <SelectTrigger className="w-full" aria-label="Filter by category">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.name}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="w-full md:w-56 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Filter Offering
-          </Label>
-          <Select
-            value={localSubCategory}
-            onValueChange={(val) => setLocalSubCategory(val)}
-          >
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Offerings" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Offerings</SelectItem>
-              {filteredSubCategoriesOptions.map((s) => (
-                <SelectItem key={s.id} value={s.name}>
-                  {s.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
- 
-        <div className="w-full md:w-56 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Date range</Label>
-          <DateRangePicker value={dateRange} onChange={setDateRange} />
-        </div>
+          <div className="space-y-1.5">
+            <Label>Offering</Label>
+            <Select
+              value={localSubCategory}
+              onValueChange={(val) => setLocalSubCategory(val)}
+            >
+              <SelectTrigger className="w-full" aria-label="Filter by offering">
+                <SelectValue placeholder="All Offerings" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Offerings</SelectItem>
+                {filteredSubCategoriesOptions.map((s) => (
+                  <SelectItem key={s.id} value={s.name}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 md:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="space-y-1.5">
+            <Label>Date range</Label>
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+          </div>
 
-      <div className="space-y-4">
-        {leads.length > 0 && <TablePaginationFooter pagination={pagination} variant="top" />}
-        <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto min-w-full">
+          <div className="flex gap-2 sm:col-span-2 xl:col-span-1">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleClearFilters}
+              className="flex-1 xl:flex-none"
+            >
+              Clear
+            </Button>
+            <Button type="submit" className="flex-1 xl:flex-none">
+              <Search /> Apply
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {loading ? (
+        <PageLoader rows={5} />
+      ) : leads.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={AlertTriangle}
+            title="No interested pending leads found"
+            description={
+              hasFilters
+                ? "Try resetting filters or checking back later."
+                : "Try changing the date range or checking back later."
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          <TablePaginationFooter pagination={pagination} variant="top" />
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider py-3 px-4">
-                    Seeker Profile
-                  </TableHead>
-                  <TableHead className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider py-3 px-4">
-                    Offering Details
-                  </TableHead>
-                  <TableHead className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider py-3 px-4">
-                    Session Format
-                  </TableHead>
-                  <TableHead className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider py-3 px-4">
-                    Selected Slot
-                  </TableHead>
-                  <TableHead className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider py-3 px-4">
-                    Last Active
-                  </TableHead>
-                  <TableHead className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider py-3 px-4 text-right">
-                    Actions
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Seeker</TableHead>
+                  <TableHead>Offering</TableHead>
+                  <TableHead>Format</TableHead>
+                  <TableHead>Selected slot</TableHead>
+                  <TableHead>Last active</TableHead>
+                  <TableHead className="w-12 pr-4 text-right">
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-[#e8dcc4]/40">
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12">
-                      <Loader2 className="w-6 h-6 text-[#b86a16] animate-spin mx-auto" />
-                      <p className="text-xs text-[#5a5e7a] mt-2">
-                        Loading interested pending leads queue...
+              <TableBody>
+                {leads.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell className="px-4 py-3">
+                      <p className="max-w-[200px] truncate text-sm font-medium">
+                        {row.user?.name}
                       </p>
-                    </TableCell>
-                  </TableRow>
-                ) : leads.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-16">
-                      <AlertTriangle className="w-8 h-8 text-[#b86a16]/60 mx-auto mb-2" />
-                      <p className="text-xs font-bold text-[#1c1f4a]">
-                        No interested pending leads found.
-                      </p>
-                      <p className="text-[10px] text-[#5a5e7a] mt-1">
-                        Try resetting filters or checking back later.
-                      </p>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  leads.map((row) => {
-                    return (
-                      <TableRow
-                        key={row.id}
-                        className="hover:bg-gray-50/20 transition-colors border-b border-[#e8dcc4]/60 last:border-b-0"
-                      >
-                        <TableCell className="py-3 px-4">
-                          <div className="flex items-start gap-2.5">
-                            <div className="w-7 h-7 rounded-full bg-[#b86a16]/10 text-[#b86a16] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                              {row.user?.name ? (
-                                row.user.name.charAt(0).toUpperCase()
-                              ) : (
-                                <User className="w-3.5 h-3.5" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#1c1f4a] truncate max-w-[180px]">
-                                {row.user?.name}
-                              </p>
-                              <div className="flex flex-col gap-0.5 mt-0.5">
-                                <span className="text-[10px] text-[#5a5e7a] flex items-center gap-1">
-                                  <Mail className="w-2.5 h-2.5 text-gray-400 shrink-0" />
-                                  {row.user?.email}
-                                </span>
-                                {row.user?.phone && (
-                                  <span className="text-[10px] text-[#5a5e7a] flex items-center gap-1">
-                                    <Phone className="w-2.5 h-2.5 text-gray-400 shrink-0" />
-                                    {row.user.phone}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </TableCell>
-
-                        <TableCell className="py-3 px-4">
-                          <span className="inline-block text-[9px] font-bold text-[#b86a16] bg-[#b86a16]/5 border border-[#b86a16]/15 rounded-md px-1.5 py-0.5 uppercase tracking-wide">
-                            {row.category?.name}
+                      <div className="mt-0.5 flex flex-col gap-0.5 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Mail className="size-3 shrink-0" />
+                          {row.user?.email}
+                        </span>
+                        {row.user?.phone && (
+                          <span className="flex items-center gap-1">
+                            <Phone className="size-3 shrink-0" />
+                            {row.user.phone}
                           </span>
-                          <p className="text-xs font-bold text-[#1c1f4a] mt-1 truncate max-w-[180px]">
-                            {row.subCategory?.name}
-                          </p>
-                        </TableCell>
-
-                        <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a]">
-                          {row.selectedFormat ? (
-                            <div className="flex flex-col gap-0.5">
-                              <span className="capitalize">
-                                {row.selectedFormat}
-                              </span>
-                              {row.location?.name && (
-                                <span className="text-[10px] font-medium text-[#5a5e7a]">
-                                  {row.location.name}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-gray-400 italic">
-                              Not selected yet
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-[#b86a16]">
+                        {row.category?.name}
+                      </Badge>
+                      <p className="mt-1 max-w-[200px] truncate text-sm font-medium">
+                        {row.subCategory?.name}
+                      </p>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {row.selectedFormat ? (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="capitalize">{row.selectedFormat}</span>
+                          {row.location?.name && (
+                            <span className="text-xs text-muted-foreground">
+                              {row.location.name}
                             </span>
                           )}
-                        </TableCell>
-
-                        <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a]">
-                          {row.slot ? (
-                            <div className="space-y-0.5">
-                              <span className="flex items-center gap-1 font-bold">
-                                <Calendar className="w-3 h-3 text-[#b86a16]" />
-                                {formatDate(row.slot.slotDate)}
-                              </span>
-                              <span className="flex items-center gap-1 text-[10px] font-semibold text-[#5a5e7a]">
-                                <Clock className="w-3 h-3 text-gray-400" />
-                                {formatTimeRange(
-                                  row.slot.startTime,
-                                  row.slot.endTime,
-                                )}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-gray-400 italic">
-                              Not selected yet
-                            </span>
-                          )}
-                        </TableCell>
-
-                        <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a]">
-                          {formatDate(row.updatedAt)}
-                        </TableCell>
-
-                        <TableCell className="py-3 px-4 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => setViewLeadDetails(row)}
-                            className="h-8 w-8 p-0 hover:bg-gray-50 hover:text-[#b86a16] text-[#1c1f4a] cursor-pointer rounded-lg inline-flex items-center justify-center"
-                            title="View Entered Responses"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
+                        </div>
+                      ) : (
+                        notSelected
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {row.slot ? (
+                        <div className="space-y-0.5">
+                          <span className="flex items-center gap-1.5 font-medium">
+                            <Calendar className="size-3.5 text-[#b86a16]" />
+                            {formatDate(row.slot.slotDate)}
+                          </span>
+                          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Clock className="size-3.5" />
+                            {formatTimeRange(row.slot.startTime, row.slot.endTime)}
+                          </span>
+                        </div>
+                      ) : (
+                        notSelected
+                      )}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">
+                      {formatDate(row.updatedAt)}
+                    </TableCell>
+                    <TableCell className="pr-4 text-right">
+                      {viewButton(row)}
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {leads.map((row) => (
+              <Card key={row.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {row.user?.name}
+                    </p>
+                    <div className="mt-0.5 flex flex-col gap-0.5 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1 break-all">
+                        <Mail className="size-3 shrink-0" />
+                        {row.user?.email}
+                      </span>
+                      {row.user?.phone && (
+                        <span className="flex items-center gap-1">
+                          <Phone className="size-3 shrink-0" />
+                          {row.user.phone}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {viewButton(row)}
+                </div>
+                <div>
+                  <Badge variant="outline" className="text-[#b86a16]">
+                    {row.category?.name}
+                  </Badge>
+                  <p className="mt-1 text-sm font-medium">
+                    {row.subCategory?.name}
+                  </p>
+                </div>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Format</dt>
+                    <dd>
+                      {row.selectedFormat ? (
+                        <>
+                          <span className="capitalize">{row.selectedFormat}</span>
+                          {row.location?.name && (
+                            <span className="block text-xs text-muted-foreground">
+                              {row.location.name}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        notSelected
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Slot</dt>
+                    <dd>
+                      {row.slot ? (
+                        <>
+                          <span className="block font-medium">
+                            {formatDate(row.slot.slotDate)}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {formatTimeRange(row.slot.startTime, row.slot.endTime)}
+                          </span>
+                        </>
+                      ) : (
+                        notSelected
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="text-xs text-muted-foreground">
+                  Last active {formatDate(row.updatedAt)}
+                </p>
+              </Card>
+            ))}
           </div>
+
+          <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
-        {leads.length > 0 && <TablePaginationFooter pagination={pagination} variant="bottom" />}
-      </div>
+      )}
 
       <Dialog
         open={!!viewLeadDetails}
         onOpenChange={(open) => !open && setViewLeadDetails(null)}
       >
-        <DialogContent className="max-w-lg border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5">
-            <DialogTitle className="text-sm font-bold flex items-center gap-2 text-white">
-              <MessageSquare className="w-4.5 h-4.5 text-[#b86a16]" />
-              Seeker Draft Registration Responses
-            </DialogTitle>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>Seeker draft registration responses</DialogTitle>
+            <DialogDescription>
+              What the seeker entered before leaving the registration.
+            </DialogDescription>
           </DialogHeader>
 
           {viewLeadDetails && (
-            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-              <div className="p-4 border border-[#e8dcc4] bg-white/30 rounded-xl space-y-2">
-                <p className="text-xs font-extrabold text-[#1c1f4a] uppercase tracking-wide">
-                  Customer Details
-                </p>
-                <div className="grid grid-cols-2 gap-y-2 text-xs">
+            <div className="max-h-[60vh] space-y-4 overflow-y-auto">
+              <div className="space-y-2 rounded-lg border p-4">
+                <p className="text-sm font-semibold">Customer details</p>
+                <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                   <div>
-                    <span className="text-[10px] text-[#5a5e7a] block font-bold">
-                      NAME
-                    </span>
-                    <span className="font-bold text-[#1c1f4a]">
-                      {viewLeadDetails.user?.name}
-                    </span>
+                    <dt className="text-xs text-muted-foreground">Name</dt>
+                    <dd className="font-medium">{viewLeadDetails.user?.name}</dd>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#5a5e7a] block font-bold">
-                      EMAIL
-                    </span>
-                    <span className="font-bold text-[#1c1f4a]">
+                    <dt className="text-xs text-muted-foreground">Email</dt>
+                    <dd className="break-all font-medium">
                       {viewLeadDetails.user?.email}
-                    </span>
+                    </dd>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#5a5e7a] block font-bold">
-                      PHONE
-                    </span>
-                    <span className="font-bold text-[#1c1f4a]">
+                    <dt className="text-xs text-muted-foreground">Phone</dt>
+                    <dd className="font-medium">
                       {viewLeadDetails.user?.phone || "N/A"}
-                    </span>
+                    </dd>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#5a5e7a] block font-bold">
-                      LAST ACTIVE
-                    </span>
-                    <span className="font-bold text-[#1c1f4a]">
+                    <dt className="text-xs text-muted-foreground">Last active</dt>
+                    <dd className="font-medium">
                       {formatDate(viewLeadDetails.updatedAt)}
-                    </span>
+                    </dd>
                   </div>
-                </div>
+                </dl>
               </div>
 
               <div className="space-y-3">
-                <p className="text-xs font-extrabold text-[#1c1f4a] uppercase tracking-wide border-b border-[#e8dcc4] pb-1">
-                  Entered Form Answers
+                <p className="border-b pb-1 text-sm font-semibold">
+                  Entered form answers
                 </p>
 
-                {Object.keys(viewLeadDetails.formResponses || {}).length ===
-                0 ? (
-                  <p className="text-center text-xs text-[#5a5e7a] py-6 italic">
+                {Object.keys(viewLeadDetails.formResponses || {}).length === 0 ? (
+                  <p className="py-6 text-center text-sm italic text-muted-foreground">
                     No questions answered in this draft yet.
                   </p>
                 ) : (
-                  <div className="space-y-3 divide-y divide-[#e8dcc4]/20">
+                  <div className="space-y-3 divide-y">
                     {sortedQuestions.length > 0
                       ? sortedQuestions.map((q) => {
                           const answer = viewLeadDetails.formResponses[q.id];
                           if (answer === undefined) return null;
-
-                          let displayVal = "";
-                          if (
-                            answer &&
-                            typeof answer === "object" &&
-                            !Array.isArray(answer)
-                          ) {
-                            const selected = Array.isArray(answer.selected)
-                              ? answer.selected.join(", ")
-                              : String(answer.selected);
-                            const specify = answer.customValue
-                              ? ` (Specified: "${answer.customValue}")`
-                              : "";
-                            displayVal = `${selected}${specify}`;
-                          } else {
-                            displayVal = Array.isArray(answer)
-                              ? answer.join(", ")
-                              : String(answer || "");
-                          }
-
-                          return (
-                            <div key={q.id} className="pt-2.5 first:pt-0">
-                              <span className="text-[10px] font-bold text-[#b86a16] block uppercase">
-                                {q.fieldLabel}
-                              </span>
-                              <p className="text-xs font-semibold text-[#1c1f4a] mt-0.5 break-words whitespace-pre-wrap">
-                                {displayVal || (
-                                  <span className="text-gray-400 italic">
-                                    Left empty
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                          );
+                          return answerBlock(q.id, q.fieldLabel, answer);
                         })
                       : // Fallback listing unsorted if questions config not loaded yet
                         Object.entries(viewLeadDetails.formResponses).map(
-                          ([qId, answer]) => {
-                            const qLabel = allQuestions[qId] || "Question";
-                            let displayVal = "";
-                            if (
-                              answer &&
-                              typeof answer === "object" &&
-                              !Array.isArray(answer)
-                            ) {
-                              const selected = Array.isArray(answer.selected)
-                                ? answer.selected.join(", ")
-                                : String(answer.selected);
-                              const specify = answer.customValue
-                                ? ` (Specified: "${answer.customValue}")`
-                                : "";
-                              displayVal = `${selected}${specify}`;
-                            } else {
-                              displayVal = Array.isArray(answer)
-                                ? answer.join(", ")
-                                : String(answer || "");
-                            }
-
-                            return (
-                              <div key={qId} className="pt-2.5 first:pt-0">
-                                <span className="text-[10px] font-bold text-[#b86a16] block uppercase">
-                                  {qLabel}
-                                </span>
-                                <p className="text-xs font-semibold text-[#1c1f4a] mt-0.5 break-words whitespace-pre-wrap">
-                                  {displayVal || (
-                                    <span className="text-gray-400 italic">
-                                      Left empty
-                                    </span>
-                                  )}
-                                </p>
-                              </div>
-                            );
-                          },
+                          ([qId, answer]) =>
+                            answerBlock(qId, allQuestions[qId] || "Question", answer),
                         )}
                   </div>
                 )}
               </div>
             </div>
           )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewLeadDetails(null)}>
+              Close
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -888,13 +882,7 @@ function AbandonedBookingsContent() {
 
 export default function AbandonedBookingsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={5} />}>
       <AbandonedBookingsContent />
     </Suspense>
   );
