@@ -398,6 +398,99 @@ function AppSidebar({
   );
 }
 
+function MemberHeader({
+  profileName,
+  profileEmail,
+  profileImage,
+  onSignOutClick,
+}: {
+  profileName: string;
+  profileEmail: string;
+  profileImage: string | null;
+  onSignOutClick: () => void;
+}) {
+  const pathname = usePathname();
+  const activeHref = activeHrefFor(pathname);
+
+  return (
+    <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+          <img
+            src="/images/sck-lifeskills.jpeg"
+            alt="Sharath Chandra Kancherla"
+            className="size-8 shrink-0 rounded-lg object-cover"
+          />
+          <span className="hidden truncate font-display text-base font-bold text-[#1c1f4a] sm:block">
+            Sharath Kancherla
+          </span>
+        </Link>
+
+        <nav aria-label="Dashboard" className="ml-2 flex items-center gap-1 sm:ml-6">
+          {USER_MENU_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = item.href === activeHref;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[#1c1f4a] text-white"
+                    : "text-muted-foreground hover:bg-muted hover:text-[#1c1f4a]"
+                }`}
+              >
+                <Icon className="size-4" />
+                {item.name}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="ml-auto flex cursor-pointer items-center gap-2 rounded-lg border bg-card px-2 py-1.5 text-left shadow-xs outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <Avatar className="size-7">
+                {profileImage && <AvatarImage src={profileImage} alt={profileName} />}
+                <AvatarFallback className="bg-[#b86a16] text-xs font-semibold text-white">
+                  {profileName?.[0]?.toUpperCase() || "U"}
+                </AvatarFallback>
+              </Avatar>
+              <span className="hidden max-w-[160px] flex-col leading-tight md:flex">
+                <span className="truncate text-xs font-semibold text-foreground">{profileName}</span>
+                <span className="truncate text-[10px] text-muted-foreground">{profileEmail}</span>
+              </span>
+              <ChevronsUpDown className="hidden size-3.5 text-muted-foreground md:block" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="font-normal">
+              <p className="truncate text-sm font-semibold">{profileName}</p>
+              <p className="truncate text-xs text-muted-foreground">{profileEmail}</p>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/profile" className="cursor-pointer">
+                <UserCircle /> Profile
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="cursor-pointer text-destructive focus:text-destructive"
+              onSelect={onSignOutClick}
+            >
+              <LogOut /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}
+
 export default function DashboardLayout({
   children,
 }: {
@@ -450,6 +543,82 @@ export default function DashboardLayout({
   });
 
   useRealtimeLogout();
+
+  // Remember the last role so a reload shows the right layout straight away
+  // instead of flashing the admin sidebar to members while the session loads.
+  const [roleHint, setRoleHint] = useState<string | null>(null);
+  useEffect(() => {
+    setRoleHint(window.localStorage.getItem("dash-role"));
+  }, []);
+  useEffect(() => {
+    if (status === "authenticated" && session?.user) {
+      window.localStorage.setItem(
+        "dash-role",
+        session.user.role === "ADMIN" ? "ADMIN" : "USER",
+      );
+    }
+  }, [status, session]);
+
+  const effectiveRole =
+    status === "authenticated" && session?.user
+      ? session.user.role === "ADMIN"
+        ? "ADMIN"
+        : "USER"
+      : status === "loading"
+        ? roleHint
+        : null;
+  const isMember = effectiveRole === "USER";
+  const roleUnknown = status === "loading" && !effectiveRole;
+
+  const signOutDialog = (
+    <ConfirmDialog
+      open={logoutDialogOpen}
+      onOpenChange={setLogoutDialogOpen}
+      tone="destructive"
+      icon={LogOut}
+      title="Sign out?"
+      description="You will need to sign in again to access the dashboard."
+      confirmLabel="Sign out"
+      onConfirm={() => {
+        setLogoutDialogOpen(false);
+        toast.success("Successfully logged out!");
+        setTimeout(async () => {
+          await signOut({ callbackUrl: "/" });
+        }, 800);
+      }}
+    />
+  );
+
+  // Role not known yet (first visit, session still loading): neutral skeleton.
+  if (roleUnknown) {
+    return (
+      <div className="flex min-h-svh flex-col bg-background" aria-busy="true">
+        <div className="h-14 border-b" />
+        <div className="space-y-4 p-4 sm:p-6">
+          <div className="h-7 w-48 animate-pulse rounded-md bg-muted" />
+          <div className="h-40 animate-pulse rounded-xl bg-muted/60" />
+        </div>
+      </div>
+    );
+  }
+
+  // Members only have two pages, so they get a top bar instead of a sidebar.
+  if (isMember) {
+    return (
+      <div className="flex min-h-svh flex-col bg-background">
+        <MemberHeader
+          profileName={profileName}
+          profileEmail={profileEmail}
+          profileImage={profileImage}
+          onSignOutClick={() => setLogoutDialogOpen(true)}
+        />
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+          {children}
+        </main>
+        {signOutDialog}
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
@@ -560,22 +729,7 @@ export default function DashboardLayout({
         </main>
       </SidebarInset>
 
-      <ConfirmDialog
-        open={logoutDialogOpen}
-        onOpenChange={setLogoutDialogOpen}
-        tone="destructive"
-        icon={LogOut}
-        title="Sign out?"
-        description="You will need to sign in again to access the dashboard."
-        confirmLabel="Sign out"
-        onConfirm={() => {
-          setLogoutDialogOpen(false);
-          toast.success("Successfully logged out!");
-          setTimeout(async () => {
-            await signOut({ callbackUrl: "/" });
-          }, 800);
-        }}
-      />
+      {signOutDialog}
     </SidebarProvider>
   );
 }
