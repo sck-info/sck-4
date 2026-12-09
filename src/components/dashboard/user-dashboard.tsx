@@ -178,7 +178,7 @@ export default function UserDashboard() {
       </div>
 
       <div className="bg-white border border-[#e8dcc4]/60 rounded-[2rem] p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-[#faf7f2] pb-3">
+        <div className="flex items-center justify-between border-b border-gray-100 pb-3">
           <h2 className="text-base font-bold text-[#1c1f4a] font-display">
             Upcoming confirmed sessions
           </h2>
@@ -209,7 +209,7 @@ export default function UserDashboard() {
             </Button>
           </div>
         ) : (
-          <div className="divide-y divide-[#faf7f2]">
+          <div className="divide-y divide-gray-100">
             {upcomingConfirmed.slice(0, 5).map((booking) => (
               <motion.div
                 key={booking.id}

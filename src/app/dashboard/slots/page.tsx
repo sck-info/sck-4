@@ -586,7 +586,7 @@ function SlotsDashboardContent() {
         </Button>
       </div>
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[180px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
             Offering sub-category
@@ -639,7 +639,7 @@ function SlotsDashboardContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
           >
             Clear
           </Button>
@@ -702,7 +702,7 @@ function SlotsDashboardContent() {
                 {slots.map((slot) => (
                   <TableRow
                     key={slot.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors ${
+                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
                       slot.status === "booked"
                         ? "opacity-75 bg-[#f6faf8]/40"
                         : ""
@@ -820,7 +820,7 @@ function SlotsDashboardContent() {
                 }
                 disabled={formLoading}
               >
-                <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
                   <SelectValue placeholder="Select offering" />
                 </SelectTrigger>
                 <SelectContent>
@@ -845,7 +845,7 @@ function SlotsDashboardContent() {
                   }
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -901,7 +901,7 @@ function SlotsDashboardContent() {
                 <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
                   Days of the Week
                 </Label>
-                <div className="grid grid-cols-4 gap-2 p-3 bg-[#faf7f2]/30 border border-[#e8dcc4] rounded-xl">
+                <div className="grid grid-cols-4 gap-2 p-3 bg-white/30 border border-[#e8dcc4] rounded-xl">
                   {[
                     { label: "Sun", val: 0 },
                     { label: "Mon", val: 1 },
@@ -949,7 +949,7 @@ function SlotsDashboardContent() {
                     }}
                     disabled={formLoading}
                   >
-                    <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                    <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="max-h-48">
@@ -979,7 +979,7 @@ function SlotsDashboardContent() {
                     }}
                     disabled={formLoading}
                   >
-                    <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                    <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1005,7 +1005,7 @@ function SlotsDashboardContent() {
                   {timingsList.map((t, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between bg-[#faf7f2]/60 border border-[#e8dcc4]/60 p-2.5 rounded-xl text-xs font-medium text-[#1c1f4a]"
+                      className="flex items-center justify-between bg-white/60 border border-[#e8dcc4]/60 p-2.5 rounded-xl text-xs font-medium text-[#1c1f4a]"
                     >
                       <div className="flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-[#b86a16]" />
@@ -1039,7 +1039,7 @@ function SlotsDashboardContent() {
                       Start Time
                     </Label>
                     <Select value={currStartTime} onValueChange={setCurrStartTime} disabled={formLoading}>
-                      <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-9 rounded-xl text-xs text-[#1c1f4a]">
+                      <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-9 rounded-xl text-xs text-[#1c1f4a]">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="max-h-48">
@@ -1057,7 +1057,7 @@ function SlotsDashboardContent() {
                       Duration
                     </Label>
                     <Select value={currDuration} onValueChange={setCurrDuration} disabled={formLoading}>
-                      <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-9 rounded-xl text-xs text-[#1c1f4a]">
+                      <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-9 rounded-xl text-xs text-[#1c1f4a]">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1111,7 +1111,7 @@ function SlotsDashboardContent() {
               <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
                 Select Formats &amp; Locations
               </Label>
-              <div className="p-3 bg-[#faf7f2]/30 border border-[#e8dcc4] rounded-xl space-y-2.5 max-h-32 overflow-y-auto">
+              <div className="p-3 bg-white/30 border border-[#e8dcc4] rounded-xl space-y-2.5 max-h-32 overflow-y-auto">
                 {locationsList.map((loc) => (
                   <label
                     key={loc.id}
@@ -1155,7 +1155,7 @@ function SlotsDashboardContent() {
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
@@ -1187,7 +1187,7 @@ function SlotsDashboardContent() {
           </DialogHeader>
 
           <div className="space-y-4 pt-4 font-sans">
-            <div className="p-3.5 bg-[#faf7f2] border border-[#e8dcc4] rounded-2xl">
+            <div className="p-3.5 bg-white border border-[#e8dcc4] rounded-2xl">
               <p className="text-xs text-[#1c1f4a] font-medium leading-relaxed">
                 Successfully announced <span className="font-extrabold text-[#b86a16]">{conflictResult?.createdCount}</span> slot(s).
                 Skipped <span className="font-extrabold text-[#c4796a]">{conflictResult?.skippedCount}</span> slot(s) because they overlap with existing sessions.
@@ -1244,7 +1244,7 @@ function SlotsDashboardContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
@@ -1296,7 +1296,7 @@ function SlotsDashboardContent() {
               </div>
             </div>
             <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-              <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+              <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
                 Cancel
               </AlertDialogCancel>
               <AlertDialogAction

@@ -53,7 +53,7 @@ export function TimeSelect({
             handleUpdate(h, selectedMinute);
           }}
         >
-          <SelectTrigger className="h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl text-xs w-full flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full text-[#1c1f4a] font-semibold hover:bg-gray-100/50">
+          <SelectTrigger className="h-11 bg-white/50 border-[#e8dcc4] rounded-xl text-xs w-full flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full text-[#1c1f4a] font-semibold hover:bg-gray-100/50">
             <SelectValue placeholder="Hour" />
           </SelectTrigger>
           <SelectContent className="max-h-48">
@@ -80,7 +80,7 @@ export function TimeSelect({
             handleUpdate(selectedHour, m);
           }}
         >
-          <SelectTrigger className="h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl text-xs w-full flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full text-[#1c1f4a] font-semibold hover:bg-gray-100/50">
+          <SelectTrigger className="h-11 bg-white/50 border-[#e8dcc4] rounded-xl text-xs w-full flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full text-[#1c1f4a] font-semibold hover:bg-gray-100/50">
             <SelectValue placeholder="Minute" />
           </SelectTrigger>
           <SelectContent className="max-h-48">

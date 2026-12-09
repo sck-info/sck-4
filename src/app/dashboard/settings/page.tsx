@@ -1,11 +1,22 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Settings as SettingsIcon, Loader2, Save } from "lucide-react";
+import { Settings as SettingsIcon, Loader2, Save, QrCode, RotateCcw, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
 import { useRealtime } from "@/hooks/useRealtime";
 import { UPI_ID_REGEX } from "@/lib/settings-shared";
 
@@ -45,6 +56,12 @@ export default function SettingsPage() {
 
   const dirty = upiId.trim() !== saved.upiId || payeeName.trim() !== saved.payeeName;
 
+  const handleReset = () => {
+    setUpiId(saved.upiId);
+    setPayeeName(saved.payeeName);
+    setError("");
+  };
+
   const handleSave = async () => {
     setError("");
     if (!UPI_ID_REGEX.test(upiId.trim())) {
@@ -74,61 +91,95 @@ export default function SettingsPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] text-xs text-[#5a5e7a] gap-2">
-        <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        <p>Loading settings...</p>
-      </div>
-    );
+    return <PageLoader rows={3} />;
   }
 
   return (
-    <div className="w-full max-w-2xl space-y-6">
-      <div className="border-b border-[#e8dcc4] pb-5">
-        <h1 className="text-2xl font-bold text-[#1c1f4a] font-display flex items-center gap-3">
-          <SettingsIcon className="w-6 h-6 text-[#b86a16]" /> Settings
-        </h1>
-        <p className="text-xs text-[#5a5e7a] mt-1">
-          Payment details used to generate the UPI QR / Pay with UPI button on offering bookings.
-        </p>
-      </div>
+    <div className="w-full">
+      <PageHeader
+        icon={SettingsIcon}
+        title="Settings"
+        description="Site-wide configuration for your dashboard."
+      />
 
-      <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl p-6 space-y-5 shadow-xs">
-        <h2 className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider">Payment (UPI)</h2>
+      <form
+        className="max-w-3xl"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSave();
+        }}
+      >
+        <Card>
+          <CardHeader>
+            <div className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-[#b86a16]">
+                <QrCode className="size-5" />
+              </span>
+              <div className="space-y-1">
+                <CardTitle>Payments (UPI)</CardTitle>
+                <CardDescription>
+                  Used to generate the UPI QR code and the &ldquo;Pay with UPI&rdquo; button on
+                  offering bookings. Every offering pays to this UPI ID.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">UPI ID</Label>
-          <Input
-            value={upiId}
-            onChange={(e) => setUpiId(e.target.value)}
-            placeholder="name@bank"
-            className="border-[#e8dcc4] text-sm h-10 rounded-xl"
-          />
-          <p className="text-[11px] text-[#5a5e7a]">Payments from every offering go to this UPI ID.</p>
-        </div>
+          <CardContent className="space-y-5">
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="upi-id">UPI ID</Label>
+                <Input
+                  id="upi-id"
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  placeholder="name@bank"
+                  autoComplete="off"
+                  aria-invalid={!!error && !UPI_ID_REGEX.test(upiId.trim())}
+                />
+                <p className="text-xs text-muted-foreground">For example, name@okhdfcbank.</p>
+              </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Payee name</Label>
-          <Input
-            value={payeeName}
-            onChange={(e) => setPayeeName(e.target.value)}
-            placeholder="Name shown in the UPI app"
-            maxLength={100}
-            className="border-[#e8dcc4] text-sm h-10 rounded-xl"
-          />
-        </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="payee-name">Payee name</Label>
+                <Input
+                  id="payee-name"
+                  value={payeeName}
+                  onChange={(e) => setPayeeName(e.target.value)}
+                  placeholder="Name shown in the UPI app"
+                  maxLength={100}
+                  aria-invalid={!!error && !payeeName.trim()}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Shown to the payer when they confirm the payment.
+                </p>
+              </div>
+            </div>
 
-        {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
 
-        <Button
-          onClick={handleSave}
-          disabled={saving || !dirty}
-          className="bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl h-10 px-5 gap-1.5 cursor-pointer"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Save changes
-        </Button>
-      </div>
+          <CardFooter className="flex items-center justify-between gap-3 border-t pt-6">
+            <p className="text-xs text-muted-foreground">
+              {dirty ? "You have unsaved changes." : "All changes saved."}
+            </p>
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={handleReset} disabled={!dirty || saving}>
+                <RotateCcw /> Reset
+              </Button>
+              <Button type="submit" disabled={saving || !dirty}>
+                {saving ? <Loader2 className="animate-spin" /> : <Save />}
+                Save changes
+              </Button>
+            </div>
+          </CardFooter>
+        </Card>
+      </form>
     </div>
   );
 }

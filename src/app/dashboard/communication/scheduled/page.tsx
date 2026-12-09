@@ -312,7 +312,7 @@ function ScheduledMessagesContent() {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[200px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Messages</Label>
           <div className="relative">
@@ -346,7 +346,7 @@ function ScheduledMessagesContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
           >
             Clear
           </Button>
@@ -410,7 +410,7 @@ function ScheduledMessagesContent() {
                   {scheduledList.map((msg) => (
                     <TableRow
                       key={msg.id}
-                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-all"
+                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-all"
                     >
                       <TableCell className="py-3 px-4 text-xs font-medium text-[#1c1f4a] max-w-md whitespace-pre-wrap leading-relaxed">
                         {msg.message}
@@ -498,7 +498,7 @@ function ScheduledMessagesContent() {
                 onChange={(e) => setMessage(e.target.value)}
                 disabled={submitting}
                 placeholder="Enter notification or message to send to all users..."
-                className="w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
                 required
               />
             </div>
@@ -509,7 +509,7 @@ function ScheduledMessagesContent() {
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={submitting}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
@@ -540,7 +540,7 @@ function ScheduledMessagesContent() {
               type="button"
               variant="outline"
               onClick={() => setActionId(null)}
-              className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50"
+              className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50"
             >
               Back
             </Button>

@@ -81,7 +81,7 @@ export function DatePicker({ value, onChange, disabled, placeholder = "Pick a da
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-full h-11 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl justify-start text-left font-normal",
+            "w-full h-11 bg-white/50 border-[#e8dcc4] rounded-xl justify-start text-left font-normal",
             !value && "text-gray-400"
           )}
         >

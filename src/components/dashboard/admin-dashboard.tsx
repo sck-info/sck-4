@@ -482,7 +482,7 @@ export default function AdminDashboard() {
                 cx="64"
                 cy="64"
                 r="50"
-                stroke="#faf7f2"
+                stroke="#f3f4f6"
                 strokeWidth="10"
                 fill="transparent"
               />

@@ -270,7 +270,7 @@ function LocationsDashboardContent() {
         </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[200px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
             Search Locations
@@ -308,7 +308,7 @@ function LocationsDashboardContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
           >
             Clear
           </Button>
@@ -365,7 +365,7 @@ function LocationsDashboardContent() {
                 {locations.map((loc) => (
                   <TableRow
                     key={loc.id}
-                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors"
+                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
                   >
                     <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a]">
                       {loc.name}
@@ -437,7 +437,7 @@ function LocationsDashboardContent() {
                   setLocFormData({ ...locFormData, name: e.target.value })
                 }
                 placeholder="e.g. Hyderabad Hitech City / Skype Virtual Room"
-                className="bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
+                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={locFormLoading}
                 required
               />
@@ -457,7 +457,7 @@ function LocationsDashboardContent() {
                 }
                 disabled={locFormLoading}
               >
-                <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -477,7 +477,7 @@ function LocationsDashboardContent() {
                   setLocFormData({ ...locFormData, url: e.target.value })
                 }
                 placeholder="e.g. Google Maps Pin Link or Zoom/Google Meet Link"
-                className="bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
+                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={locFormLoading}
                 required
               />
@@ -489,7 +489,7 @@ function LocationsDashboardContent() {
                 variant="outline"
                 onClick={() => setLocModalOpen(false)}
                 disabled={locFormLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
@@ -523,7 +523,7 @@ function LocationsDashboardContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDeleteLoc} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">

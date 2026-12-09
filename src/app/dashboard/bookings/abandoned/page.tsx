@@ -485,7 +485,7 @@ function AbandonedBookingsContent() {
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[200px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
             Search Seekers
@@ -556,7 +556,7 @@ function AbandonedBookingsContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
           >
             Clear
           </Button>
@@ -624,7 +624,7 @@ function AbandonedBookingsContent() {
                     return (
                       <TableRow
                         key={row.id}
-                        className="hover:bg-[#faf7f2]/20 transition-colors border-b border-[#e8dcc4]/60 last:border-b-0"
+                        className="hover:bg-gray-50/20 transition-colors border-b border-[#e8dcc4]/60 last:border-b-0"
                       >
                         <TableCell className="py-3 px-4">
                           <div className="flex items-start gap-2.5">
@@ -714,7 +714,7 @@ function AbandonedBookingsContent() {
                             type="button"
                             variant="ghost"
                             onClick={() => setViewLeadDetails(row)}
-                            className="h-8 w-8 p-0 hover:bg-[#faf7f2] hover:text-[#b86a16] text-[#1c1f4a] cursor-pointer rounded-lg inline-flex items-center justify-center"
+                            className="h-8 w-8 p-0 hover:bg-gray-50 hover:text-[#b86a16] text-[#1c1f4a] cursor-pointer rounded-lg inline-flex items-center justify-center"
                             title="View Entered Responses"
                           >
                             <Eye className="w-4 h-4" />
@@ -745,7 +745,7 @@ function AbandonedBookingsContent() {
 
           {viewLeadDetails && (
             <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-              <div className="p-4 border border-[#e8dcc4] bg-[#faf7f2]/30 rounded-xl space-y-2">
+              <div className="p-4 border border-[#e8dcc4] bg-white/30 rounded-xl space-y-2">
                 <p className="text-xs font-extrabold text-[#1c1f4a] uppercase tracking-wide">
                   Customer Details
                 </p>

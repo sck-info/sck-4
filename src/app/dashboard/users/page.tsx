@@ -15,23 +15,18 @@ import TablePaginationFooter from "@/components/dashboard/TablePaginationFooter"
 import { type PaginationMeta, DEFAULT_PAGE_LIMIT } from "@/lib/pagination";
 import {
   Users,
-  Plus,
-  Trash2,
-  Edit2,
-  CheckCircle,
-  X,
   Loader2,
   AlertCircle,
   Mail,
   Phone,
-  Calendar,
-  Venus,
-  Mars,
   UserCheck,
   UserX,
   Search,
+  MoreHorizontal,
+  Pencil,
+  ShieldCheck,
+  ShieldAlert,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Table,
   TableHeader,
@@ -43,19 +38,20 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,6 +63,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 
 type UserRow = {
@@ -83,6 +84,17 @@ type UserRow = {
   image: string | null;
   createdAt: string | null;
 };
+
+function UserAvatar({ user }: { user: UserRow }) {
+  return (
+    <Avatar className="size-9">
+      {user.image && <AvatarImage src={user.image} alt={user.name} />}
+      <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+        {(user.name?.[0] || "U").toUpperCase()}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
 
 function UsersPageContent() {
   const router = useRouter();
@@ -201,7 +213,7 @@ function UsersPageContent() {
   };
 
   const formatDOB = (dateStr: string | null, age: number | null) => {
-    if (!dateStr) return age ? `${age}y` : "--";
+    if (!dateStr) return age ? `${age}y` : "—";
     try {
       const formattedDate = new Date(dateStr).toLocaleString("en-US", {
         month: "short",
@@ -211,9 +223,11 @@ function UsersPageContent() {
       });
       return age ? `${formattedDate} (${age}y)` : formattedDate;
     } catch {
-      return age ? `${age}y` : "--";
+      return age ? `${age}y` : "—";
     }
   };
+
+  const hasFilters = !!searchQuery || statusFilter !== "all";
 
   const handleClearFilters = () => {
     setLocalSearch("");
@@ -328,333 +342,274 @@ function UsersPageContent() {
     }
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Manage Users
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            View and manage registered users.
-          </p>
-        </div>
-      </div>
+  const rowActions = (user: UserRow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${user.name}`}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem onSelect={() => handleOpenEdit(user)}>
+          <Pencil /> Edit details
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => handleToggleActive(user)}
+          className={user.isActive ? "text-destructive focus:text-destructive" : ""}
+        >
+          {user.isActive ? <UserX /> : <UserCheck />}
+          {user.isActive ? "Deactivate" : "Activate"}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Search Users
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+  const statusBadges = (user: UserRow) => (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <StatusBadge tone={user.isActive ? "success" : "neutral"}>
+        {user.isActive ? "Active" : "Inactive"}
+      </StatusBadge>
+      <StatusBadge tone={user.isPhoneVerified ? "info" : "warning"}>
+        {user.isPhoneVerified ? (
+          <ShieldCheck className="size-3" />
+        ) : (
+          <ShieldAlert className="size-3" />
+        )}
+        {user.isPhoneVerified ? "Verified" : "Unverified"}
+      </StatusBadge>
+    </div>
+  );
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        icon={Users}
+        title="Users"
+        description={
+          loading
+            ? "View and manage registered users."
+            : `${pagination.total} registered ${pagination.total === 1 ? "user" : "users"}`
+        }
+      />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
-              placeholder="Search name, email, or phone..."
+              type="search"
+              aria-label="Search users"
+              placeholder="Search by name, email or phone…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full sm:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Status
-          </Label>
           <Select value={localStatus} onValueChange={setLocalStatus}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Status" />
+            <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
+              <SelectValue placeholder="All statuses" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active Only</SelectItem>
-              <SelectItem value="inactive">Inactive Only</SelectItem>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="active">Active only</SelectItem>
+              <SelectItem value="inactive">Inactive only</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 sm:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">Loading users...</p>
-        </div>
+        <PageLoader rows={6} />
       ) : error ? (
-        <div className="p-6 border border-[#c4796a]/20 bg-[#faf0ee] rounded-2xl text-center text-[#c4796a]">
-          <AlertCircle className="w-8 h-8 mx-auto mb-3" />
-          <p className="text-sm font-semibold">{error}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : users.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <Users className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No matching users found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search query or status filter to find users.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={Users}
+            title="No matching users"
+            description="Try adjusting your search or status filter."
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={pagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Name
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Email
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Phone
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Gender
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    DOB / Age
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a]">
-                    Status
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-right">
-                    Actions
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">User</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Gender</TableHead>
+                  <TableHead>DOB / Age</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-12 pr-4 text-right">
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {users.map((user) => (
-                  <TableRow
-                    key={user.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors ${
-                      !user.isActive ? "opacity-60" : ""
-                    }`}
-                  >
-                    <TableCell className="py-3 px-4">
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 overflow-hidden ${
-                            user.isActive ? "bg-[#6b8f71]" : "bg-[#c4796a]"
-                          }`}
-                        >
-                          {user.image ? (
-                            <img
-                              src={user.image}
-                              alt={user.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            user.name[0]
-                          )}
+                  <TableRow key={user.id} className={user.isActive ? "" : "bg-muted/30"}>
+                    <TableCell className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <UserAvatar user={user} />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{user.name}</p>
+                          <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                            <Mail className="size-3 shrink-0" />
+                            {user.email}
+                          </p>
                         </div>
-                        <span className="text-sm font-medium text-[#1c1f4a]">
-                          {user.name}
-                        </span>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-[#1c1f4a] font-medium">
-                      <span className="flex items-center gap-2">
-                        <Mail className="w-4 h-4 text-[#9396ae] shrink-0" />
-                        {user.email}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-[#5a5e7a]">
+                    <TableCell className="text-sm text-muted-foreground">
                       {user.phone ? (
-                        <span className="flex items-center gap-2">
-                          <Phone className="w-4 h-4 text-[#9396ae] shrink-0" />
+                        <span className="flex items-center gap-1.5">
+                          <Phone className="size-3.5 shrink-0" />
                           {user.phone}
                         </span>
                       ) : (
-                        <span className="text-white/0 font-mono select-none">
-                          --
-                        </span>
+                        "—"
                       )}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-[#5a5e7a]">
-                      {user.gender || (
-                        <span className="text-white/0 font-mono select-none">
-                          --
-                        </span>
-                      )}
+                    <TableCell className="text-sm text-muted-foreground">
+                      {user.gender || "—"}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-[#5a5e7a]">
-                      {user.dateOfBirth ? (
-                        formatDOB(user.dateOfBirth, user.age)
-                      ) : user.age ? (
-                        `${user.age}y`
-                      ) : (
-                        <span className="text-white/0 font-mono select-none">
-                          --
-                        </span>
-                      )}
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      {formatDOB(user.dateOfBirth, user.age)}
                     </TableCell>
-                    <TableCell className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide ${
-                            user.isPhoneVerified
-                              ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                              : "bg-[#c4796a]/10 text-[#c4796a]"
-                          }`}
-                        >
-                          {user.isPhoneVerified ? "Verified" : "Unverified"}
-                        </span>
-                        <button
-                          onClick={() => handleToggleActive(user)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all cursor-pointer ${
-                            user.isActive
-                              ? "bg-[#6b8f71]/15 text-[#6b8f71]"
-                              : "bg-[#9396ae]/10 text-[#5a5e7a] hover:bg-[#b86a16]/10 hover:text-[#b86a16]"
-                          }`}
-                        >
-                          {user.isActive ? "Active" : "Activate"}
-                        </button>
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          onClick={() => handleOpenEdit(user)}
-                          className="p-2 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleToggleActive(user)}
-                          className={`p-2 border border-transparent rounded-xl transition-all cursor-pointer ${
-                            user.isActive
-                              ? "hover:bg-[#c4796a]/10 text-[#c4796a] hover:border-[#c4796a]/30"
-                              : "hover:bg-[#6b8f71]/10 text-[#6b8f71] hover:border-[#6b8f71]/30"
-                          }`}
-                          title={user.isActive ? "Deactivate" : "Activate"}
-                        >
-                          {user.isActive ? (
-                            <UserX className="w-4 h-4" />
-                          ) : (
-                            <UserCheck className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-                    </TableCell>
+                    <TableCell>{statusBadges(user)}</TableCell>
+                    <TableCell className="pr-4 text-right">{rowActions(user)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {users.map((user) => (
+              <Card key={user.id} className="gap-3 p-4">
+                <div className="flex items-start gap-3">
+                  <UserAvatar user={user} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{user.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                  {rowActions(user)}
+                </div>
+                {statusBadges(user)}
+                <dl className="grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <dt className="text-muted-foreground">Phone</dt>
+                    <dd className="font-medium">{user.phone || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Gender</dt>
+                    <dd className="font-medium">{user.gender || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">DOB / Age</dt>
+                    <dd className="font-medium">{formatDOB(user.dateOfBirth, user.age)}</dd>
+                  </div>
+                </dl>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={pagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-5 rounded-t-3xl flex flex-row items-center gap-2">
-            <DialogTitle className="text-white text-md font-bold">
-              Edit User
-            </DialogTitle>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>Edit user</DialogTitle>
+            <DialogDescription>Update the details for {editingUser?.name}.</DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {formError && (
-              <div className="p-3 bg-[#faf0ee] border border-[#c4796a]/20 text-[#c4796a] text-xs font-semibold rounded-xl">
-                {formError}
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="space-y-2">
-              <Label
-                htmlFor="name"
-                className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider"
-              >
-                Full Name
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="name">Full name</Label>
               <Input
                 id="name"
                 type="text"
                 value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 required
                 disabled={formLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label
-                htmlFor="email"
-                className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider"
-              >
-                Email Address
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Email address</Label>
               <Input
                 id="email"
                 type="email"
                 value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required
                 disabled={formLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="phone" className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider">
-                WhatsApp Number
-              </Label>
-              <div>
-                <PhoneInput
-                  international
-                  defaultCountry="IN"
-                  countries={["IN"]}
-                  value={formData.phone}
-                  onChange={(val) => setFormData({ ...formData, phone: val || "" })}
-                  disabled={formLoading}
-                  className="h-10 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl focus-within:ring-[#b86a16] [&_.PhoneInput]:h-full [&_.PhoneInputCountry]:ml-3 [&_.PhoneInputCountrySelect]:cursor-pointer [&_input]:bg-transparent [&_input]:border-0 [&_input]:outline-none [&_input]:h-full [&_input]:w-full [&_input]:text-xs [&_input]:pl-2 text-[#1c1f4a]"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">WhatsApp number</Label>
+              <PhoneInput
+                international
+                defaultCountry="IN"
+                countries={["IN"]}
+                value={formData.phone}
+                onChange={(val) => setFormData({ ...formData, phone: val || "" })}
+                disabled={formLoading}
+                className="h-9 rounded-md border border-input bg-transparent shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 [&_.PhoneInputCountry]:ml-3 [&_.PhoneInputCountrySelect]:cursor-pointer [&_input]:h-full [&_input]:w-full [&_input]:border-0 [&_input]:bg-transparent [&_input]:pl-2 [&_input]:text-sm [&_input]:outline-none"
+              />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="gender"
-                  className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider"
-                >
-                  Gender
-                </Label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="gender">Gender</Label>
                 <Select
                   value={formData.gender}
-                  onValueChange={(val) =>
-                    setFormData({ ...formData, gender: val })
-                  }
+                  onValueChange={(val) => setFormData({ ...formData, gender: val })}
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger id="gender" className="w-full">
                     <SelectValue placeholder="Select gender" />
                   </SelectTrigger>
                   <SelectContent>
@@ -665,24 +620,18 @@ function UsersPageContent() {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label
-                  htmlFor="age"
-                  className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider"
-                >
-                  Age
-                </Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="age">Age</Label>
                 <Input
                   id="age"
                   type="text"
+                  inputMode="numeric"
                   placeholder="e.g. 25"
                   value={formData.age}
                   onChange={(e) => {
                     setFormData({ ...formData, age: e.target.value });
                     if (e.target.value) {
-                      const yr =
-                        new Date().getFullYear() -
-                        (parseInt(e.target.value) || 0);
+                      const yr = new Date().getFullYear() - (parseInt(e.target.value) || 0);
                       setFormData((prev) => ({
                         ...prev,
                         dateOfBirth: new Date(yr, 0, 1),
@@ -690,15 +639,12 @@ function UsersPageContent() {
                     }
                   }}
                   disabled={formLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider block">
-                Date of Birth
-              </Label>
+            <div className="space-y-1.5">
+              <Label className="block">Date of birth</Label>
               <DatePicker
                 value={formData.dateOfBirth}
                 onChange={(date: Date | undefined) => {
@@ -706,9 +652,7 @@ function UsersPageContent() {
                     ...formData,
                     dateOfBirth: date,
                     age: date
-                      ? (
-                          new Date().getFullYear() - date.getFullYear()
-                        ).toString()
+                      ? (new Date().getFullYear() - date.getFullYear()).toString()
                       : "",
                   });
                 }}
@@ -716,74 +660,46 @@ function UsersPageContent() {
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50 -mx-6 px-6">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={formLoading}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl"
-              >
-                {formLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  "Save Changes"
-                )}
+              <Button type="submit" disabled={formLoading}>
+                {formLoading && <Loader2 className="animate-spin" />}
+                Save changes
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={!!confirmUser}
         onOpenChange={(open) => !open && setConfirmUser(null)}
-      >
-        <AlertDialogContent className="rounded-2xl border-[#e8dcc4] bg-white font-sans max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-[#1c1f4a] font-bold">
-              Confirm Status Change
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-              Are you sure you want to{" "}
-              {confirmUser?.isActive ? "deactivate" : "activate"} user account
-              for{" "}
-              <strong className="text-[#1c1f4a]">{confirmUser?.name}</strong>?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmToggleActive}
-              className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white text-xs font-semibold rounded-xl"
-            >
-              Confirm
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        tone={confirmUser?.isActive ? "warning" : "default"}
+        icon={confirmUser?.isActive ? UserX : UserCheck}
+        title={confirmUser?.isActive ? "Deactivate this user?" : "Activate this user?"}
+        description={
+          <>
+            {confirmUser?.isActive ? "Deactivate" : "Activate"} the account for{" "}
+            <strong className="text-foreground">{confirmUser?.name}</strong>?
+          </>
+        }
+        confirmLabel={confirmUser?.isActive ? "Deactivate" : "Activate"}
+        onConfirm={handleConfirmToggleActive}
+      />
     </div>
   );
 }
 
 export default function UsersPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={6} />}>
       <UsersPageContent />
     </Suspense>
   );

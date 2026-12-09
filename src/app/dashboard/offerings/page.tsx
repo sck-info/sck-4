@@ -492,7 +492,7 @@ function OfferingsDashboardContent() {
               <h4 className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider">Sub-Category Offerings List</h4>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+            <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
               <div className="flex-1 min-w-[200px] space-y-1 w-full">
                 <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Offerings</Label>
                 <div className="relative">
@@ -526,7 +526,7 @@ function OfferingsDashboardContent() {
                   type="button"
                   onClick={handleClearFilters}
                   variant="outline"
-                  className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
+                  className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
                 >
                   Clear
                 </Button>
@@ -566,7 +566,7 @@ function OfferingsDashboardContent() {
                     </TableHeader>
                     <TableBody>
                       {subCategories.map((sub) => (
-                        <TableRow key={sub.id} className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors">
+                        <TableRow key={sub.id} className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors">
                           <TableCell className="py-3 px-4">
                             <div>
                               <div className="text-xs font-bold text-[#1c1f4a]">{sub.name}</div>
@@ -642,7 +642,7 @@ function OfferingsDashboardContent() {
                 placeholder="e.g. Alternative Therapies"
                 required
                 disabled={catFormLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
 
@@ -653,7 +653,7 @@ function OfferingsDashboardContent() {
                 onChange={(e) => setCatFormData({ ...catFormData, sanskritText: e.target.value })}
                 placeholder="e.g. प्राणस्य प्राणः"
                 disabled={catFormLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
               />
             </div>
             <div className="space-y-2">
@@ -663,7 +663,7 @@ function OfferingsDashboardContent() {
                 onChange={(e) => setCatFormData({ ...catFormData, sanskritMeaning: e.target.value })}
                 placeholder="e.g. Breath of breath"
                 disabled={catFormLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
               />
             </div>
 
@@ -675,7 +675,7 @@ function OfferingsDashboardContent() {
                 placeholder="Brief category summary shown on the public listing website..."
                 rows={3}
                 disabled={catFormLoading}
-                className="w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
+                className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
               />
             </div>
 
@@ -691,7 +691,7 @@ function OfferingsDashboardContent() {
                   }}
                   required
                   disabled={catFormLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
               <div className="flex items-center gap-2.5 pt-6">
@@ -736,7 +736,7 @@ function OfferingsDashboardContent() {
                 placeholder="e.g. Breathwork Session (Pranayama)"
                 required
                 disabled={subFormLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
 
@@ -748,7 +748,7 @@ function OfferingsDashboardContent() {
                 placeholder="Description of the offering..."
                 rows={3}
                 disabled={subFormLoading}
-                className="w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
+                className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
               />
             </div>
 
@@ -759,7 +759,7 @@ function OfferingsDashboardContent() {
                 onChange={(e) => setSubFormData({ ...subFormData, topTagsRaw: e.target.value })}
                 placeholder="e.g. Popular, New"
                 disabled={subFormLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
               />
             </div>
             <div className="space-y-2">
@@ -769,7 +769,7 @@ function OfferingsDashboardContent() {
                 onChange={(e) => setSubFormData({ ...subFormData, tagsRaw: e.target.value })}
                 placeholder="e.g. 60 Mins, Holistic"
                 disabled={subFormLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
               />
             </div>
 
@@ -783,7 +783,7 @@ function OfferingsDashboardContent() {
                   onChange={(e) => setSubFormData({ ...subFormData, priceRaw: e.target.value.replace(/D/g, "") })}
                   placeholder="Leave empty for free"
                   disabled={subFormLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
                 />
                 <p className="text-[10px] text-[#5a5e7a]">Paid offerings show a UPI QR / Pay button and need a receipt.</p>
               </div>
@@ -798,7 +798,7 @@ function OfferingsDashboardContent() {
                   }}
                   required
                   disabled={subFormLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
             </div>
@@ -855,7 +855,7 @@ function OfferingsDashboardContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDeleteCat} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
@@ -879,7 +879,7 @@ function OfferingsDashboardContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDeleteSub} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">

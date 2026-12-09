@@ -407,7 +407,7 @@ function EventsDashboardContent() {
         </Button>
       </div>
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[150px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
             Search Events
@@ -467,7 +467,7 @@ function EventsDashboardContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
           >
             Clear
           </Button>
@@ -484,7 +484,7 @@ function EventsDashboardContent() {
       <div className="bg-white border border-[#e8dcc4] rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader className="bg-[#faf7f2]/50">
+            <TableHeader className="bg-white/50">
               <TableRow className="border-b border-[#e8dcc4]">
                 <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a] w-1/3">
                   Title &amp; Type
@@ -525,7 +525,7 @@ function EventsDashboardContent() {
                   return (
                     <TableRow
                       key={event.id}
-                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors"
+                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
                     >
                       <TableCell className="py-3.5 px-4 text-xs font-semibold text-[#1c1f4a]">
                         <div>
@@ -632,7 +632,7 @@ function EventsDashboardContent() {
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Enter title..."
-                className="h-10 text-xs bg-[#faf7f2]/40 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                className="h-10 text-xs bg-white/40 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16] text-[#1c1f4a]"
                 required
                 disabled={formLoading}
               />
@@ -648,7 +648,7 @@ function EventsDashboardContent() {
                   onValueChange={(val) => setFormData({ ...formData, type: val as "event" | "update" })}
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -679,7 +679,7 @@ function EventsDashboardContent() {
                 value={formData.link}
                 onChange={(e) => setFormData({ ...formData, link: e.target.value })}
                 placeholder="https://example.com/details..."
-                className="h-10 text-xs bg-[#faf7f2]/40 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                className="h-10 text-xs bg-white/40 border-[#e8dcc4] rounded-xl focus-visible:ring-[#b86a16] text-[#1c1f4a]"
                 disabled={formLoading}
               />
             </div>
@@ -696,7 +696,7 @@ function EventsDashboardContent() {
                     className={`p-1.5 border-r border-[#e8dcc4] cursor-pointer transition-all ${
                       activeStyles.bold
                         ? "bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]"
-                        : "hover:bg-[#faf7f2]/70 text-[#1c1f4a]"
+                        : "hover:bg-gray-50/70 text-[#1c1f4a]"
                     }`}
                     title="Bold"
                   >
@@ -708,7 +708,7 @@ function EventsDashboardContent() {
                     className={`p-1.5 border-r border-[#e8dcc4] cursor-pointer transition-all ${
                       activeStyles.italic
                         ? "bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]"
-                        : "hover:bg-[#faf7f2]/70 text-[#1c1f4a]"
+                        : "hover:bg-gray-50/70 text-[#1c1f4a]"
                     }`}
                     title="Italic"
                   >
@@ -720,7 +720,7 @@ function EventsDashboardContent() {
                     className={`p-1.5 cursor-pointer transition-all ${
                       activeStyles.underline
                         ? "bg-[#1c1f4a] text-white hover:bg-[#1c1f4a]"
-                        : "hover:bg-[#faf7f2]/70 text-[#1c1f4a]"
+                        : "hover:bg-gray-50/70 text-[#1c1f4a]"
                     }`}
                     title="Underline"
                   >
@@ -739,7 +739,7 @@ function EventsDashboardContent() {
                 onFocus={checkActiveStyles}
                 data-placeholder="Enter description text here. Select text and format..."
                 style={{ minHeight: "150px" }}
-                className="rich-editor w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a] overflow-y-auto"
+                className="rich-editor w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a] overflow-y-auto"
               />
             </div>
 
@@ -764,7 +764,7 @@ function EventsDashboardContent() {
                   setEditingEvent(null);
                 }}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
@@ -802,7 +802,7 @@ function EventsDashboardContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

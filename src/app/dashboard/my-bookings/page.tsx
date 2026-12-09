@@ -299,7 +299,7 @@ function SeekerBookingsContent() {
                 key={booking.id}
                 className="bg-white border border-[#e8dcc4]/60 rounded-3xl p-5 md:p-6 shadow-sm space-y-5"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#faf7f2] pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                   <div className="space-y-1">
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide ${statusTheme.bg}`}
@@ -379,7 +379,7 @@ function SeekerBookingsContent() {
                 </div>
 
                 {booking.status === "completed" && hasFeedback && (
-                  <div className="bg-[#faf7f2] border border-[#e8dcc4]/50 rounded-2xl p-4 space-y-3">
+                  <div className="bg-white border border-[#e8dcc4]/50 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="text-[10px] uppercase font-bold text-[#b86a16] tracking-wider">
                         Your Submitted Feedback
@@ -674,7 +674,7 @@ function SeekerBookingsContent() {
               and review your session with Sharath Kancherla.
             </p>
 
-            <div className="space-y-1.5 text-center py-2 bg-[#faf7f2]/60 rounded-2xl border border-[#e8dcc4]/30">
+            <div className="space-y-1.5 text-center py-2 bg-white/60 rounded-2xl border border-[#e8dcc4]/30">
               <Label className="text-xs font-bold text-[#1c1f4a] block">
                 Your Rating
               </Label>

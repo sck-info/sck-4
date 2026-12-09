@@ -290,7 +290,7 @@ function QueriesPageContent() {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[200px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Queries</Label>
           <div className="relative">
@@ -324,7 +324,7 @@ function QueriesPageContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
           >
             Clear
           </Button>
@@ -375,7 +375,7 @@ function QueriesPageContent() {
                 {queries.map((query) => (
                   <TableRow
                     key={query.id}
-                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors"
+                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
                   >
                     <TableCell className="py-3 px-4 text-xs font-bold text-[#1c1f4a]">{query.name}</TableCell>
                     <TableCell className="py-3 px-4 text-xs text-[#5a5e7a]">
@@ -391,7 +391,7 @@ function QueriesPageContent() {
                     <TableCell className="py-3 px-4 text-xs text-[#5a5e7a] max-w-[280px]">
                       <p className="line-clamp-2" title={query.message}>{query.message}</p>
                       {query.replyMessage && (
-                        <div className="mt-1.5 p-2 bg-[#faf7f2]/80 border border-[#e8dcc4] rounded-xl">
+                        <div className="mt-1.5 p-2 bg-white/80 border border-[#e8dcc4] rounded-xl">
                           <span className="text-[10px] font-bold text-[#b86a16] block uppercase tracking-wide">Reply Dispatched:</span>
                           <p className="text-[11px] text-[#1c1f4a] font-medium leading-relaxed italic">"{query.replyMessage}"</p>
                         </div>
@@ -463,7 +463,7 @@ function QueriesPageContent() {
                 </div>
               </div>
 
-              <div className="p-3 bg-[#faf7f2]/30 border border-[#e8dcc4] rounded-xl text-xs space-y-1.5">
+              <div className="p-3 bg-white/30 border border-[#e8dcc4] rounded-xl text-xs space-y-1.5">
                 <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Original Message:</span>
                 <p className="text-[#1c1f4a] leading-relaxed italic">
                   "{activeQuery.message}"
@@ -473,7 +473,7 @@ function QueriesPageContent() {
               {activeQueryReplies.length > 0 && (
                 <div className="space-y-2">
                   <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase tracking-wider">Dispatched Replies ({activeQueryReplies.length})</span>
-                  <div className="max-h-[160px] overflow-y-auto space-y-2 pr-1 divide-y divide-[#e8dcc4]/20 border border-[#e8dcc4]/40 rounded-xl p-3 bg-[#faf7f2]/10">
+                  <div className="max-h-[160px] overflow-y-auto space-y-2 pr-1 divide-y divide-[#e8dcc4]/20 border border-[#e8dcc4]/40 rounded-xl p-3 bg-white/10">
                     {activeQueryReplies.map((reply, index) => (
                       <div key={reply.id} className={`text-xs space-y-1 ${index > 0 ? "pt-2" : ""}`}>
                         <div className="flex justify-between items-center text-[9px] text-[#5a5e7a] font-semibold">
@@ -506,7 +506,7 @@ function QueriesPageContent() {
                   onChange={(e) => setReplyText(e.target.value)}
                   disabled={replyLoading}
                   placeholder="Type message to dispatch to seeker's phone..."
-                  className="w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                  className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
                   required
                 />
               </div>
@@ -517,7 +517,7 @@ function QueriesPageContent() {
                   variant="outline"
                   onClick={() => setReplyDialogOpen(false)}
                   disabled={replyLoading}
-                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
                 >
                   Cancel
                 </Button>
@@ -550,7 +550,7 @@ function QueriesPageContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

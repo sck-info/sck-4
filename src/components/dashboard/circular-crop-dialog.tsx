@@ -156,7 +156,7 @@ export function CircularCropDialog({
         if (!nextOpen) handleClose();
       }}
     >
-      <DialogContent className="sm:max-w-md bg-[#faf7f2] border-[#e8dcc4] rounded-3xl">
+      <DialogContent className="sm:max-w-md bg-white border-[#e8dcc4] rounded-3xl">
         <DialogHeader>
           <DialogTitle className="text-[#1c1f4a] font-display">Crop Profile Photo</DialogTitle>
         </DialogHeader>
@@ -202,7 +202,7 @@ export function CircularCropDialog({
           <Button
             variant="outline"
             onClick={handleClose}
-            className="rounded-full px-5 border-[#e8dcc4] hover:bg-[#faf7f2] cursor-pointer"
+            className="rounded-full px-5 border-[#e8dcc4] hover:bg-gray-50 cursor-pointer"
             disabled={uploading || isUploading}
           >
             Cancel

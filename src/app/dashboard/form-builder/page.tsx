@@ -592,7 +592,7 @@ function FormBuilderDashboardContent() {
             </Button>
           </div>
 
-          <div className="bg-[#faf7f2]/25 border border-[#e8dcc4]/50 rounded-2xl p-4 shadow-2xs">
+          <div className="bg-white/25 border border-[#e8dcc4]/50 rounded-2xl p-4 shadow-2xs">
             <div className="flex flex-col md:flex-row md:items-end gap-3.5 w-full">
               <div className="flex-1 w-full">
                 <Label className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider block mb-1">
@@ -688,13 +688,13 @@ function FormBuilderDashboardContent() {
                   {questions.map((q) => (
                     <TableRow
                       key={q.id}
-                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors"
+                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
                     >
                       <TableCell className="py-2.5 px-3 text-xs font-semibold text-[#1c1f4a]">
                         {q.fieldLabel}
                       </TableCell>
                       <TableCell className="py-2.5 px-3 text-xs">
-                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#faf7f2]/80 border border-[#e8dcc4] text-[#b86a16] uppercase">
+                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-white/80 border border-[#e8dcc4] text-[#b86a16] uppercase">
                           {q.fieldType.replace("_", " ")}
                         </span>
                       </TableCell>
@@ -759,7 +759,7 @@ function FormBuilderDashboardContent() {
                 value={selectedSubId}
                 onValueChange={handleSubCategoryChange}
               >
-                <SelectTrigger className="w-full sm:w-[320px] h-10 border-[#e8dcc4] bg-[#faf7f2]/30 text-xs font-semibold text-[#1c1f4a] flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
+                <SelectTrigger className="w-full sm:w-[320px] h-10 border-[#e8dcc4] bg-white/30 text-xs font-semibold text-[#1c1f4a] flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
                   <SelectValue placeholder="Select offering..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -795,7 +795,7 @@ function FormBuilderDashboardContent() {
           </div>
 
           {selectedSubId && (
-            <div className="bg-[#faf7f2]/25 border border-[#e8dcc4]/50 rounded-2xl p-4 shadow-2xs">
+            <div className="bg-white/25 border border-[#e8dcc4]/50 rounded-2xl p-4 shadow-2xs">
               <div className="flex flex-col md:flex-row md:items-end gap-3.5 w-full">
                 <div className="flex-1 w-full">
                   <Label className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider block mb-1">
@@ -910,7 +910,7 @@ function FormBuilderDashboardContent() {
                         {linkedQuestions.map((lq) => (
                           <TableRow
                             key={lq.id}
-                            className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors"
+                            className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
                           >
                             <TableCell className="py-2.5 px-3 text-xs font-semibold text-[#1c1f4a] whitespace-normal break-words max-w-[400px]">
                               {lq.fieldLabel}
@@ -991,7 +991,7 @@ function FormBuilderDashboardContent() {
                 placeholder="e.g. Do you have any chronic spinal injuries?"
                 required
                 disabled={libFormLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
 
@@ -1006,7 +1006,7 @@ function FormBuilderDashboardContent() {
                 }
                 disabled={libFormLoading}
               >
-                <SelectTrigger className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full">
+                <SelectTrigger className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1049,7 +1049,7 @@ function FormBuilderDashboardContent() {
                   placeholder="e.g. Yes, No, Not sure"
                   required
                   disabled={libFormLoading}
-                  className="w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
+                  className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
                 />
               </div>
             )}
@@ -1123,7 +1123,7 @@ function FormBuilderDashboardContent() {
                 }
                 disabled={linkLoading}
               >
-                <SelectTrigger className="bg-[#faf7f2]/40 border-[#e8dcc4] h-auto min-h-10 py-2.5 rounded-xl text-xs w-full flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
+                <SelectTrigger className="bg-white/40 border-[#e8dcc4] h-auto min-h-10 py-2.5 rounded-xl text-xs w-full flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
                   <SelectValue placeholder="Choose a library question..." />
                 </SelectTrigger>
                 <SelectContent showSearch={true}>
@@ -1159,7 +1159,7 @@ function FormBuilderDashboardContent() {
                   }}
                   required
                   disabled={linkLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
               <div className="flex items-center gap-2.5 pt-6">
@@ -1248,7 +1248,7 @@ function FormBuilderDashboardContent() {
                   }}
                   required
                   disabled={editLinkLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
               <div className="flex items-center gap-2.5 pt-6">
@@ -1313,7 +1313,7 @@ function FormBuilderDashboardContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDeleteLib} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
@@ -1337,7 +1337,7 @@ function FormBuilderDashboardContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmUnlink} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">

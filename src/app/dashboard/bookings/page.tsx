@@ -490,7 +490,7 @@ function BookingsDashboardContent() {
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[150px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Seekers</Label>
           <div className="relative">
@@ -575,7 +575,7 @@ function BookingsDashboardContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
           >
             Clear
           </Button>
@@ -621,7 +621,7 @@ function BookingsDashboardContent() {
                 {bookings.map((booking) => (
                   <TableRow
                     key={booking.id}
-                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors text-xs"
+                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors text-xs"
                   >
                     <TableCell className="py-3 px-4">
                       <div className="space-y-1">
@@ -664,7 +664,7 @@ function BookingsDashboardContent() {
 
                     <TableCell className="py-3 px-4">
                       <div className="space-y-1">
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase bg-[#faf7f2] border border-[#e8dcc4] text-[#1c1f4a]">
+                        <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase bg-white border border-[#e8dcc4] text-[#1c1f4a]">
                           {booking.selectedFormat || "Direct Submission"}
                         </span>
                       </div>
@@ -823,7 +823,7 @@ function BookingsDashboardContent() {
                       }
 
                       return (
-                        <div key={q.id} className="p-3.5 bg-[#faf7f2]/30 border border-[#e8dcc4]/60 rounded-xl space-y-1">
+                        <div key={q.id} className="p-3.5 bg-white/30 border border-[#e8dcc4]/60 rounded-xl space-y-1">
                           <span className="text-xs font-semibold text-[#1c1f4a]">{q.fieldLabel}</span>
                           <p className="text-xs text-[#5a5e7a] leading-relaxed font-medium">
                             {answer !== undefined ? (
@@ -839,7 +839,7 @@ function BookingsDashboardContent() {
                 ) : (
                   <div className="space-y-3.5">
                     {Object.entries(viewResponsesBooking.formResponses).map(([key, val]) => (
-                      <div key={key} className="p-3 bg-[#faf7f2]/30 border border-[#e8dcc4] rounded-xl space-y-1">
+                      <div key={key} className="p-3 bg-white/30 border border-[#e8dcc4] rounded-xl space-y-1">
                         <span className="text-xs font-bold text-[#1c1f4a]">{allQuestions[key] || `Question ID: ${key}`}</span>
                         <p className="text-xs text-[#5a5e7a] leading-relaxed">{String(val)}</p>
                       </div>
@@ -884,7 +884,7 @@ function BookingsDashboardContent() {
                   onChange={(e) => setCancelReason(e.target.value)}
                   disabled={actionLoading}
                   placeholder="Specify cancellation details (sent to seeker via WhatsApp)..."
-                  className="w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                  className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
                   required
                 />
               </div>
@@ -895,7 +895,7 @@ function BookingsDashboardContent() {
                   variant="outline"
                   onClick={() => setCancelBooking(null)}
                   disabled={actionLoading}
-                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
                 >
                   Back
                 </Button>
@@ -923,7 +923,7 @@ function BookingsDashboardContent() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50">
+            <AlertDialogCancel className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

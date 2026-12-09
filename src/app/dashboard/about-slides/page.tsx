@@ -352,7 +352,7 @@ function AboutSlidesPageContent() {
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[200px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Slides</Label>
           <div className="relative">
@@ -386,7 +386,7 @@ function AboutSlidesPageContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
           >
             Clear
           </Button>
@@ -453,7 +453,7 @@ function AboutSlidesPageContent() {
                 {slides.map((slide) => (
                   <TableRow
                     key={slide.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors ${
+                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
                       !slide.isActive ? "opacity-60" : ""
                     }`}
                   >
@@ -539,7 +539,7 @@ function AboutSlidesPageContent() {
                 value={formData.tag}
                 onChange={(e) => setFormData({ ...formData, tag: e.target.value })}
                 placeholder="e.g. LIFE SKILLS FACILITATOR"
-                className="bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
+                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={formLoading}
                 required
               />
@@ -553,7 +553,7 @@ function AboutSlidesPageContent() {
                 value={formData.alt}
                 onChange={(e) => setFormData({ ...formData, alt: e.target.value })}
                 placeholder="Description for accessibility (alt attribute)..."
-                className="bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
+                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={formLoading}
               />
             </div>
@@ -568,7 +568,7 @@ function AboutSlidesPageContent() {
                   value={formData.sortOrder}
                   onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })}
                   placeholder="Sort order number..."
-                  className="bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs font-mono"
+                  className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs font-mono"
                   disabled={formLoading}
                   required
                 />
@@ -583,7 +583,7 @@ function AboutSlidesPageContent() {
                   onValueChange={(val) => setFormData({ ...formData, isActive: val === "true" })}
                   disabled={formLoading}
                 >
-                  <SelectTrigger className="w-full bg-[#faf7f2]/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                  <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -598,7 +598,7 @@ function AboutSlidesPageContent() {
               <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide block">
                 Slide Image File
               </Label>
-              <div className="relative border-2 border-dashed border-[#e8dcc4] bg-[#faf7f2]/20 hover:bg-[#faf7f2]/50 transition-all rounded-xl p-4 text-center cursor-pointer">
+              <div className="relative border-2 border-dashed border-[#e8dcc4] bg-white/20 hover:bg-gray-50/50 transition-all rounded-xl p-4 text-center cursor-pointer">
                 <input
                   type="file"
                   accept="image/*"
@@ -622,7 +622,7 @@ function AboutSlidesPageContent() {
                 variant="outline"
                 onClick={() => setModalOpen(false)}
                 disabled={formLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
@@ -652,7 +652,7 @@ function AboutSlidesPageContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">

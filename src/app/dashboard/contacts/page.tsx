@@ -383,7 +383,7 @@ function ContactsCrudPageContent() {
                 {contacts.map((contact) => (
                   <TableRow
                     key={contact.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors ${
+                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
                       contact.isActive ? "bg-[#eaf2eb]/30" : ""
                     }`}
                   >
@@ -538,7 +538,7 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, email: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
 
@@ -558,7 +558,7 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, phone: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
             </div>
@@ -579,7 +579,7 @@ function ContactsCrudPageContent() {
                   setFormData({ ...formData, location: e.target.value })
                 }
                 disabled={formLoading}
-                className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl"
+                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
               />
             </div>
 
@@ -604,7 +604,7 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, instagramLink: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
 
@@ -624,7 +624,7 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, linkedinLink: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
 
@@ -644,7 +644,7 @@ function ContactsCrudPageContent() {
                     setFormData({ ...formData, youtubeLink: e.target.value })
                   }
                   disabled={formLoading}
-                  className="bg-[#faf7f2]/40 border-[#e8dcc4] h-10 rounded-xl"
+                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl"
                 />
               </div>
             </div>
@@ -711,7 +711,7 @@ function ContactsCrudPageContent() {
             </div>
           </div>
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9">
+            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDelete} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">

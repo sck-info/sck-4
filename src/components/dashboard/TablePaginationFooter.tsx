@@ -156,7 +156,7 @@ export default function TablePaginationFooter({
                   compact
                     ? "size-7 rounded-lg text-xs"
                     : "size-8 rounded-lg text-sm",
-                  "border border-[#e8dcc4] bg-[#faf7f2]/30 font-semibold text-[#1c1f4a] hover:bg-[#b86a16]/10 cursor-pointer transition-colors",
+                  "border border-[#e8dcc4] bg-white/30 font-semibold text-[#1c1f4a] hover:bg-[#b86a16]/10 cursor-pointer transition-colors",
                   page === currentPage &&
                     "border-[#b86a16] bg-[#b86a16] text-white hover:bg-[#b86a16]/90 hover:text-white",
                 )}
@@ -177,7 +177,7 @@ export default function TablePaginationFooter({
         value={String(limit)}
         onValueChange={(value) => updatePagination({ limit: value, page: "1" })}
       >
-        <SelectTrigger className="h-9 w-32 rounded-xl border-[#e8dcc4] bg-[#faf7f2]/30 px-3 text-xs font-semibold text-[#1c1f4a] shadow-none cursor-pointer hover:bg-[#b86a16]/5 transition-colors">
+        <SelectTrigger className="h-9 w-32 rounded-xl border-[#e8dcc4] bg-white/30 px-3 text-xs font-semibold text-[#1c1f4a] shadow-none cursor-pointer hover:bg-[#b86a16]/5 transition-colors">
           <span>Showing</span>
           <SelectValue />
         </SelectTrigger>

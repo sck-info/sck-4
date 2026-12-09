@@ -387,7 +387,7 @@ function OfferingInquiriesContent() {
           <Button
             onClick={handleExportCSV}
             disabled={exporting || inquiries.length === 0}
-            className="border border-[#e8dcc4] bg-white hover:bg-[#faf7f2]/50 text-[#1c1f4a] rounded-xl text-xs font-semibold h-9 px-4 cursor-pointer flex items-center gap-2 shadow-xs"
+            className="border border-[#e8dcc4] bg-white hover:bg-gray-50/50 text-[#1c1f4a] rounded-xl text-xs font-semibold h-9 px-4 cursor-pointer flex items-center gap-2 shadow-xs"
           >
             {exporting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -399,7 +399,7 @@ function OfferingInquiriesContent() {
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[200px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
             Search Seeker
@@ -445,7 +445,7 @@ function OfferingInquiriesContent() {
             type="button"
             variant="outline"
             onClick={handleClearFilters}
-            className="flex-1 md:flex-initial h-9 px-3.5 border-[#e8dcc4] text-[#5a5e7a] hover:bg-[#faf7f2]/50 rounded-xl text-xs font-semibold"
+            className="flex-1 md:flex-initial h-9 px-3.5 border-[#e8dcc4] text-[#5a5e7a] hover:bg-gray-50/50 rounded-xl text-xs font-semibold"
           >
             Clear
           </Button>
@@ -467,7 +467,7 @@ function OfferingInquiriesContent() {
           </p>
         </div>
       ) : inquiries.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 border border-dashed border-[#e8dcc4] rounded-2xl bg-[#faf7f2]/10 p-8 text-center">
+        <div className="flex flex-col items-center justify-center py-16 border border-dashed border-[#e8dcc4] rounded-2xl bg-white/10 p-8 text-center">
           <div className="w-12 h-12 rounded-full bg-[#b86a16]/10 flex items-center justify-center text-[#b86a16] mb-3">
             <HelpCircle className="w-6 h-6" />
           </div>
@@ -484,7 +484,7 @@ function OfferingInquiriesContent() {
         <div className="border border-[#e8dcc4] rounded-2xl bg-white overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-[#faf7f2]/60">
+              <TableHeader className="bg-white/60">
                 <TableRow className="border-b border-[#e8dcc4]">
                   <TableHead className="py-3 px-4 text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider">
                     Seeker Details
@@ -515,7 +515,7 @@ function OfferingInquiriesContent() {
                   return (
                     <TableRow
                       key={inquiry.id}
-                      className="border-b border-[#e8dcc4]/50 hover:bg-[#faf7f2]/20 transition-colors"
+                      className="border-b border-[#e8dcc4]/50 hover:bg-gray-50/20 transition-colors"
                     >
                       <TableCell className="py-3 px-4">
                         <div className="flex flex-col">
@@ -634,7 +634,7 @@ function OfferingInquiriesContent() {
                 required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="h-9 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a]"
+                className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a]"
               />
             </div>
 
@@ -648,7 +648,7 @@ function OfferingInquiriesContent() {
                   required
                   value={editPhoneCode}
                   onChange={(e) => setEditPhoneCode(e.target.value)}
-                  className="h-9 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl text-xs font-mono text-[#1c1f4a]"
+                  className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs font-mono text-[#1c1f4a]"
                 />
               </div>
               <div className="col-span-2 space-y-1">
@@ -660,7 +660,7 @@ function OfferingInquiriesContent() {
                   required
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="h-9 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl text-xs font-mono text-[#1c1f4a]"
+                  className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs font-mono text-[#1c1f4a]"
                 />
               </div>
             </div>
@@ -674,7 +674,7 @@ function OfferingInquiriesContent() {
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
                 placeholder="seeker@example.com"
-                className="h-9 bg-[#faf7f2]/50 border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a]"
+                className="h-9 bg-white/50 border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a]"
               />
             </div>
 
@@ -706,7 +706,7 @@ function OfferingInquiriesContent() {
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Log discussion details, seeker questions, or recommendations..."
-                className="w-full p-2.5 bg-[#faf7f2]/50 border border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a] outline-none focus:ring-1 focus:ring-[#b86a16]"
+                className="w-full p-2.5 bg-white/50 border border-[#e8dcc4] rounded-xl text-xs text-[#1c1f4a] outline-none focus:ring-1 focus:ring-[#b86a16]"
               />
             </div>
 
@@ -716,7 +716,7 @@ function OfferingInquiriesContent() {
                 variant="outline"
                 disabled={editLoading}
                 onClick={() => setEditModalOpen(false)}
-                className="h-9 px-4 rounded-xl border-[#e8dcc4] text-[#1c1f4a] text-xs font-semibold hover:bg-[#faf7f2]/50"
+                className="h-9 px-4 rounded-xl border-[#e8dcc4] text-[#1c1f4a] text-xs font-semibold hover:bg-gray-50/50"
               >
                 Cancel
               </Button>
@@ -750,7 +750,7 @@ function OfferingInquiriesContent() {
           <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
             <AlertDialogCancel
               disabled={deleteLoading}
-              className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50 py-2 h-9"
+              className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9"
             >
               Cancel
             </AlertDialogCancel>

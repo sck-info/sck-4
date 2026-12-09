@@ -244,7 +244,7 @@ function FeedbacksPageContent() {
         <p className="text-xs text-[#5a5e7a] mt-1">Review ratings, rewrite submissions into polished testimonials, and toggle landing page visibility.</p>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[200px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Feedback</Label>
           <div className="relative">
@@ -295,7 +295,7 @@ function FeedbacksPageContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
           >
             Clear
           </Button>
@@ -341,7 +341,7 @@ function FeedbacksPageContent() {
                 {feedbacks.map((item) => (
                   <TableRow
                     key={item.id}
-                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-[#faf7f2]/20 transition-colors ${
+                    className={`border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors ${
                       !item.isActive ? "opacity-75" : ""
                     }`}
                   >
@@ -427,7 +427,7 @@ function FeedbacksPageContent() {
                 <span className="font-bold text-[#1c1f4a]">{editingFeedback.subCategoryName}</span>
               </div>
 
-              <div className="p-3 bg-[#faf7f2]/30 border border-[#e8dcc4] rounded-xl text-xs space-y-1.5">
+              <div className="p-3 bg-white/30 border border-[#e8dcc4] rounded-xl text-xs space-y-1.5">
                 <span className="text-[10px] text-[#5a5e7a] block font-bold uppercase">Seeker's raw feedback:</span>
                 <p className="text-[#1c1f4a] leading-relaxed italic">
                   "{editingFeedback.comments || "No comments written."}"
@@ -445,7 +445,7 @@ function FeedbacksPageContent() {
                   onChange={(e) => setFormData({ enhancedFeedback: e.target.value })}
                   disabled={formLoading}
                   placeholder="Rewrite seeker comment into a polished testimonial..."
-                  className="w-full p-3 bg-[#faf7f2]/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
+                  className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16] text-[#1c1f4a]"
                 />
               </div>
 
@@ -455,7 +455,7 @@ function FeedbacksPageContent() {
                   variant="outline"
                   onClick={() => setEditingFeedback(null)}
                   disabled={formLoading}
-                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-[#faf7f2]/40 text-xs font-semibold"
+                  className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
                 >
                   Cancel
                 </Button>
@@ -483,7 +483,7 @@ function FeedbacksPageContent() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-[#faf7f2]/50">
+            <AlertDialogCancel className="border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

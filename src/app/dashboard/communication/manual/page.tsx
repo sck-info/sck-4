@@ -484,7 +484,7 @@ export default function ManualBroadcastPage() {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-[#e8dcc4] hover:border-[#b86a16] bg-[#faf7f2]/10 hover:bg-[#faf7f2]/30 rounded-xl cursor-pointer transition p-4">
+                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-[#e8dcc4] hover:border-[#b86a16] bg-white/10 hover:bg-gray-50/30 rounded-xl cursor-pointer transition p-4">
                         <div className="flex flex-col items-center justify-center text-center">
                           <Upload className="w-6 h-6 text-[#b86a16] mb-1 animate-bounce" />
                           <p className="text-[11px] text-[#1c1f4a] font-bold">

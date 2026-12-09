@@ -460,7 +460,7 @@ function MarqueesDashboardContent() {
         </button>
       </div>
 
-      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-[#faf7f2]/20 rounded-2xl">
+      <div className="flex flex-col md:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
         <div className="flex-1 min-w-[150px] space-y-1 w-full">
           <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider block">
             Search Marquees
@@ -504,7 +504,7 @@ function MarqueesDashboardContent() {
             type="button"
             onClick={handleClearFilters}
             variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-[#faf7f2] text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
+            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 md:flex-none"
           >
             Clear All
           </Button>
@@ -521,7 +521,7 @@ function MarqueesDashboardContent() {
       <div className="bg-white border border-[#e8dcc4] rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader className="bg-[#faf7f2]/50">
+            <TableHeader className="bg-white/50">
               <TableRow className="border-b border-[#e8dcc4]">
                 <TableHead className="py-3.5 px-4 text-xs font-bold text-[#1c1f4a]">
                   Announcement Title
@@ -573,7 +573,7 @@ function MarqueesDashboardContent() {
                   return (
                     <TableRow
                       key={item.id}
-                      className="hover:bg-[#faf7f2]/30 transition-colors"
+                      className="hover:bg-gray-50/30 transition-colors"
                     >
                       <TableCell className="py-3.5 px-4">
                         <div className="font-semibold text-xs text-[#1c1f4a]">
@@ -769,7 +769,7 @@ function MarqueesDashboardContent() {
                     className={`h-7 w-7 rounded-lg text-xs font-bold transition-colors flex items-center justify-center cursor-pointer border ${
                       activeStyles.bold
                         ? "bg-[#1c1f4a] text-white border-[#1c1f4a]"
-                        : "text-[#1c1f4a] hover:bg-[#faf7f2] border-[#e8dcc4]"
+                        : "text-[#1c1f4a] hover:bg-gray-50 border-[#e8dcc4]"
                     }`}
                     title="Bold"
                   >
@@ -781,7 +781,7 @@ function MarqueesDashboardContent() {
                     className={`h-7 w-7 rounded-lg text-xs transition-colors flex items-center justify-center cursor-pointer border ${
                       activeStyles.italic
                         ? "bg-[#1c1f4a] text-white border-[#1c1f4a]"
-                        : "text-[#1c1f4a] hover:bg-[#faf7f2] border-[#e8dcc4]"
+                        : "text-[#1c1f4a] hover:bg-gray-50 border-[#e8dcc4]"
                     }`}
                     title="Italic"
                   >
@@ -793,7 +793,7 @@ function MarqueesDashboardContent() {
                     className={`h-7 w-7 rounded-lg text-xs transition-colors flex items-center justify-center cursor-pointer border ${
                       activeStyles.underline
                         ? "bg-[#1c1f4a] text-white border-[#1c1f4a]"
-                        : "text-[#1c1f4a] hover:bg-[#faf7f2] border-[#e8dcc4]"
+                        : "text-[#1c1f4a] hover:bg-gray-50 border-[#e8dcc4]"
                     }`}
                     title="Underline"
                   >
@@ -815,7 +815,7 @@ function MarqueesDashboardContent() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[#faf7f2]/70 border border-[#e8dcc4]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-white/70 border border-[#e8dcc4]">
               <div className="space-y-1">
                 <Label
                   htmlFor="mq-link"
@@ -884,7 +884,7 @@ function MarqueesDashboardContent() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#faf7f2]/60 border border-[#e8dcc4]">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-white/60 border border-[#e8dcc4]">
               <div className="space-y-0.5 pr-4">
                 <Label
                   htmlFor="mq-active"
@@ -912,7 +912,7 @@ function MarqueesDashboardContent() {
                 type="button"
                 variant="ghost"
                 onClick={() => setModalOpen(false)}
-                className="h-10 px-4 rounded-xl text-xs font-semibold text-[#5a5e7a] hover:bg-[#faf7f2]"
+                className="h-10 px-4 rounded-xl text-xs font-semibold text-[#5a5e7a] hover:bg-gray-50"
               >
                 Cancel
               </Button>
