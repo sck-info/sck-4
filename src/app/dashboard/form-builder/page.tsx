@@ -12,11 +12,8 @@ import {
   Trash2,
   Edit2,
   Loader2,
-  CheckCircle,
   Settings,
-  ArrowUpDown,
   BookOpen,
-  AlertTriangle,
 } from "lucide-react";
 import {
   Table,
@@ -39,12 +36,19 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -54,6 +58,12 @@ import {
 } from "@/components/ui/select";
 import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { OfferingsConfigTabs } from "@/components/dashboard/offerings-config-tabs";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 
 type QuestionRow = {
   id: string;
@@ -532,48 +542,165 @@ function FormBuilderDashboardContent() {
     libFormData.fieldType,
   );
 
-  return (
-    <div className="space-y-8 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Form Questionnaires Builder
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Configure reusable questions pool and link questionnaires to
-            sub-category offerings.
-          </p>
-        </div>
-      </div>
+  const formatTypeLabel = (t: string) => t.replace("_", " ");
 
-      <div className="flex gap-2 border-b border-[#e8dcc4] pb-px overflow-x-auto selection:bg-transparent">
-        <button
-          onClick={() => handleTabChange("library")}
-          className={`py-3 px-5 text-xs font-bold border-b-2 tracking-wide transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === "library"
-              ? "border-[#b86a16] text-[#b86a16] font-extrabold"
-              : "border-transparent text-[#5a5e7a] hover:text-[#1c1f4a] hover:border-[#e8dcc4]"
-          }`}
-        >
-          ✦ Reusable Questions Pool (Library)
-        </button>
-        <button
-          onClick={() => handleTabChange("mapping")}
-          className={`py-3 px-5 text-xs font-bold border-b-2 tracking-wide transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === "mapping"
-              ? "border-[#b86a16] text-[#b86a16] font-extrabold"
-              : "border-transparent text-[#5a5e7a] hover:text-[#1c1f4a] hover:border-[#e8dcc4]"
-          }`}
-        >
-          ✦ Offering Questionnaires Linker
-        </button>
-      </div>
+  const openEditLib = (q: QuestionRow) => {
+    setEditingLib(q);
+    setLibFormData({
+      fieldLabel: q.fieldLabel,
+      fieldType: q.fieldType,
+      optionsRaw: Array.isArray(q.options) ? q.options.join(", ") : "",
+      allowOther: q.allowOther,
+    });
+    setLibModalOpen(true);
+  };
+
+  const filterBar = (searchPlaceholder: string) => (
+    <Card className="gap-0 p-3 sm:p-4">
+      <form
+        className="flex flex-col gap-3 md:flex-row md:items-center"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleApplyFilters();
+        }}
+      >
+        <div className="flex-1">
+          <Input
+            search
+            aria-label="Search label"
+            placeholder={searchPlaceholder}
+            value={tempSearch}
+            onChange={(e) => setTempSearch(e.target.value)}
+            className="w-full"
+          />
+        </div>
+        <div className="w-full md:w-64">
+          <MultiSelectCombobox
+            options={[
+              "short_answer",
+              "long_answer",
+              "number",
+              "single_select",
+              "multi_select",
+              "star_rating",
+              "date",
+              "time",
+              "url",
+            ]}
+            selectedValues={tempFieldTypes}
+            onSelectionChange={setTempFieldTypes}
+            placeholder="Select formats..."
+            formatOptionLabel={(opt) =>
+              opt
+                .split("_")
+                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" ")
+            }
+            width="w-full"
+          />
+        </div>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleClearFilters}
+            className="flex-1 md:flex-none"
+          >
+            Clear
+          </Button>
+          <Button type="submit" className="flex-1 md:flex-none">
+            Apply
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+
+  const libActions = (q: QuestionRow) => (
+    <div className="inline-flex items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => openEditLib(q)}
+        aria-label="Edit question"
+        title="Edit question"
+      >
+        <Edit2 />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setDeleteLibId(q.id)}
+        aria-label="Delete question"
+        title="Delete question"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
+
+  const linkActions = (lq: LinkedQuestionRow) => (
+    <div className="inline-flex items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenEditLink(lq)}
+        aria-label="Edit mapping settings"
+        title="Edit mapping settings"
+      >
+        <Edit2 />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setUnlinkConfirmId(lq.id)}
+        aria-label="Unlink question"
+        title="Unlink question"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
+
+  const optionsText = (q: QuestionRow) =>
+    Array.isArray(q.options) && q.options.length > 0 ? (
+      <span>
+        {q.options.join(", ")} {q.allowOther && "(allow other)"}
+      </span>
+    ) : (
+      <span className="italic">N/A</span>
+    );
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="Form Questionnaires Builder"
+        description="Configure the reusable questions pool and link questionnaires to sub-category offerings."
+      />
+      <OfferingsConfigTabs />
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => handleTabChange(v as "library" | "mapping")}
+        className="mb-4"
+      >
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
+          <TabsTrigger value="library">Reusable Questions Pool (Library)</TabsTrigger>
+          <TabsTrigger value="mapping">Offering Questionnaires Linker</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {activeTab === "library" && (
-        <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-[#e8dcc4]/60 pb-3">
-            <h2 className="text-sm font-bold text-[#1c1f4a] font-display flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#b86a16]" /> Questions Library
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#1c1f4a]">
+              <BookOpen className="size-4 text-[#b86a16]" /> Questions Library
             </h2>
             <Button
               onClick={() => {
@@ -586,377 +713,228 @@ function FormBuilderDashboardContent() {
                 });
                 setLibModalOpen(true);
               }}
-              className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-full h-9.5 px-5 text-xs font-semibold shrink-0 w-full sm:w-auto"
+              className="w-full sm:w-auto"
             >
-              <Plus className="w-3.5 h-3.5 mr-1" /> Create Question
+              <Plus /> Create Question
             </Button>
           </div>
 
-          <div className="bg-white/25 border border-[#e8dcc4]/50 rounded-2xl p-4 shadow-2xs">
-            <div className="flex flex-col md:flex-row md:items-end gap-3.5 w-full">
-              <div className="flex-1 w-full">
-                <Label className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider block mb-1">
-                  Search Label
-                </Label>
-                <Input
-                  search
-                  placeholder="Search questions..."
-                  value={tempSearch}
-                  onChange={(e) => setTempSearch(e.target.value)}
-                  className="w-full border-[#e8dcc4]"
-                />
-              </div>
-              <div className="w-full md:w-64">
-                <Label className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider block mb-1">
-                  Filter Format Type
-                </Label>
-                <MultiSelectCombobox
-                  options={[
-                    "short_answer",
-                    "long_answer",
-                    "number",
-                    "single_select",
-                    "multi_select",
-                    "star_rating",
-                    "date",
-                    "time",
-                    "url",
-                  ]}
-                  selectedValues={tempFieldTypes}
-                  onSelectionChange={setTempFieldTypes}
-                  placeholder="Select formats..."
-                  formatOptionLabel={(opt) =>
-                    opt
-                      .split("_")
-                      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                      .join(" ")
-                  }
-                  width="w-full"
-                />
-              </div>
-              <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
-                <Button
-                  variant="outline"
-                  onClick={handleClearFilters}
-                  className="h-9.5 text-[11px] font-bold border border-[#e8dcc4] text-[#5a5e7a] hover:bg-gray-100/50 rounded-lg cursor-pointer px-4 flex-1 md:flex-initial"
-                >
-                  Clear
-                </Button>
-                <Button
-                  onClick={handleApplyFilters}
-                  className="h-9.5 text-[11px] font-extrabold text-white bg-[#b86a16] hover:bg-[#b86a16]/90 rounded-lg cursor-pointer px-5 shadow-xs flex-1 md:flex-initial"
-                >
-                  Apply
-                </Button>
-              </div>
-            </div>
-          </div>
+          {filterBar("Search questions...")}
 
           {loadingLibrary ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-              <p className="text-xs text-[#5a5e7a]">Loading library...</p>
-            </div>
+            <PageLoader rows={5} />
           ) : questions.length === 0 ? (
-            <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-              <p className="text-xs text-[#5a5e7a]">
-                Questions pool is empty. Click Create Question above to populate
-                reusable fields.
-              </p>
-            </div>
-          ) : (
-            <div className="p-1">
-              <TablePaginationFooter pagination={libPagination} variant="top" />
-              <Table>
-                <TableHeader className="bg-[#1c1f4a]/5">
-                  <TableRow className="border-b border-[#e8dcc4]">
-                    <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs">
-                      Field Label
-                    </TableHead>
-                    <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs">
-                      Input Format Type
-                    </TableHead>
-                    <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs">
-                      Select options list
-                    </TableHead>
-                    <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs text-right">
-                      Actions
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {questions.map((q) => (
-                    <TableRow
-                      key={q.id}
-                      className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
-                    >
-                      <TableCell className="py-2.5 px-3 text-xs font-semibold text-[#1c1f4a]">
-                        {q.fieldLabel}
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-xs">
-                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-white/80 border border-[#e8dcc4] text-[#b86a16] uppercase">
-                          {q.fieldType.replace("_", " ")}
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-xs text-[#5a5e7a] max-w-[250px] truncate">
-                        {Array.isArray(q.options) && q.options.length > 0 ? (
-                          <span>
-                            {q.options.join(", ")}{" "}
-                            {q.allowOther && "(allow other)"}
-                          </span>
-                        ) : (
-                          <span className="text-[#9396ae] italic">N/A</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-right">
-                        <div className="inline-flex gap-1.5">
-                          <button
-                            onClick={() => {
-                              setEditingLib(q);
-                              setLibFormData({
-                                fieldLabel: q.fieldLabel,
-                                fieldType: q.fieldType,
-                                optionsRaw: Array.isArray(q.options)
-                                  ? q.options.join(", ")
-                                  : "",
-                                allowOther: q.allowOther,
-                              });
-                              setLibModalOpen(true);
-                            }}
-                            className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] rounded-lg border border-transparent hover:border-[#b86a16]/30 transition-all cursor-pointer"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteLibId(q.id)}
-                            className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] rounded-lg border border-transparent hover:border-[#c4796a]/30 transition-all cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <TablePaginationFooter
-                pagination={libPagination}
-                variant="bottom"
+            <Card>
+              <EmptyState
+                icon={HelpCircle}
+                title="Questions pool is empty"
+                description="Click Create Question above to populate reusable fields."
               />
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              <TablePaginationFooter pagination={libPagination} variant="top" />
+
+              <Card className="hidden gap-0 overflow-hidden py-0 md:block">
+                <Table>
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      <TableHead className="px-4">Field Label</TableHead>
+                      <TableHead>Input Format Type</TableHead>
+                      <TableHead>Select options list</TableHead>
+                      <TableHead className="pr-4 text-right">
+                        <span className="sr-only">Actions</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {questions.map((q) => (
+                      <TableRow key={q.id}>
+                        <TableCell className="whitespace-normal break-words px-4 py-3 text-sm font-medium">
+                          {q.fieldLabel}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="uppercase">
+                            {formatTypeLabel(q.fieldType)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="max-w-[250px] truncate text-sm text-muted-foreground">
+                          {optionsText(q)}
+                        </TableCell>
+                        <TableCell className="pr-4 text-right">
+                          {libActions(q)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+
+              <div className="grid gap-3 md:hidden">
+                {questions.map((q) => (
+                  <Card key={q.id} className="gap-3 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 break-words text-sm font-medium">
+                        {q.fieldLabel}
+                      </p>
+                      {libActions(q)}
+                    </div>
+                    <div>
+                      <Badge variant="outline" className="uppercase">
+                        {formatTypeLabel(q.fieldType)}
+                      </Badge>
+                    </div>
+                    <p className="break-words text-xs text-muted-foreground">
+                      {optionsText(q)}
+                    </p>
+                  </Card>
+                ))}
+              </div>
+
+              <TablePaginationFooter pagination={libPagination} variant="bottom" />
             </div>
           )}
         </div>
       )}
 
       {activeTab === "mapping" && (
-        <div className="space-y-5">
-          <div className="bg-white border border-[#e8dcc4]/60 p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1 w-full sm:w-auto flex-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Select Offering Sub-Category
-              </Label>
-              <Select
-                value={selectedSubId}
-                onValueChange={handleSubCategoryChange}
-              >
-                <SelectTrigger className="w-full sm:w-[320px] h-10 border-[#e8dcc4] bg-white/30 text-xs font-semibold text-[#1c1f4a] flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
-                  <SelectValue placeholder="Select offering..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {subCategories.map((sub) => (
-                    <SelectItem
-                      key={sub.id}
-                      value={sub.id}
-                      className="whitespace-normal break-words py-2 text-xs"
-                    >
-                      {sub.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {selectedSubId && (
-              <Button
-                onClick={() => {
-                  const maxOrder = linkedQuestions.length > 0 ? Math.max(...linkedQuestions.map(q => q.sortOrder)) : 0;
-                  setLinkFormData({
-                    questionId: "",
-                    isRequired: true,
-                    sortOrder: maxOrder + 10,
-                  });
-                  setLinkModalOpen(true);
-                }}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-full h-10 px-5 text-xs font-semibold sm:mt-5 shrink-0 w-full sm:w-auto"
-              >
-                <Plus className="w-3.5 h-3.5 mr-1" /> Add Question to Form
-              </Button>
-            )}
-          </div>
-
-          {selectedSubId && (
-            <div className="bg-white/25 border border-[#e8dcc4]/50 rounded-2xl p-4 shadow-2xs">
-              <div className="flex flex-col md:flex-row md:items-end gap-3.5 w-full">
-                <div className="flex-1 w-full">
-                  <Label className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider block mb-1">
-                    Search Label
-                  </Label>
-                  <Input
-                    search
-                    placeholder="Search linked questions..."
-                    value={tempSearch}
-                    onChange={(e) => setTempSearch(e.target.value)}
-                    className="w-full border-[#e8dcc4]"
-                  />
-                </div>
-                <div className="w-full md:w-64">
-                  <Label className="text-[10px] font-bold text-[#1c1f4a] uppercase tracking-wider block mb-1">
-                    Filter Format Type
-                  </Label>
-                  <MultiSelectCombobox
-                    options={[
-                      "short_answer",
-                      "long_answer",
-                      "number",
-                      "single_select",
-                      "multi_select",
-                      "star_rating",
-                      "date",
-                      "time",
-                      "url",
-                    ]}
-                    selectedValues={tempFieldTypes}
-                    onSelectionChange={setTempFieldTypes}
-                    placeholder="Select formats..."
-                    formatOptionLabel={(opt) =>
-                      opt
-                        .split("_")
-                        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                        .join(" ")
-                    }
-                    width="w-full"
-                  />
-                </div>
-                <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
-                  <Button
-                    variant="outline"
-                    onClick={handleClearFilters}
-                    className="h-9.5 text-[11px] font-bold border border-[#e8dcc4] text-[#5a5e7a] hover:bg-gray-100/50 rounded-lg cursor-pointer px-4 flex-1 md:flex-initial"
-                  >
-                    Clear
-                  </Button>
-                  <Button
-                    onClick={handleApplyFilters}
-                    className="h-9.5 text-[11px] font-extrabold text-white bg-[#b86a16] hover:bg-[#b86a16]/90 rounded-lg cursor-pointer px-5 shadow-xs flex-1 md:flex-initial"
-                  >
-                    Apply
-                  </Button>
-                </div>
+        <div className="space-y-4">
+          <Card className="gap-0 p-4">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="w-full flex-1 space-y-1.5 sm:w-auto">
+                <Label>Select Offering Sub-Category</Label>
+                <Select
+                  value={selectedSubId}
+                  onValueChange={handleSubCategoryChange}
+                >
+                  <SelectTrigger className="h-auto min-h-9 w-full whitespace-normal text-left sm:w-[320px] [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
+                    <SelectValue placeholder="Select offering..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subCategories.map((sub) => (
+                      <SelectItem
+                        key={sub.id}
+                        value={sub.id}
+                        className="whitespace-normal break-words py-2"
+                      >
+                        {sub.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
+
+              {selectedSubId && (
+                <Button
+                  onClick={() => {
+                    const maxOrder =
+                      linkedQuestions.length > 0
+                        ? Math.max(...linkedQuestions.map((q) => q.sortOrder))
+                        : 0;
+                    setLinkFormData({
+                      questionId: "",
+                      isRequired: true,
+                      sortOrder: maxOrder + 10,
+                    });
+                    setLinkModalOpen(true);
+                  }}
+                  className="w-full shrink-0 sm:w-auto"
+                >
+                  <Plus /> Add Question to Form
+                </Button>
+              )}
             </div>
-          )}
+          </Card>
+
+          {selectedSubId && filterBar("Search linked questions...")}
 
           {selectedSubId && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Settings className="w-4 h-4 text-[#b86a16]" />
-                <h4 className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider">
-                  Form Questions Sequence &amp; Requirements
-                </h4>
-              </div>
+              <h3 className="flex items-center gap-2 font-display text-base font-semibold text-[#1c1f4a]">
+                <Settings className="size-4 text-[#b86a16]" />
+                Form Questions Sequence &amp; Requirements
+              </h3>
 
               {loadingLinked ? (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <Loader2 className="w-6 h-6 text-[#b86a16] animate-spin mb-2" />
-                  <p className="text-[11px] text-[#5a5e7a]">
-                    Retrieving linked questions...
-                  </p>
-                </div>
+                <PageLoader rows={4} />
               ) : linkedQuestions.length === 0 ? (
-                <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-8 rounded-2xl text-center">
-                  <p className="text-xs text-[#5a5e7a]">
-                    This form has no linked questions. It will only collect
-                    standard credentials (Name, Email, Phone).
-                  </p>
-                </div>
+                <Card>
+                  <EmptyState
+                    icon={HelpCircle}
+                    title="No linked questions"
+                    description="This form has no linked questions. It will only collect standard credentials (Name, Email, Phone)."
+                  />
+                </Card>
               ) : (
                 <div className="space-y-4">
                   <TablePaginationFooter
                     pagination={linkedPagination}
                     variant="top"
                   />
-                  <div className="bg-white border border-[#e8dcc4]/60 rounded-2xl overflow-hidden shadow-sm p-1">
+
+                  <Card className="hidden gap-0 overflow-hidden py-0 md:block">
                     <Table>
-                      <TableHeader className="bg-[#1c1f4a]/5">
-                        <TableRow className="border-b border-[#e8dcc4]">
-                          <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs">
-                            Field Label
-                          </TableHead>
-                          <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs">
-                            Type
-                          </TableHead>
-                          <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs">
-                            Is Required?
-                          </TableHead>
-                          <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs">
-                            Layout Order Weight
-                          </TableHead>
-                          <TableHead className="py-2.5 px-3 font-bold text-[#1c1f4a] text-xs text-right">
-                            Actions
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead className="px-4">Field Label</TableHead>
+                          <TableHead>Type</TableHead>
+                          <TableHead>Is Required?</TableHead>
+                          <TableHead>Layout Order Weight</TableHead>
+                          <TableHead className="pr-4 text-right">
+                            <span className="sr-only">Actions</span>
                           </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {linkedQuestions.map((lq) => (
-                          <TableRow
-                            key={lq.id}
-                            className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
-                          >
-                            <TableCell className="py-2.5 px-3 text-xs font-semibold text-[#1c1f4a] whitespace-normal break-words max-w-[400px]">
+                          <TableRow key={lq.id}>
+                            <TableCell className="max-w-[400px] whitespace-normal break-words px-4 py-3 text-sm font-medium">
                               {lq.fieldLabel}
                             </TableCell>
-                            <TableCell className="py-2.5 px-3 text-xs">
-                              <span className="text-[10px] text-[#5a5e7a] uppercase font-mono">
-                                {lq.fieldType.replace("_", " ")}
-                              </span>
+                            <TableCell className="text-xs uppercase text-muted-foreground">
+                              {formatTypeLabel(lq.fieldType)}
                             </TableCell>
-                            <TableCell className="py-2.5 px-3 text-xs">
-                              <span
-                                className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide border ${
-                                  lq.isRequired
-                                    ? "bg-[#c4796a]/10 border-[#c4796a]/25 text-[#c4796a]"
-                                    : "bg-gray-100 border-gray-200 text-gray-400"
-                                }`}
-                              >
+                            <TableCell>
+                              <StatusBadge tone={lq.isRequired ? "danger" : "neutral"}>
                                 {lq.isRequired ? "Required" : "Optional"}
-                              </span>
+                              </StatusBadge>
                             </TableCell>
-                            <TableCell className="py-2.5 px-3 text-xs font-bold text-[#1c1f4a] font-mono">
+                            <TableCell className="font-mono text-sm">
                               {lq.sortOrder}
                             </TableCell>
-                            <TableCell className="py-2.5 px-3 text-right">
-                              <div className="inline-flex gap-1.5">
-                                <button
-                                  onClick={() => handleOpenEditLink(lq)}
-                                  className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] rounded-lg border border-transparent hover:border-[#b86a16]/30 transition-all cursor-pointer"
-                                  title="Edit Mapping Settings"
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => setUnlinkConfirmId(lq.id)}
-                                  className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] rounded-lg border border-transparent hover:border-[#c4796a]/30 transition-all cursor-pointer"
-                                  title="Unlink Question"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
+                            <TableCell className="pr-4 text-right">
+                              {linkActions(lq)}
                             </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
                     </Table>
+                  </Card>
+
+                  <div className="grid gap-3 md:hidden">
+                    {linkedQuestions.map((lq) => (
+                      <Card key={lq.id} className="gap-3 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="min-w-0 break-words text-sm font-medium">
+                            {lq.fieldLabel}
+                          </p>
+                          {linkActions(lq)}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs uppercase text-muted-foreground">
+                            {formatTypeLabel(lq.fieldType)}
+                          </span>
+                          <StatusBadge tone={lq.isRequired ? "danger" : "neutral"}>
+                            {lq.isRequired ? "Required" : "Optional"}
+                          </StatusBadge>
+                          <span className="text-xs text-muted-foreground">
+                            Order: <span className="font-mono">{lq.sortOrder}</span>
+                          </span>
+                        </div>
+                      </Card>
+                    ))}
                   </div>
+
                   <TablePaginationFooter
                     pagination={linkedPagination}
                     variant="bottom"
@@ -970,20 +948,20 @@ function FormBuilderDashboardContent() {
 
       <Dialog open={libModalOpen} onOpenChange={setLibModalOpen}>
         <DialogContent className="sm:max-w-[450px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-4 rounded-t-3xl">
-            <DialogTitle className="text-white text-md font-bold">
-              {editingLib
-                ? "Edit Question Pool details"
-                : "Add Library Question"}
+          <DialogHeader>
+            <DialogTitle>
+              {editingLib ? "Edit Question Pool details" : "Add Library Question"}
             </DialogTitle>
+            <DialogDescription>
+              Reusable question that can be linked to any offering form.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleLibSubmit} className="space-y-4 mt-2">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Question Field Label / Text
-              </Label>
+          <form onSubmit={handleLibSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="lib-label">Question Field Label / Text</Label>
               <Input
+                id="lib-label"
                 value={libFormData.fieldLabel}
                 onChange={(e) =>
                   setLibFormData({ ...libFormData, fieldLabel: e.target.value })
@@ -991,14 +969,11 @@ function FormBuilderDashboardContent() {
                 placeholder="e.g. Do you have any chronic spinal injuries?"
                 required
                 disabled={libFormLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Answer Format Type
-              </Label>
+            <div className="space-y-1.5">
+              <Label>Answer Format Type</Label>
               <Select
                 value={libFormData.fieldType}
                 onValueChange={(val) =>
@@ -1006,16 +981,12 @@ function FormBuilderDashboardContent() {
                 }
                 disabled={libFormLoading}
               >
-                <SelectTrigger className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full">
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="short_answer">
-                    Short Text Answer
-                  </SelectItem>
-                  <SelectItem value="long_answer">
-                    Paragraph/Long Answer
-                  </SelectItem>
+                  <SelectItem value="short_answer">Short Text Answer</SelectItem>
+                  <SelectItem value="long_answer">Paragraph/Long Answer</SelectItem>
                   <SelectItem value="number">Number input</SelectItem>
                   <SelectItem value="single_select">
                     Single Select (Dropdown)
@@ -1023,9 +994,7 @@ function FormBuilderDashboardContent() {
                   <SelectItem value="multi_select">
                     Multi Select (Checkboxes)
                   </SelectItem>
-                  <SelectItem value="star_rating">
-                    1 to 5 Star Rating
-                  </SelectItem>
+                  <SelectItem value="star_rating">1 to 5 Star Rating</SelectItem>
                   <SelectItem value="date">Date Picker</SelectItem>
                   <SelectItem value="time">Time Picker</SelectItem>
                   <SelectItem value="url">URL Link input</SelectItem>
@@ -1034,13 +1003,12 @@ function FormBuilderDashboardContent() {
             </div>
 
             {showOptionsField && (
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Options List (Comma-separated)
-                </Label>
-                <textarea
+              <div className="space-y-1.5">
+                <Label htmlFor="lib-options">Options List (Comma-separated)</Label>
+                <Textarea
+                  id="lib-options"
                   value={libFormData.optionsRaw}
-                  onChange={(e: any) =>
+                  onChange={(e) =>
                     setLibFormData({
                       ...libFormData,
                       optionsRaw: e.target.value,
@@ -1049,73 +1017,59 @@ function FormBuilderDashboardContent() {
                   placeholder="e.g. Yes, No, Not sure"
                   required
                   disabled={libFormLoading}
-                  className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
                 />
               </div>
             )}
 
             {showOptionsField && (
-              <div className="flex items-center gap-2.5 pt-1">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2.5">
+                <Checkbox
                   id="allowOther"
                   checked={libFormData.allowOther}
-                  onChange={(e) =>
+                  onCheckedChange={(checked) =>
                     setLibFormData({
                       ...libFormData,
-                      allowOther: e.target.checked,
+                      allowOther: checked === true,
                     })
                   }
                   disabled={libFormLoading}
-                  className="w-4 h-4 text-[#b86a16] border-[#e8dcc4] rounded accent-[#b86a16]"
                 />
-                <Label
-                  htmlFor="allowOther"
-                  className="text-xs font-semibold text-[#1c1f4a] cursor-pointer"
-                >
+                <Label htmlFor="allowOther" className="cursor-pointer">
                   Include &quot;Other&quot; option to write-in details
                 </Label>
               </div>
             )}
 
-            <div className="flex justify-end gap-3 border-t border-[#e8dcc4]/60 pt-4">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setLibModalOpen(false)}
                 disabled={libFormLoading}
-                className="h-10 px-5 rounded-full border border-[#e8dcc4] text-[#5a5e7a]"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={libFormLoading}
-                className="h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs"
-              >
-                {libFormLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                ) : null}{" "}
+              <Button type="submit" disabled={libFormLoading}>
+                {libFormLoading && <Loader2 className="animate-spin" />}
                 Save Details
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <Dialog open={linkModalOpen} onOpenChange={setLinkModalOpen}>
         <DialogContent className="sm:max-w-[450px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-4 rounded-t-3xl">
-            <DialogTitle className="text-white text-md font-bold">
-              Link Library Question
-            </DialogTitle>
+          <DialogHeader>
+            <DialogTitle>Link Library Question</DialogTitle>
+            <DialogDescription>
+              Add a question from the library to this offering form.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleLinkSubmit} className="space-y-4 mt-2">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Select Question
-              </Label>
+          <form onSubmit={handleLinkSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Select Question</Label>
               <Select
                 value={linkFormData.questionId}
                 onValueChange={(val) =>
@@ -1123,7 +1077,7 @@ function FormBuilderDashboardContent() {
                 }
                 disabled={linkLoading}
               >
-                <SelectTrigger className="bg-white/40 border-[#e8dcc4] h-auto min-h-10 py-2.5 rounded-xl text-xs w-full flex items-center justify-between text-left whitespace-normal [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
+                <SelectTrigger className="h-auto min-h-9 w-full whitespace-normal text-left [&>span]:line-clamp-none [&>span]:block [&>span]:w-full">
                   <SelectValue placeholder="Choose a library question..." />
                 </SelectTrigger>
                 <SelectContent showSearch={true}>
@@ -1133,7 +1087,7 @@ function FormBuilderDashboardContent() {
                       <SelectItem
                         key={q.id}
                         value={q.id}
-                        className="whitespace-normal break-words py-2 text-xs"
+                        className="whitespace-normal break-words py-2"
                       >
                         {q.fieldLabel} ({q.fieldType.replace("_", " ")})
                       </SelectItem>
@@ -1142,12 +1096,11 @@ function FormBuilderDashboardContent() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 items-center">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Layout Order Weight
-                </Label>
+            <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="link-order">Layout Order Weight</Label>
                 <Input
+                  id="link-order"
                   type="text"
                   value={linkFormData.sortOrder === 0 ? "" : linkFormData.sortOrder}
                   onChange={(e) => {
@@ -1159,86 +1112,75 @@ function FormBuilderDashboardContent() {
                   }}
                   required
                   disabled={linkLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
-              <div className="flex items-center gap-2.5 pt-6">
-                <input
-                  type="checkbox"
+              <div className="flex h-9 items-center gap-2.5">
+                <Checkbox
                   id="linkRequired"
                   checked={linkFormData.isRequired}
-                  onChange={(e) =>
+                  onCheckedChange={(checked) =>
                     setLinkFormData({
                       ...linkFormData,
-                      isRequired: e.target.checked,
+                      isRequired: checked === true,
                     })
                   }
                   disabled={linkLoading}
-                  className="w-4 h-4 text-[#b86a16] border-[#e8dcc4] rounded accent-[#b86a16]"
                 />
-                <Label
-                  htmlFor="linkRequired"
-                  className="text-xs font-semibold text-[#1c1f4a] cursor-pointer"
-                >
+                <Label htmlFor="linkRequired" className="cursor-pointer">
                   Is Required field?
                 </Label>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 border-t border-[#e8dcc4]/60 pt-4">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setLinkModalOpen(false)}
                 disabled={linkLoading}
-                className="h-10 px-5 rounded-full border border-[#e8dcc4] text-[#5a5e7a]"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={linkLoading}
-                className="h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs"
-              >
-                {linkLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                ) : null}{" "}
+              <Button type="submit" disabled={linkLoading}>
+                {linkLoading && <Loader2 className="animate-spin" />}
                 Link Question
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <Dialog open={editLinkModalOpen} onOpenChange={setEditLinkModalOpen}>
         <DialogContent className="sm:max-w-[450px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-4 rounded-t-3xl">
-            <DialogTitle className="text-white text-md font-bold">
-              Edit Mapping Settings
-            </DialogTitle>
+          <DialogHeader>
+            <DialogTitle>Edit Mapping Settings</DialogTitle>
+            <DialogDescription>
+              Change how this question appears on the offering form.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleEditLinkSubmit} className="space-y-4 mt-2">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Question (Read-Only)
-              </Label>
+          <form onSubmit={handleEditLinkSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-link-question">Question (Read-Only)</Label>
               <Input
+                id="edit-link-question"
                 value={editingLink?.fieldLabel || ""}
                 readOnly
                 disabled
-                className="bg-gray-100 border-[#e8dcc4] h-10 rounded-xl text-xs text-gray-500 font-semibold cursor-not-allowed"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4 items-center">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                  Layout Order Weight
-                </Label>
+            <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-link-order">Layout Order Weight</Label>
                 <Input
+                  id="edit-link-order"
                   type="text"
-                  value={editLinkFormData.sortOrder === 0 ? "" : editLinkFormData.sortOrder}
+                  value={
+                    editLinkFormData.sortOrder === 0
+                      ? ""
+                      : editLinkFormData.sortOrder
+                  }
                   onChange={(e) => {
                     const val = e.target.value;
                     setEditLinkFormData({
@@ -1248,145 +1190,85 @@ function FormBuilderDashboardContent() {
                   }}
                   required
                   disabled={editLinkLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
-              <div className="flex items-center gap-2.5 pt-6">
-                <input
-                  type="checkbox"
+              <div className="flex h-9 items-center gap-2.5">
+                <Checkbox
                   id="editLinkRequired"
                   checked={editLinkFormData.isRequired}
-                  onChange={(e) =>
+                  onCheckedChange={(checked) =>
                     setEditLinkFormData({
                       ...editLinkFormData,
-                      isRequired: e.target.checked,
+                      isRequired: checked === true,
                     })
                   }
                   disabled={editLinkLoading}
-                  className="w-4 h-4 text-[#b86a16] border-[#e8dcc4] rounded accent-[#b86a16] cursor-pointer"
                 />
-                <Label
-                  htmlFor="editLinkRequired"
-                  className="text-xs font-semibold text-[#1c1f4a] cursor-pointer"
-                >
+                <Label htmlFor="editLinkRequired" className="cursor-pointer">
                   Is Required field?
                 </Label>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 border-t border-[#e8dcc4]/60 pt-4">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setEditLinkModalOpen(false)}
                 disabled={editLinkLoading}
-                className="h-10 px-5 rounded-full border border-[#e8dcc4] text-[#5a5e7a]"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={editLinkLoading}
-                className="h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs"
-              >
-                {editLinkLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                ) : null}{" "}
+              <Button type="submit" disabled={editLinkLoading}>
+                {editLinkLoading && <Loader2 className="animate-spin" />}
                 Save Settings
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={deleteLibId !== null} onOpenChange={(open) => !open && setDeleteLibId(null)}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete Question</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure? This will delete the question from the pool and UNLINK it from ALL sub-category forms!
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDeleteLib} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete
-            </AlertDialogAction>
+      <ConfirmDialog
+        open={deleteLibId !== null}
+        onOpenChange={(open) => !open && setDeleteLibId(null)}
+        tone="destructive"
+        title="Delete Question"
+        description="Are you sure? This will delete the question from the pool and UNLINK it from ALL sub-category forms!"
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDeleteLib}
+      />
+
+      <ConfirmDialog
+        open={unlinkConfirmId !== null}
+        onOpenChange={(open) => !open && setUnlinkConfirmId(null)}
+        tone="destructive"
+        title="Unlink Question"
+        description="Are you sure you want to remove this question from this offering form? Responses already submitted by users will remain archived."
+        confirmLabel="Unlink"
+        onConfirm={handleConfirmUnlink}
+      />
+
+      <AlertDialog
+        open={!!blockedDeleteReason}
+        onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deletion Blocked</AlertDialogTitle>
+            <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <AlertDialog open={unlinkConfirmId !== null} onOpenChange={(open) => !open && setUnlinkConfirmId(null)}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Unlink Question</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to remove this question from this offering form? Responses already submitted by users will remain archived.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmUnlink} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Unlink
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 }
 
 export default function FormBuilderDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading form builder console...
-          </p>
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={5} />}>
       <FormBuilderDashboardContent />
     </Suspense>
   );

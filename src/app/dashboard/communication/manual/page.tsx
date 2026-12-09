@@ -169,7 +169,7 @@ export default function ManualBroadcastPage() {
       .map((u) => u.phone as string);
     const typedPhones = customPhones
       .split(",")
-      .map((p) => p.replace(/D/g, ""))
+      .map((p) => p.replace(/\D/g, ""))
       .filter(Boolean);
     return Array.from(new Set([...selectedPhones, ...typedPhones]));
   }, [users, selectedUserIds, customPhones]);

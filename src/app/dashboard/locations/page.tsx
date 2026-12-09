@@ -6,16 +6,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import TablePaginationFooter from "@/components/dashboard/TablePaginationFooter";
 import { type PaginationMeta, DEFAULT_PAGE_LIMIT } from "@/lib/pagination";
 import { getJsonOrError } from "@/lib/utils";
-import {
-  MapPin,
-  Plus,
-  Trash2,
-  Edit2,
-  Loader2,
-  AlertCircle,
-  Search,
-  AlertTriangle,
-} from "lucide-react";
+import { MapPin, Plus, Trash2, Pencil, Loader2, Search } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -26,7 +17,6 @@ import {
 } from "@/components/ui/table";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -37,10 +27,13 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -51,6 +44,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { OfferingsConfigTabs } from "@/components/dashboard/offerings-config-tabs";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 
 type LocationRow = {
   id: string;
@@ -250,203 +249,210 @@ function LocationsDashboardContent() {
     }
   };
 
-  return (
-    <div className="space-y-6 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">
-            Session Locations
-          </h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">
-            Configure physical locations, online Zoom meeting integrations, and
-            custom slots formats.
-          </p>
-        </div>
-        <Button
-          onClick={handleOpenAddLoc}
-          className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-full h-9 px-5 text-xs font-semibold shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5 mr-1" /> Add Location
-        </Button>
-      </div>
+  const hasFilters = !!searchQuery || typeFilter !== "all";
 
-      <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-        <div className="flex-1 min-w-[200px] space-y-1 w-full">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Search Locations
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
+  const typeBadge = (loc: LocationRow) => (
+    <StatusBadge
+      tone={loc.type === "online" ? "info" : "success"}
+      className="capitalize"
+    >
+      {loc.type}
+    </StatusBadge>
+  );
+
+  const urlLink = (loc: LocationRow) => (
+    <a
+      href={loc.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="break-all text-sm text-[#b86a16] underline-offset-2 hover:underline"
+    >
+      {loc.url}
+    </a>
+  );
+
+  const rowActions = (loc: LocationRow) => (
+    <div className="inline-flex items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => handleOpenEditLoc(loc)}
+        aria-label="Edit location"
+        title="Edit location"
+      >
+        <Pencil />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setDeleteLocId(loc.id)}
+        aria-label="Delete location"
+        title="Delete location"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
+
+  return (
+    <div className="w-full">
+      <PageHeader
+        title="Session Locations"
+        description="Configure physical locations, online Zoom meeting integrations, and custom slots formats."
+        actions={
+          <Button onClick={handleOpenAddLoc}>
+            <Plus /> Add location
+          </Button>
+        }
+      />
+      <OfferingsConfigTabs />
+
+      <Card className="mb-4 gap-0 p-3 sm:p-4">
+        <form
+          className="flex flex-col gap-3 md:flex-row md:items-center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleApplyFilters();
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              type="text"
+              type="search"
+              aria-label="Search locations"
               placeholder="Search by name..."
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
+              className="pl-9"
             />
           </div>
-        </div>
-
-        <div className="w-full sm:w-48 space-y-1">
-          <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">
-            Format Type
-          </Label>
           <Select value={localType} onValueChange={setLocalType}>
-            <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-              <SelectValue placeholder="All Format Types" />
+            <SelectTrigger className="w-full md:w-48" aria-label="Filter by format type">
+              <SelectValue placeholder="All format types" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Format Types</SelectItem>
+              <SelectItem value="all">All format types</SelectItem>
               <SelectItem value="offline">Offline</SelectItem>
               <SelectItem value="online">Online</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            type="button"
-            onClick={handleClearFilters}
-            variant="outline"
-            className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApplyFilters}
-            className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-          >
-            Apply
-          </Button>
-        </div>
-      </div>
+          <div className="flex gap-2">
+            {hasFilters && (
+              <Button type="button" variant="ghost" onClick={handleClearFilters}>
+                Clear
+              </Button>
+            )}
+            <Button type="submit" className="flex-1 md:flex-none">
+              <Search /> Search
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {loadingLoc ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a] font-medium">
-            Loading session locations...
-          </p>
-        </div>
+        <PageLoader rows={5} />
       ) : locations.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-16 rounded-[2rem] text-center">
-          <MapPin className="w-12 h-12 text-[#9396ae] mx-auto mb-4" />
-          <h3 className="text-md font-bold text-[#1c1f4a] font-display">
-            No locations found
-          </h3>
-          <p className="text-xs text-[#5a5e7a] mt-1 max-w-sm mx-auto">
-            Try adjusting your search query or format type filters to find
-            locations.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={MapPin}
+            title="No locations found"
+            description="Try adjusting your search query or format type filters to find locations."
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-4">
           <TablePaginationFooter pagination={locPagination} variant="top" />
-          <div className="bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs">
+
+          {/* Desktop table */}
+          <Card className="hidden gap-0 overflow-hidden py-0 md:block">
             <Table>
-              <TableHeader className="bg-[#1c1f4a]/5">
-                <TableRow className="border-b border-[#e8dcc4]">
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Name
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    Type
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">
-                    URL / Map Pin
-                  </TableHead>
-                  <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">
-                    Actions
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="px-4">Name</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>URL / Map pin</TableHead>
+                  <TableHead className="pr-4 text-right">
+                    <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {locations.map((loc) => (
-                  <TableRow
-                    key={loc.id}
-                    className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors"
-                  >
-                    <TableCell className="py-3 px-4 text-xs font-semibold text-[#1c1f4a]">
+                  <TableRow key={loc.id}>
+                    <TableCell className="px-4 py-3 text-sm font-medium">
                       {loc.name}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase ${
-                          loc.type === "online"
-                            ? "bg-[#b86a16]/10 text-[#b86a16]"
-                            : "bg-[#6b8f71]/15 text-[#6b8f71]"
-                        }`}
-                      >
-                        {loc.type}
-                      </span>
+                    <TableCell>{typeBadge(loc)}</TableCell>
+                    <TableCell className="max-w-[300px] truncate">
+                      {urlLink(loc)}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs max-w-[300px] truncate text-[#5a5e7a] font-mono">
-                      <a
-                        href={loc.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-[#b86a16] underline display-block"
-                      >
-                        {loc.url}
-                      </a>
-                    </TableCell>
-                    <TableCell className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-1.5">
-                        <button
-                          onClick={() => handleOpenEditLoc(loc)}
-                          className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] border border-transparent hover:border-[#b86a16]/30 rounded-xl transition-all cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteLocId(loc.id)}
-                          className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] border border-transparent hover:border-[#c4796a]/30 rounded-xl transition-all cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                    <TableCell className="pr-4 text-right">
+                      {rowActions(loc)}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </Card>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {locations.map((loc) => (
+              <Card key={loc.id} className="gap-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-medium">{loc.name}</p>
+                    {typeBadge(loc)}
+                  </div>
+                  {rowActions(loc)}
+                </div>
+                <div className="min-w-0">{urlLink(loc)}</div>
+              </Card>
+            ))}
           </div>
+
           <TablePaginationFooter pagination={locPagination} variant="bottom" />
         </div>
       )}
 
       <Dialog open={locModalOpen} onOpenChange={setLocModalOpen}>
-        <DialogContent className="sm:max-w-[450px] border border-[#e8dcc4] bg-white rounded-2xl overflow-hidden p-0 shadow-lg font-sans">
-          <DialogHeader className="bg-[#1c1f4a] text-white p-5">
-            <DialogTitle className="text-white text-sm font-bold">
-              {editingLoc ? "Edit Session Location" : "Add Session Location"}
+        <DialogContent className="sm:max-w-[450px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingLoc ? "Edit session location" : "Add session location"}
             </DialogTitle>
+            <DialogDescription>
+              Physical venue or online meeting link used for session slots.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleLocSubmit} className="p-6 space-y-4">
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Location Name
-              </Label>
+          <form onSubmit={handleLocSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="loc-name">Location name</Label>
               <Input
+                id="loc-name"
                 value={locFormData.name}
                 onChange={(e) =>
                   setLocFormData({ ...locFormData, name: e.target.value })
                 }
                 placeholder="e.g. Hyderabad Hitech City / Skype Virtual Room"
-                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={locFormLoading}
                 required
               />
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                Format Type
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="loc-type">Format type</Label>
               <Select
                 value={locFormData.type}
                 onValueChange={(val) =>
@@ -457,7 +463,7 @@ function LocationsDashboardContent() {
                 }
                 disabled={locFormLoading}
               >
-                <SelectTrigger className="w-full bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs text-[#1c1f4a]">
+                <SelectTrigger id="loc-type" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -467,92 +473,60 @@ function LocationsDashboardContent() {
               </Select>
             </div>
 
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">
-                URL / Maps Location link
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="loc-url">URL / Maps location link</Label>
               <Input
+                id="loc-url"
                 value={locFormData.url}
                 onChange={(e) =>
                   setLocFormData({ ...locFormData, url: e.target.value })
                 }
                 placeholder="e.g. Google Maps Pin Link or Zoom/Google Meet Link"
-                className="bg-white/40 border border-[#e8dcc4] h-10 rounded-xl text-xs"
                 disabled={locFormLoading}
                 required
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#e8dcc4]/50">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setLocModalOpen(false)}
                 disabled={locFormLoading}
-                className="border-[#e8dcc4] text-[#1c1f4a] rounded-xl hover:bg-gray-50/40 text-xs font-semibold"
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={locFormLoading}
-                className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-xl text-xs font-semibold"
-              >
-                {locFormLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  "Save Location"
-                )}
+              <Button type="submit" disabled={locFormLoading}>
+                {locFormLoading && <Loader2 className="animate-spin" />}
+                {locFormLoading ? "Saving…" : "Save location"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteLocId} onOpenChange={(open) => !open && setDeleteLocId(null)}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete Location Pin</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to permanently delete this location representation? Existing session slots bound to this location may fail to render location URLs properly.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDeleteLoc} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!deleteLocId}
+        onOpenChange={(open) => !open && setDeleteLocId(null)}
+        tone="destructive"
+        title="Delete this location?"
+        description="This location will be permanently deleted. Existing session slots bound to it may fail to render location URLs properly."
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDeleteLoc}
+      />
 
       {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
+        <AlertDialog
+          open={!!blockedDeleteReason}
+          onOpenChange={(open) => !open && setBlockedDeleteReason(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Deletion blocked</AlertDialogTitle>
+              <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Close</AlertDialogCancel>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -563,13 +537,7 @@ function LocationsDashboardContent() {
 
 export default function LocationsDashboard() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoader rows={5} />}>
       <LocationsDashboardContent />
     </Suspense>
   );

@@ -7,16 +7,14 @@ import TablePaginationFooter from "@/components/dashboard/TablePaginationFooter"
 import { type PaginationMeta, DEFAULT_PAGE_LIMIT } from "@/lib/pagination";
 import { getJsonOrError } from "@/lib/utils";
 import {
-  Tag,
   Plus,
   Trash2,
   Edit2,
-  Loader2,
   FolderOpen,
-  ArrowUpDown,
   BookOpen,
   Search,
   AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import {
   Table,
@@ -28,22 +26,27 @@ import {
 } from "@/components/ui/table";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -52,6 +55,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { OfferingsConfigTabs } from "@/components/dashboard/offerings-config-tabs";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 
 type CategoryRow = {
@@ -350,7 +359,7 @@ function OfferingsDashboardContent() {
       return;
     }
     const priceText = subFormData.priceRaw.trim();
-    if (priceText && !/^d+$/.test(priceText)) {
+    if (priceText && !/^\d+$/.test(priceText)) {
       toast.error("Price must be a whole number of rupees");
       return;
     }
@@ -406,45 +415,69 @@ function OfferingsDashboardContent() {
     }
   };
 
-  return (
-    <div className="space-y-8 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#e8dcc4] pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1c1f4a] font-display">Manage Offerings</h1>
-          <p className="text-xs text-[#5a5e7a] mt-1">Configure categories, sub-categories, specific slots flags, and payment links.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={handleOpenAddCat} className="bg-transparent hover:bg-[#b86a16]/10 text-[#b86a16] border border-[#b86a16]/30 rounded-full h-9 px-4 text-xs font-semibold">
-            <FolderOpen className="w-3.5 h-3.5 mr-1" /> Add Category
-          </Button>
-          <Button onClick={handleOpenAddSub} className="bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white rounded-full h-9 px-4 text-xs font-semibold">
-            <Plus className="w-3.5 h-3.5 mr-1" /> Add Offering
-          </Button>
-        </div>
+  const renderTags = (sub: SubCategoryRow) => {
+    const top = Array.isArray(sub.topTags) ? sub.topTags : [];
+    const rest = Array.isArray(sub.tags) ? sub.tags : [];
+    if (top.length === 0 && rest.length === 0) return <span className="text-xs text-muted-foreground">-</span>;
+    return (
+      <div className="flex flex-wrap gap-1">
+        {top.map((tag) => (
+          <StatusBadge key={`t-${tag}`} tone="warning">{tag}</StatusBadge>
+        ))}
+        {rest.map((tag) => (
+          <StatusBadge key={`r-${tag}`}>{tag}</StatusBadge>
+        ))}
       </div>
+    );
+  };
+
+  return (
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="Manage Offerings"
+        description="Configure categories, offerings, slot booking and pricing."
+        actions={
+          <>
+            <Button variant="outline" onClick={handleOpenAddCat}>
+              <FolderOpen className="size-4" /> Add category
+            </Button>
+            <Button onClick={handleOpenAddSub}>
+              <Plus className="size-4" /> Add offering
+            </Button>
+          </>
+        }
+      />
+      <OfferingsConfigTabs />
 
       {loadingCats && categories.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#b86a16] animate-spin mb-4" />
-          <p className="text-xs text-[#5a5e7a]">Loading category tabs...</p>
-        </div>
+        <PageLoader />
       ) : categories.length === 0 ? (
-        <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-12 rounded-[2rem] text-center">
-          <p className="text-sm text-[#5a5e7a]">No categories announced. Create a Category first using the button above.</p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={FolderOpen}
+            title="No categories yet"
+            description="Create a category first, then add offerings inside it."
+            action={
+              <Button onClick={handleOpenAddCat}>
+                <Plus className="size-4" /> Add category
+              </Button>
+            }
+          />
+        </Card>
       ) : (
         <div className="space-y-6">
-          <div className="flex gap-2 border-b border-[#e8dcc4] pb-px overflow-x-auto selection:bg-transparent">
+          <div className="-mx-1 flex gap-1 overflow-x-auto border-b px-1">
             {categories.map((cat) => {
               const isSel = activeCategory?.id === cat.id;
               return (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => handleTabChange(cat.name)}
-                  className={`py-3 px-5 text-xs font-bold border-b-2 tracking-wide transition-all cursor-pointer whitespace-nowrap ${
+                  className={`-mb-px cursor-pointer whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
                     isSel
-                      ? "border-[#b86a16] text-[#b86a16] font-extrabold"
-                      : "border-transparent text-[#5a5e7a] hover:text-[#1c1f4a] hover:border-[#e8dcc4]"
+                      ? "border-[#b86a16] text-[#b86a16]"
+                      : "border-transparent text-muted-foreground hover:text-[#1c1f4a]"
                   }`}
                 >
                   {cat.name}
@@ -454,236 +487,259 @@ function OfferingsDashboardContent() {
           </div>
 
           {activeCategory && (
-            <div className="bg-[#1c1f4a] text-white p-6 rounded-2xl flex flex-col md:flex-row md:items-center md:justify-between gap-6 shadow-sm">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-white/60">Active Category Details</span>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                    activeCategory.isActive ? "bg-[#6b8f71]/20 text-[#8fc397]" : "bg-red-500/20 text-red-300"
-                  }`}>
-                    {activeCategory.isActive ? "Active on Website" : "Hidden"}
-                  </span>
+            <Card>
+              <CardContent className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="min-w-0 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-lg font-bold text-[#1c1f4a]">{activeCategory.name}</h2>
+                    <StatusBadge tone={activeCategory.isActive ? "success" : "neutral"}>
+                      {activeCategory.isActive ? "Active on website" : "Hidden"}
+                    </StatusBadge>
+                  </div>
+                  {activeCategory.sanskritText && (
+                    <p className="font-serif text-sm italic text-muted-foreground">
+                      &ldquo;{activeCategory.sanskritText}&rdquo;
+                      {activeCategory.sanskritMeaning ? <> &ndash; {activeCategory.sanskritMeaning}</> : null}
+                    </p>
+                  )}
+                  {activeCategory.description && (
+                    <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{activeCategory.description}</p>
+                  )}
                 </div>
-                <h3 className="text-lg font-bold text-white font-display">{activeCategory.name}</h3>
-                {activeCategory.sanskritText && (
-                  <p className="text-[#e8dcc4] italic text-xs font-serif">
-                    &ldquo;{activeCategory.sanskritText}&rdquo; &ndash; {activeCategory.sanskritMeaning}
-                  </p>
-                )}
-                {activeCategory.description && (
-                  <p className="text-xs text-white/70 max-w-2xl leading-relaxed">{activeCategory.description}</p>
-                )}
-              </div>
-
-              <div className="flex gap-2 shrink-0">
-                <Button onClick={() => handleOpenEditCat(activeCategory)} className="border border-white/20 text-white bg-transparent hover:bg-white/10 hover:text-white rounded-full h-8 px-4 text-xs font-semibold flex items-center justify-center shadow-none">
-                  <Edit2 className="w-3.5 h-3.5 mr-1" /> Edit Category
-                </Button>
-                <Button onClick={() => setDeleteCatId(activeCategory.id)} className="border border-red-500/30 text-red-300 bg-transparent hover:bg-red-500/10 hover:text-red-300 rounded-full h-8 px-4 text-xs font-semibold flex items-center justify-center shadow-none">
-                  <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete Category
-                </Button>
-              </div>
-            </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button variant="outline" size="sm" onClick={() => handleOpenEditCat(activeCategory)}>
+                    <Edit2 className="size-3.5" /> Edit
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => setDeleteCatId(activeCategory.id)}
+                  >
+                    <Trash2 className="size-3.5" /> Delete
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 pt-2">
-              <BookOpen className="w-4 h-4 text-[#b86a16]" />
-              <h4 className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wider">Sub-Category Offerings List</h4>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-end gap-3 p-4 border border-[#e8dcc4]/60 bg-white/20 rounded-2xl">
-              <div className="flex-1 min-w-[200px] space-y-1 w-full">
-                <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Search Offerings</Label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9396ae]" />
-                  <Input
-                    type="text"
-                    placeholder="Search by name or description..."
-                    value={localSearch}
-                    onChange={(e) => setLocalSearch(e.target.value)}
-                    className="pl-9 h-9 text-xs border-[#e8dcc4] bg-white rounded-xl placeholder:text-gray-400 text-[#1c1f4a]"
-                  />
+          <Card>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleApplyFilters();
+                }}
+                className="flex flex-col items-end gap-3 sm:flex-row"
+              >
+                <div className="w-full min-w-[200px] flex-1 space-y-1.5">
+                  <Label htmlFor="offSearch">Search offerings</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="offSearch"
+                      placeholder="Search by name or description"
+                      value={localSearch}
+                      onChange={(e) => setLocalSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
                 </div>
-              </div>
+                <div className="w-full space-y-1.5 sm:w-48">
+                  <Label>Display status</Label>
+                  <Select value={localStatus} onValueChange={setLocalStatus}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="All status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All status</SelectItem>
+                      <SelectItem value="active">Active only</SelectItem>
+                      <SelectItem value="inactive">Hidden only</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <Button type="button" variant="outline" onClick={handleClearFilters} className="flex-1 sm:flex-none">
+                    Clear
+                  </Button>
+                  <Button type="submit" className="flex-1 sm:flex-none">
+                    Apply
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
 
-              <div className="w-full sm:w-48 space-y-1">
-                <Label className="text-[9px] font-bold text-[#1c1f4a] uppercase tracking-wider">Display status</Label>
-                <Select value={localStatus} onValueChange={setLocalStatus}>
-                  <SelectTrigger className="w-full h-9 text-xs border-[#e8dcc4] bg-white rounded-xl text-[#1c1f4a]">
-                    <SelectValue placeholder="All Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="active">Active Only</SelectItem>
-                    <SelectItem value="inactive">Hidden Only</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                <Button
-                  type="button"
-                  onClick={handleClearFilters}
-                  variant="outline"
-                  className="h-9 px-4 border-[#e8dcc4] bg-white hover:bg-gray-50 text-xs font-bold text-[#5a5e7a] rounded-xl flex items-center justify-center cursor-pointer flex-1 sm:flex-none"
-                >
-                  Clear
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleApplyFilters}
-                  className="h-9 px-4 bg-[#b86a16] hover:bg-[#b86a16]/90 text-white text-xs font-bold rounded-xl flex items-center justify-center cursor-pointer shadow-sm transition-all flex-1 sm:flex-none"
-                >
-                  Apply
-                </Button>
-              </div>
-            </div>
-
-            {loadingSubs && subCategories.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <Loader2 className="w-6 h-6 text-[#b86a16] animate-spin mb-2" />
-                <p className="text-[11px] text-[#5a5e7a]">Loading offerings...</p>
-              </div>
-            ) : subCategories.length === 0 ? (
-              <div className="border border-dashed border-[#e8dcc4] bg-white/40 p-8 rounded-2xl text-center">
-                <p className="text-xs text-[#5a5e7a]">No offerings found fitting this filter. Click Add Offering to create program configurations.</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <TablePaginationFooter pagination={subPagination} variant="top" />
-                <div className={`bg-white border border-[#e8dcc4]/60 rounded-3xl overflow-hidden shadow-xs transition-opacity duration-200 ${loadingSubs ? "opacity-50 pointer-events-none" : ""}`}>
+          {loadingSubs && subCategories.length === 0 ? (
+            <PageLoader rows={4} />
+          ) : subCategories.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={BookOpen}
+                title="No offerings found"
+                description="Nothing matches this filter. Add an offering to this category."
+              />
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              <TablePaginationFooter pagination={subPagination} variant="top" />
+              <div className={`transition-opacity duration-200 ${loadingSubs ? "pointer-events-none opacity-50" : ""}`}>
+                <Card className="hidden overflow-hidden p-0 md:block">
                   <Table>
-                    <TableHeader className="bg-[#1c1f4a]/5">
-                      <TableRow className="border-b border-[#e8dcc4]">
-                        <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Offering Name</TableHead>
-                        <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Booking Type</TableHead>
-                        <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Tags / Highlights</TableHead>
-                        <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Sort Order</TableHead>
-                        <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs">Status</TableHead>
-                        <TableHead className="py-3 px-4 font-bold text-[#1c1f4a] text-xs text-right">Actions</TableHead>
+                    <TableHeader className="bg-muted/50">
+                      <TableRow>
+                        <TableHead className="px-4">Offering</TableHead>
+                        <TableHead>Booking</TableHead>
+                        <TableHead>Tags</TableHead>
+                        <TableHead>Order</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="px-4 text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {subCategories.map((sub) => (
-                        <TableRow key={sub.id} className="border-b border-[#e8dcc4]/60 last:border-b-0 hover:bg-gray-50/20 transition-colors">
-                          <TableCell className="py-3 px-4">
-                            <div>
-                              <div className="text-xs font-bold text-[#1c1f4a]">{sub.name}</div>
-                              {sub.description && <div className="text-[10px] text-[#5a5e7a] truncate max-w-[220px] mt-0.5">{sub.description}</div>}
-                            </div>
+                        <TableRow key={sub.id}>
+                          <TableCell className="px-4">
+                            <div className="font-medium text-[#1c1f4a]">{sub.name}</div>
+                            {sub.description && (
+                              <div className="mt-0.5 max-w-[260px] truncate text-xs text-muted-foreground">{sub.description}</div>
+                            )}
                           </TableCell>
-                          <TableCell className="py-3 px-4 text-xs">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold ${
-                              sub.requiresBooking ? "bg-[#b86a16]/10 text-[#b86a16]" : "bg-[#9396ae]/15 text-[#1c1f4a]"
-                            }`}>
-                              {sub.requiresBooking ? "Slot Booking" : "Direct Form"}
-                            </span>
-                            <div className="text-[10px] text-[#5a5e7a] mt-1 font-semibold">{sub.price ? `₹${sub.price}` : "Free"}</div>
+                          <TableCell>
+                            <StatusBadge tone={sub.requiresBooking ? "warning" : "neutral"}>
+                              {sub.requiresBooking ? "Slot booking" : "Direct form"}
+                            </StatusBadge>
+                            <div className="mt-1 text-xs font-medium text-muted-foreground">{sub.price ? `₹${sub.price}` : "Free"}</div>
                           </TableCell>
-                          <TableCell className="py-3 px-4 text-xs">
-                            <div className="flex flex-wrap gap-1">
-                              {Array.isArray(sub.topTags) && sub.topTags.map((tag) => (
-                                <span key={tag} className="bg-[#b86a16] text-white text-[8px] font-bold px-1.5 py-0.5 rounded uppercase">
-                                  {tag}
-                                </span>
-                              ))}
-                              {Array.isArray(sub.tags) && sub.tags.map((tag) => (
-                                <span key={tag} className="bg-gray-100 text-[#5a5e7a] text-[8px] font-medium px-1.5 py-0.5 rounded">
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
+                          <TableCell>{renderTags(sub)}</TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">{sub.sortOrder}</TableCell>
+                          <TableCell>
+                            <StatusBadge tone={sub.isActive ? "success" : "neutral"}>{sub.isActive ? "Active" : "Hidden"}</StatusBadge>
                           </TableCell>
-                          <TableCell className="py-3 px-4 text-xs font-mono text-[#5a5e7a]">{sub.sortOrder}</TableCell>
-                          <TableCell className="py-3 px-4 text-xs">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                              sub.isActive ? "bg-[#6b8f71]/15 text-[#6b8f71]" : "bg-red-100 text-red-600"
-                            }`}>
-                              {sub.isActive ? "Active" : "Hidden"}
-                            </span>
-                          </TableCell>
-                          <TableCell className="py-3 px-4 text-right">
-                            <div className="inline-flex gap-1.5">
-                              <button onClick={() => handleOpenEditSub(sub)} className="p-1.5 hover:bg-[#b86a16]/10 text-[#b86a16] rounded-lg border border-transparent hover:border-[#b86a16]/30 transition-all cursor-pointer">
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              <button onClick={() => setDeleteSubId(sub.id)} className="p-1.5 hover:bg-[#c4796a]/10 text-[#c4796a] rounded-lg border border-transparent hover:border-[#c4796a]/30 transition-all cursor-pointer">
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                          <TableCell className="px-4 text-right">
+                            <div className="inline-flex gap-1">
+                              <Button variant="ghost" size="icon-sm" aria-label="Edit offering" onClick={() => handleOpenEditSub(sub)}>
+                                <Edit2 className="size-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="Delete offering"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setDeleteSubId(sub.id)}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
+                </Card>
+
+                <div className="space-y-3 md:hidden">
+                  {subCategories.map((sub) => (
+                    <Card key={sub.id}>
+                      <CardContent className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-medium text-[#1c1f4a]">{sub.name}</div>
+                            {sub.description && <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{sub.description}</div>}
+                          </div>
+                          <StatusBadge tone={sub.isActive ? "success" : "neutral"}>{sub.isActive ? "Active" : "Hidden"}</StatusBadge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          <StatusBadge tone={sub.requiresBooking ? "warning" : "neutral"}>
+                            {sub.requiresBooking ? "Slot booking" : "Direct form"}
+                          </StatusBadge>
+                          <span className="font-medium">{sub.price ? `₹${sub.price}` : "Free"}</span>
+                          <span>Order {sub.sortOrder}</span>
+                        </div>
+                        {renderTags(sub)}
+                        <div className="flex justify-end gap-2 border-t pt-3">
+                          <Button variant="outline" size="sm" onClick={() => handleOpenEditSub(sub)}>
+                            <Edit2 className="size-3.5" /> Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setDeleteSubId(sub.id)}
+                          >
+                            <Trash2 className="size-3.5" /> Delete
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
                 </div>
-                <TablePaginationFooter pagination={subPagination} variant="bottom" />
               </div>
-            )}
-          </div>
+              <TablePaginationFooter pagination={subPagination} variant="bottom" />
+            </div>
+          )}
         </div>
       )}
 
       <Dialog open={catModalOpen} onOpenChange={setCatModalOpen}>
         <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-4 rounded-t-3xl">
-            <DialogTitle className="text-white text-md font-bold">
-              {editingCat ? "Edit Category details" : "Add Offering Category"}
-            </DialogTitle>
+          <DialogHeader>
+            <DialogTitle>{editingCat ? "Edit category" : "Add category"}</DialogTitle>
+            <DialogDescription>Categories group offerings on the public website.</DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCatSubmit} className="space-y-4 mt-2">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Category Name</Label>
+          <form onSubmit={handleCatSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="catName">Category name</Label>
               <Input
+                id="catName"
                 value={catFormData.name}
                 onChange={(e) => setCatFormData({ ...catFormData, name: e.target.value })}
                 placeholder="e.g. Alternative Therapies"
                 required
                 disabled={catFormLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Sanskrit Phrase (Optional)</Label>
-              <Input
-                value={catFormData.sanskritText}
-                onChange={(e) => setCatFormData({ ...catFormData, sanskritText: e.target.value })}
-                placeholder="e.g. प्राणस्य प्राणः"
-                disabled={catFormLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="catSanskrit">Sanskrit phrase (optional)</Label>
+                <Input
+                  id="catSanskrit"
+                  value={catFormData.sanskritText}
+                  onChange={(e) => setCatFormData({ ...catFormData, sanskritText: e.target.value })}
+                  placeholder="e.g. प्राणस्य प्राणः"
+                  disabled={catFormLoading}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="catMeaning">Translation</Label>
+                <Input
+                  id="catMeaning"
+                  value={catFormData.sanskritMeaning}
+                  onChange={(e) => setCatFormData({ ...catFormData, sanskritMeaning: e.target.value })}
+                  placeholder="e.g. Breath of breath"
+                  disabled={catFormLoading}
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Sanskrit Translation</Label>
-              <Input
-                value={catFormData.sanskritMeaning}
-                onChange={(e) => setCatFormData({ ...catFormData, sanskritMeaning: e.target.value })}
-                placeholder="e.g. Breath of breath"
-                disabled={catFormLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Description</Label>
-              <textarea
+            <div className="space-y-1.5">
+              <Label htmlFor="catDesc">Description</Label>
+              <Textarea
+                id="catDesc"
                 value={catFormData.description}
-                onChange={(e: any) => setCatFormData({ ...catFormData, description: e.target.value })}
-                placeholder="Brief category summary shown on the public listing website..."
+                onChange={(e) => setCatFormData({ ...catFormData, description: e.target.value })}
+                placeholder="Short summary shown on the public listing"
                 rows={3}
                 disabled={catFormLoading}
-                className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
               />
             </div>
-
-            <div className="grid grid-cols-2 gap-4 items-center">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Display order weight</Label>
+            <div className="grid items-end gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="catOrder">Display order</Label>
                 <Input
+                  id="catOrder"
                   type="text"
+                  inputMode="numeric"
                   value={catFormData.sortOrder === 0 ? "" : catFormData.sortOrder}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -691,106 +747,106 @@ function OfferingsDashboardContent() {
                   }}
                   required
                   disabled={catFormLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
-              <div className="flex items-center gap-2.5 pt-6">
-                <input
-                  type="checkbox"
+              <div className="flex h-9 items-center gap-2">
+                <Switch
                   id="catActive"
                   checked={catFormData.isActive}
-                  onChange={(e) => setCatFormData({ ...catFormData, isActive: e.target.checked })}
+                  onCheckedChange={(v) => setCatFormData({ ...catFormData, isActive: v })}
                   disabled={catFormLoading}
-                  className="w-4 h-4 text-[#b86a16] border-[#e8dcc4] rounded accent-[#b86a16]"
                 />
-                <Label htmlFor="catActive" className="text-xs font-semibold text-[#1c1f4a] cursor-pointer">Active on Website</Label>
+                <Label htmlFor="catActive" className="cursor-pointer">Active on website</Label>
               </div>
             </div>
-
-            <div className="flex justify-end gap-3 border-t border-[#e8dcc4]/60 pt-4">
-              <Button type="button" variant="outline" onClick={() => setCatModalOpen(false)} disabled={catFormLoading} className="h-10 px-5 rounded-full border border-[#e8dcc4] text-[#5a5e7a]">
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCatModalOpen(false)} disabled={catFormLoading}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={catFormLoading} className="h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs">
-                {catFormLoading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null} Save Details
+              <Button type="submit" disabled={catFormLoading}>
+                {catFormLoading && <Loader2 className="size-4 animate-spin" />} Save
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <Dialog open={subModalOpen} onOpenChange={setSubModalOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader className="bg-[#1c1f4a] text-white -mx-6 -mt-6 px-6 py-4 rounded-t-3xl">
-            <DialogTitle className="text-white text-md font-bold">
-              {editingSub ? "Edit Offering Details" : "Create New Offering"}
-            </DialogTitle>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>{editingSub ? "Edit offering" : "Create offering"}</DialogTitle>
+            <DialogDescription>
+              {activeCategory ? `In ${activeCategory.name}` : "Offering details"}
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubSubmit} className="space-y-4 mt-2">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Offering Name</Label>
+          <form onSubmit={handleSubSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="subName">Offering name</Label>
               <Input
+                id="subName"
                 value={subFormData.name}
                 onChange={(e) => setSubFormData({ ...subFormData, name: e.target.value })}
                 placeholder="e.g. Breathwork Session (Pranayama)"
                 required
                 disabled={subFormLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
               />
             </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Description</Label>
-              <textarea
+            <div className="space-y-1.5">
+              <Label htmlFor="subDesc">Description</Label>
+              <Textarea
+                id="subDesc"
                 value={subFormData.description}
-                onChange={(e: any) => setSubFormData({ ...subFormData, description: e.target.value })}
-                placeholder="Description of the offering..."
+                onChange={(e) => setSubFormData({ ...subFormData, description: e.target.value })}
+                placeholder="Description of the offering"
                 rows={3}
                 disabled={subFormLoading}
-                className="w-full p-3 bg-white/40 border border-[#e8dcc4] rounded-xl text-xs outline-none focus-visible:ring-1 focus-visible:ring-[#b86a16]"
               />
             </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Top Badges (Comma-separated)</Label>
-              <Input
-                value={subFormData.topTagsRaw}
-                onChange={(e) => setSubFormData({ ...subFormData, topTagsRaw: e.target.value })}
-                placeholder="e.g. Popular, New"
-                disabled={subFormLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Highlight Tags (Comma-separated)</Label>
-              <Input
-                value={subFormData.tagsRaw}
-                onChange={(e) => setSubFormData({ ...subFormData, tagsRaw: e.target.value })}
-                placeholder="e.g. 60 Mins, Holistic"
-                disabled={subFormLoading}
-                className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Price (₹)</Label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="subTop">Top badges</Label>
                 <Input
+                  id="subTop"
+                  value={subFormData.topTagsRaw}
+                  onChange={(e) => setSubFormData({ ...subFormData, topTagsRaw: e.target.value })}
+                  placeholder="Popular, New"
+                  disabled={subFormLoading}
+                />
+                <p className="text-xs text-muted-foreground">Comma-separated.</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="subTags">Highlight tags</Label>
+                <Input
+                  id="subTags"
+                  value={subFormData.tagsRaw}
+                  onChange={(e) => setSubFormData({ ...subFormData, tagsRaw: e.target.value })}
+                  placeholder="60 Mins, Holistic"
+                  disabled={subFormLoading}
+                />
+                <p className="text-xs text-muted-foreground">Comma-separated.</p>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="subPrice">Price (₹)</Label>
+                <Input
+                  id="subPrice"
                   type="text"
                   inputMode="numeric"
                   value={subFormData.priceRaw}
-                  onChange={(e) => setSubFormData({ ...subFormData, priceRaw: e.target.value.replace(/D/g, "") })}
+                  onChange={(e) => setSubFormData({ ...subFormData, priceRaw: e.target.value.replace(/\D/g, "") })}
                   placeholder="Leave empty for free"
                   disabled={subFormLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs w-full"
                 />
-                <p className="text-[10px] text-[#5a5e7a]">Paid offerings show a UPI QR / Pay button and need a receipt.</p>
+                <p className="text-xs text-muted-foreground">Paid offerings show a UPI QR / Pay button and need a receipt.</p>
               </div>
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-[#1c1f4a] uppercase tracking-wide">Sort Weight</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="subOrder">Display order</Label>
                 <Input
+                  id="subOrder"
                   type="text"
+                  inputMode="numeric"
                   value={subFormData.sortOrder === 0 ? "" : subFormData.sortOrder}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -798,121 +854,75 @@ function OfferingsDashboardContent() {
                   }}
                   required
                   disabled={subFormLoading}
-                  className="bg-white/40 border-[#e8dcc4] h-10 rounded-xl text-xs"
                 />
               </div>
             </div>
-
-            <div className="grid grid-cols-2 gap-4 pt-2">
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
+            <div className="space-y-3 rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="requiresBooking" className="cursor-pointer">Requires timing slot selection</Label>
+                <Switch
                   id="requiresBooking"
                   checked={subFormData.requiresBooking}
-                  onChange={(e) => setSubFormData({ ...subFormData, requiresBooking: e.target.checked })}
+                  onCheckedChange={(v) => setSubFormData({ ...subFormData, requiresBooking: v })}
                   disabled={subFormLoading}
-                  className="w-4 h-4 text-[#b86a16] border-[#e8dcc4] rounded accent-[#b86a16]"
                 />
-                <Label htmlFor="requiresBooking" className="text-xs font-semibold text-[#1c1f4a] cursor-pointer">Requires timing slot selection</Label>
               </div>
-
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="subActive" className="cursor-pointer">Show on website</Label>
+                <Switch
                   id="subActive"
                   checked={subFormData.isActive}
-                  onChange={(e) => setSubFormData({ ...subFormData, isActive: e.target.checked })}
+                  onCheckedChange={(v) => setSubFormData({ ...subFormData, isActive: v })}
                   disabled={subFormLoading}
-                  className="w-4 h-4 text-[#b86a16] border-[#e8dcc4] rounded accent-[#b86a16]"
                 />
-                <Label htmlFor="subActive" className="text-xs font-semibold text-[#1c1f4a] cursor-pointer">Show on website</Label>
               </div>
             </div>
-
-            <div className="flex justify-end gap-3 border-t border-[#e8dcc4]/60 pt-4">
-              <Button type="button" variant="outline" onClick={() => setSubModalOpen(false)} disabled={subFormLoading} className="h-10 px-5 rounded-full border border-[#e8dcc4] text-[#5a5e7a]">
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setSubModalOpen(false)} disabled={subFormLoading}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={subFormLoading} className="h-10 px-5 rounded-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white font-semibold text-xs">
-                {subFormLoading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null} Save Details
+              <Button type="submit" disabled={subFormLoading}>
+                {subFormLoading && <Loader2 className="size-4 animate-spin" />} Save
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!deleteCatId} onOpenChange={(open) => !open && setDeleteCatId(null)}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete Category Folder</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to permanently delete this category folder? All associated offering items and seeker booking queues under this category will no longer match this scope.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDeleteCat} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete Category
-            </AlertDialogAction>
+      <ConfirmDialog
+        open={!!deleteCatId}
+        onOpenChange={(open) => !open && setDeleteCatId(null)}
+        tone="destructive"
+        title="Delete this category?"
+        description="Offerings and bookings under this category will no longer match it. This cannot be undone."
+        confirmLabel="Delete category"
+        onConfirm={handleConfirmDeleteCat}
+      />
+
+      <ConfirmDialog
+        open={!!deleteSubId}
+        onOpenChange={(open) => !open && setDeleteSubId(null)}
+        tone="destructive"
+        title="Delete this offering?"
+        description="This cannot be undone and will affect live booking options."
+        confirmLabel="Delete offering"
+        onConfirm={handleConfirmDeleteSub}
+      />
+
+      <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia tone="warning">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Deletion blocked</AlertDialogTitle>
+            <AlertDialogDescription>{blockedDeleteReason}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <AlertDialog open={!!deleteSubId} onOpenChange={(open) => !open && setDeleteSubId(null)}>
-        <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-md p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-600 border border-red-100">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">Delete Offering Program</AlertDialogTitle>
-              <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                Are you sure you want to permanently delete this sub-category offering? This action cannot be undone and will affect live booking options.
-              </AlertDialogDescription>
-            </div>
-          </div>
-          <AlertDialogFooter className="flex sm:flex-row gap-2 mt-6 justify-center w-full">
-            <AlertDialogCancel className="flex-1 border border-[#e8dcc4] text-xs font-semibold rounded-xl hover:bg-gray-50/50 py-2 h-9">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDeleteSub} className="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl py-2 h-9">
-              Delete Offering
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {blockedDeleteReason && (
-        <AlertDialog open={!!blockedDeleteReason} onOpenChange={(open) => !open && setBlockedDeleteReason(null)}>
-          <AlertDialogContent className="rounded-3xl border border-[#e8dcc4] bg-white max-w-sm p-6 font-sans shadow-lg text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="text-base font-bold text-[#1c1f4a]">
-                  Deletion Blocked
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-xs text-[#5a5e7a] leading-relaxed">
-                  {blockedDeleteReason}
-                </AlertDialogDescription>
-              </div>
-            </div>
-            <AlertDialogFooter className="mt-6 flex justify-center w-full">
-              <AlertDialogCancel className="w-full bg-[#1c1f4a] hover:bg-[#1c1f4a]/90 text-white border-0 text-xs font-semibold rounded-xl py-2 h-9">
-                Close
-              </AlertDialogCancel>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 }
