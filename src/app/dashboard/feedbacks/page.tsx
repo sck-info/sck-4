@@ -36,7 +36,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { OfferingsConfigTabs } from "@/components/dashboard/offerings-config-tabs";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -298,7 +297,6 @@ function FeedbacksPageContent() {
         title="Feedbacks & Testimonials Compiler"
         description="Review ratings, rewrite submissions into polished testimonials, and toggle landing page visibility."
       />
-      <OfferingsConfigTabs />
 
       <Card className="p-4">
         <form

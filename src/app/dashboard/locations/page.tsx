@@ -45,7 +45,6 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { OfferingsConfigTabs } from "@/components/dashboard/offerings-config-tabs";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -308,7 +307,6 @@ function LocationsDashboardContent() {
           </Button>
         }
       />
-      <OfferingsConfigTabs />
 
       <Card className="mb-4 gap-0 p-3 sm:p-4">
         <form

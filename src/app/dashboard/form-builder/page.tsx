@@ -59,7 +59,6 @@ import {
 import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { OfferingsConfigTabs } from "@/components/dashboard/offerings-config-tabs";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -683,7 +682,6 @@ function FormBuilderDashboardContent() {
         title="Form Questionnaires Builder"
         description="Configure the reusable questions pool and link questionnaires to sub-category offerings."
       />
-      <OfferingsConfigTabs />
 
       <Tabs
         value={activeTab}

@@ -56,7 +56,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { OfferingsConfigTabs } from "@/components/dashboard/offerings-config-tabs";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -447,7 +446,6 @@ function OfferingsDashboardContent() {
           </>
         }
       />
-      <OfferingsConfigTabs />
 
       {loadingCats && categories.length === 0 ? (
         <PageLoader />
