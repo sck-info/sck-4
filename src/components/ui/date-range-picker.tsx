@@ -99,7 +99,13 @@ export function DateRangePicker({ value, onChange, disabled, placeholder = "Sele
           <span className="truncate">{formatRangeLabel()}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-4" align={isMediumOrMobile ? "center" : "start"} side={isMediumOrMobile ? "bottom" : "right"} sideOffset={8}>
+      <PopoverContent
+        className="w-auto p-4"
+        align={isMediumOrMobile ? "center" : "start"}
+        side="bottom"
+        sideOffset={8}
+        collisionPadding={16}
+      >
         <Calendar
           mode="range"
           selected={value}
