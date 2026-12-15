@@ -51,6 +51,7 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/format";
+import { exportTabularData, type ExportCell, type ExportFormat } from "@/lib/export";
 
 type InquiryRow = {
   id: string;
@@ -222,7 +223,7 @@ function OfferingInquiriesContent() {
     });
   };
 
-  const handleExportCSV = async () => {
+  const handleExport = async (format: ExportFormat) => {
     setExporting(true);
     try {
       const searchPart = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : "";
@@ -237,7 +238,7 @@ function OfferingInquiriesContent() {
       );
       if (!res.ok) throw new Error("Failed to export inquiries");
       const json = await res.json();
-      const rows: InquiryRow[] = json.data || [];
+      const rowsData: InquiryRow[] = json.data || [];
 
       const headers = [
         "Inquiry ID",
@@ -250,48 +251,30 @@ function OfferingInquiriesContent() {
         "Created At",
       ];
 
-      const csvRows = [headers.join(",")];
+      const rows: ExportCell[][] = rowsData.map((r) => [
+        r.id,
+        r.name || "",
+        r.phoneCode || "",
+        r.phone || "",
+        r.email || "",
+        r.status || "",
+        r.notes || "",
+        formatDate(r.createdAt),
+      ]);
 
-      for (const r of rows) {
-        const values = [
-          r.id,
-          r.name || "",
-          r.phoneCode || "",
-          r.phone || "",
-          r.email || "",
-          r.status || "",
-          r.notes || "",
-          formatDate(r.createdAt),
-        ];
+      exportTabularData({
+        format,
+        filename: `offering_inquiries_export_${new Date().toISOString().split("T")[0]}`,
+        sheetName: "Offering Inquiries",
+        headers,
+        rows,
+      });
 
-        const escaped = values.map((val) => {
-          const stringified = String(val);
-          if (
-            stringified.includes(",") ||
-            stringified.includes('"') ||
-            stringified.includes("\n")
-          ) {
-            return `"${stringified.replace(/"/g, '""')}"`;
-          }
-          return stringified;
-        });
-
-        csvRows.push(escaped.join(","));
-      }
-
-      const csvContent =
-        "data:text/csv;charset=utf-8,\uFEFF" + encodeURIComponent(csvRows.join("\n"));
-      const link = document.createElement("a");
-      link.setAttribute("href", csvContent);
-      link.setAttribute(
-        "download",
-        `offering_inquiries_export_${new Date().toISOString().split("T")[0]}.csv`
+      toast.success(
+        format === "excel"
+          ? "Inquiries Excel exported successfully!"
+          : "Inquiries CSV exported successfully!"
       );
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      toast.success("Inquiries CSV exported successfully!");
     } catch (err: any) {
       toast.error(err.message || "Failed to export inquiries.");
     } finally {
@@ -405,7 +388,7 @@ function OfferingInquiriesContent() {
         title="Offering Inquiries Queue"
         description="Review and manage requests from seekers seeking direct guidance on choosing the right offering."
         actions={
-          <ExportButton onClick={handleExportCSV} loading={exporting} disabled={inquiries.length === 0} />
+          <ExportButton onExport={handleExport} loading={exporting} disabled={inquiries.length === 0} />
         }
       />
 

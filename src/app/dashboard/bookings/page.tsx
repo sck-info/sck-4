@@ -61,6 +61,7 @@ import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { toast } from "sonner";
 import { formatDate, formatTimeRange } from "@/lib/format";
 import { getGoogleCalendarUrl } from "@/lib/calendar";
+import { exportTabularData, type ExportCell, type ExportFormat } from "@/lib/export";
 
 type BookingRow = {
   id: string;
@@ -311,7 +312,7 @@ function BookingsDashboardContent() {
     pushParams(params);
   };
 
-  const handleExportCSV = async () => {
+  const handleExport = async (format: ExportFormat) => {
     setExporting(true);
     try {
       const statusQuery = statusFilter !== "all" ? `&status=${statusFilter}` : "";
@@ -319,14 +320,13 @@ function BookingsDashboardContent() {
       const subCatQuery = subCategoryFilter !== "all" ? `&subCategory=${encodeURIComponent(subCategoryFilter)}` : "";
       const searchPart = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : "";
       const datePart = `&startDate=${startDateParam}&endDate=${endDateParam}`;
-      
+
       const res = await fetch(`/api/bookings?export=true${statusQuery}${catQuery}${subCatQuery}${searchPart}${datePart}`);
       if (!res.ok) throw new Error("Failed to export bookings");
       const json = await res.json();
-      
+
       const dataRows = json.data || [];
-      
-      // Define CSV columns
+
       const headers = [
         "Booking Reference ID",
         "Customer Name",
@@ -342,15 +342,13 @@ function BookingsDashboardContent() {
         "Feedback Comments",
         "Created At"
       ];
-      
-      const csvRows = [headers.join(",")];
-      
-      for (const row of dataRows) {
+
+      const rows: ExportCell[][] = dataRows.map((row: any) => {
         const slotDateStr = row.slot?.slotDate ? formatDate(row.slot.slotDate) : "Direct coordinated";
         const slotTimingStr = row.slot ? formatTimeRange(row.slot.startTime, row.slot.endTime) : "";
         const formattedCreatedStr = formatDate(row.createdAt);
-        
-        const values = [
+
+        return [
           row.id,
           row.user?.name || "Guest",
           row.user?.email || "",
@@ -361,44 +359,36 @@ function BookingsDashboardContent() {
           slotDateStr,
           slotTimingStr,
           row.status || "",
-          row.feedback?.rating ? String(row.feedback.rating) : "",
+          row.feedback?.rating ?? "",
           row.feedback?.rawFeedback || "",
           formattedCreatedStr
         ];
-        
-        // Escape quotes and commas in CSV fields
-        const escaped = values.map(val => {
-          const stringified = String(val);
-          if (stringified.includes(",") || stringified.includes("\"") || stringified.includes("\n")) {
-            return `"${stringified.replace(/"/g, '""')}"`;
-          }
-          return stringified;
-        });
-        
-        csvRows.push(escaped.join(","));
-      }
-      
-      const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + encodeURIComponent(csvRows.join("\n"));
-      const link = document.createElement("a");
-      link.setAttribute("href", csvContent);
-      
+      });
+
       const catClean = categoryFilter !== "all" ? categoryFilter.replace(/[^a-zA-Z0-9]/g, "_") : "";
       const subCatClean = subCategoryFilter !== "all" ? subCategoryFilter.replace(/[^a-zA-Z0-9]/g, "_") : "";
-      
-      let filterParts = [];
+
+      const filterParts = [];
       if (catClean) filterParts.push(catClean);
       if (subCatClean) filterParts.push(subCatClean);
       filterParts.push(statusFilter);
-      
+
       const filterName = filterParts.join("_").replace(/__+/g, "_").toLowerCase();
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-      const filename = `bookings_export_${filterName}_${timestamp}.csv`;
-      link.setAttribute("download", filename);
-      
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success("CSV export downloaded successfully!");
+
+      exportTabularData({
+        format,
+        filename: `bookings_export_${filterName}_${timestamp}`,
+        sheetName: "Bookings",
+        headers,
+        rows,
+      });
+
+      toast.success(
+        format === "excel"
+          ? "Excel export downloaded successfully!"
+          : "CSV export downloaded successfully!"
+      );
     } catch (err: any) {
       console.error(err);
       toast.error(err.message || "Failed to export bookings");
@@ -594,7 +584,7 @@ function BookingsDashboardContent() {
         title="Bookings Tracker Queue"
         description="Review registrations, manage statuses, and dispatch confirmations."
         actions={
-          <ExportButton onClick={handleExportCSV} loading={exporting} disabled={bookings.length === 0} />
+          <ExportButton onExport={handleExport} loading={exporting} disabled={bookings.length === 0} />
         }
       />
 

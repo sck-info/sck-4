@@ -39,6 +39,7 @@ import {
 import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ExportButton } from "@/components/dashboard/export-button";
+import { exportTabularData, type ExportCell, type ExportFormat } from "@/lib/export";
 import { PageLoader } from "@/components/dashboard/page-loader";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import type {
@@ -166,16 +167,16 @@ function CampaignResponsesPageContent({ params }: Props) {
     }
   };
 
-  const handleExportCSV = async () => {
+  const handleExport = async (format: ExportFormat) => {
     try {
       setExporting(true);
-      toast.loading("Fetching all responses for export...", { id: "export-csv" });
+      toast.loading("Fetching all responses for export...", { id: "export-responses" });
       const res = await fetch(`/api/campaigns/${id}/results?export=true`);
       if (!res.ok) throw new Error();
       const json = await res.json();
 
       if (!json.success || !json.responses || json.responses.length === 0) {
-        toast.dismiss("export-csv");
+        toast.dismiss("export-responses");
         toast.error("No submissions to export.");
         return;
       }
@@ -184,36 +185,35 @@ function CampaignResponsesPageContent({ params }: Props) {
       const allResponses: CampaignResponseRow[] = json.responses;
 
       const headers = [
-        ...questionsList.map((q) => `"${q.prompt.replace(/"/g, '""')}"`),
+        ...questionsList.map((q) => q.prompt),
         "Submitted At",
       ];
 
-      const rows = allResponses.map((resp) => {
-        const cells = [
-          ...questionsList.map((q) => {
-            const val = resp.answers[q.id];
-            if (Array.isArray(val)) return `"${val.join(", ").replace(/"/g, '""')}"`;
-            if (val === null || val === undefined) return "";
-            return `"${String(val).replace(/"/g, '""')}"`;
-          }),
-          resp.submittedAt ? new Date(resp.submittedAt).toLocaleString() : "",
-        ];
-        return cells.join(",");
+      const rows: ExportCell[][] = allResponses.map((resp) => [
+        ...questionsList.map((q) => {
+          const val = resp.answers[q.id];
+          if (Array.isArray(val)) return val.join(", ");
+          if (val === null || val === undefined) return "";
+          if (typeof val === "number") return val;
+          return String(val);
+        }),
+        resp.submittedAt ? new Date(resp.submittedAt).toLocaleString() : "",
+      ]);
+
+      exportTabularData({
+        format,
+        filename: `${json.campaign.title}_responses`,
+        sheetName: "Responses",
+        headers,
+        rows,
       });
 
-      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `${json.campaign.title}_responses.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      toast.dismiss("export-csv");
-      toast.success("CSV report downloaded!");
+      toast.dismiss("export-responses");
+      toast.success(
+        format === "excel" ? "Excel report downloaded!" : "CSV report downloaded!",
+      );
     } catch {
-      toast.dismiss("export-csv");
+      toast.dismiss("export-responses");
       toast.error("Failed to export responses.");
     } finally {
       setExporting(false);
@@ -269,7 +269,7 @@ function CampaignResponsesPageContent({ params }: Props) {
                 <Pencil /> Edit form
               </Link>
             </Button>
-            <ExportButton onClick={handleExportCSV} loading={exporting} />
+            <ExportButton onExport={handleExport} loading={exporting} />
           </>
         }
       />

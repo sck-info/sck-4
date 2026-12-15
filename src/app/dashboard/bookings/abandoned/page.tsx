@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { formatDate, formatTimeRange } from "@/lib/format";
+import { exportTabularData, type ExportCell, type ExportFormat } from "@/lib/export";
 
 type AbandonedBookingRow = {
   id: string;
@@ -321,7 +322,7 @@ function AbandonedBookingsContent() {
     pushParams(params);
   };
 
-  const handleExportCSV = async () => {
+  const handleExport = async (format: ExportFormat) => {
     setExporting(true);
     try {
       const searchPart = searchQuery
@@ -332,7 +333,7 @@ function AbandonedBookingsContent() {
       const subObj = subCategories.find((s) => s.name === subCategoryFilter);
       const subPart = subObj ? `&subCategoryId=${subObj.id}` : "";
       const datePart = `&startDate=${startDateParam}&endDate=${endDateParam}`;
- 
+
       const res = await fetch(
         `/api/bookings/abandoned?export=true${searchPart}${catPart}${subPart}${datePart}`,
       );
@@ -340,7 +341,6 @@ function AbandonedBookingsContent() {
       const json = await res.json();
       const dataRows: AbandonedBookingRow[] = json.data || [];
 
-      // Define columns
       const headers = [
         "Lead Reference ID",
         "Seeker Name",
@@ -356,9 +356,7 @@ function AbandonedBookingsContent() {
         "Incomplete Responses Data",
       ];
 
-      const csvRows = [headers.join(",")];
-
-      for (const row of dataRows) {
+      const rows: ExportCell[][] = dataRows.map((row) => {
         const slotDateStr = row.slot?.slotDate
           ? formatDate(row.slot.slotDate)
           : "Not selected yet";
@@ -369,7 +367,6 @@ function AbandonedBookingsContent() {
         const formatStr = row.selectedFormat || "Not selected yet";
         const locationStr = row.location?.name || "Not selected yet";
 
-        // Construct readable responses dump string
         const responsesDump: string[] = [];
         Object.entries(row.formResponses || {}).forEach(([qId, val]) => {
           const qLabel = allQuestions[qId] || "Question";
@@ -388,7 +385,7 @@ function AbandonedBookingsContent() {
           responsesDump.push(`${qLabel}: ${ansStr}`);
         });
 
-        const values = [
+        return [
           row.id,
           row.user?.name || "",
           row.user?.email || "",
@@ -402,27 +399,7 @@ function AbandonedBookingsContent() {
           formattedUpdateStr,
           responsesDump.join(" | "),
         ];
-
-        const escaped = values.map((val) => {
-          const stringified = String(val);
-          if (
-            stringified.includes(",") ||
-            stringified.includes('"') ||
-            stringified.includes("\n")
-          ) {
-            return `"${stringified.replace(/"/g, '""')}"`;
-          }
-          return stringified;
-        });
-
-        csvRows.push(escaped.join(","));
-      }
-
-      const csvContent =
-        "data:text/csv;charset=utf-8,\uFEFF" +
-        encodeURIComponent(csvRows.join("\n"));
-      const link = document.createElement("a");
-      link.setAttribute("href", csvContent);
+      });
 
       const catClean =
         categoryFilter !== "all"
@@ -432,7 +409,7 @@ function AbandonedBookingsContent() {
         subCategoryFilter !== "all"
           ? subCategoryFilter.replace(/[^a-zA-Z0-9]/g, "_")
           : "";
-      let filterParts = ["interested_pending_leads"];
+      const filterParts = ["interested_pending_leads"];
       if (catClean) filterParts.push(catClean);
       if (subCatClean) filterParts.push(subCatClean);
 
@@ -441,13 +418,20 @@ function AbandonedBookingsContent() {
         .replace(/__+/g, "_")
         .toLowerCase();
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-      const filename = `${filterName}_${timestamp}.csv`;
 
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success("Interested pending leads CSV downloaded successfully!");
+      exportTabularData({
+        format,
+        filename: `${filterName}_${timestamp}`,
+        sheetName: "Pending Leads",
+        headers,
+        rows,
+      });
+
+      toast.success(
+        format === "excel"
+          ? "Interested pending leads Excel downloaded successfully!"
+          : "Interested pending leads CSV downloaded successfully!",
+      );
     } catch (err: any) {
       console.error(err);
       toast.error(err.message || "Failed to export draft bookings list");
@@ -517,7 +501,7 @@ function AbandonedBookingsContent() {
         title="Interested Pending Leads"
         description="View draft registrations where seekers entered form details or selected slots but dropped out before final payment submission."
         actions={
-          <ExportButton onClick={handleExportCSV} loading={exporting} disabled={leads.length === 0} />
+          <ExportButton onExport={handleExport} loading={exporting} disabled={leads.length === 0} />
         }
       />
 
