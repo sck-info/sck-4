@@ -175,6 +175,112 @@ export async function getCampaignBundle(campaignId: string) {
   return { campaign, contacts, sections, questions };
 }
 
+function makeDuplicateTitle(title: string): string {
+  const trimmed = title.trim() || "Untitled Campaign";
+  const match = trimmed.match(/^(.*?)\s*\(Copy(?:\s+(\d+))?\)$/i);
+  const suffix = match
+    ? ` (Copy ${Number(match[2] ?? "1") + 1})`
+    : " (Copy)";
+  const base = match ? match[1].trim() : trimmed;
+  const maxBaseLen = Math.max(1, 200 - suffix.length);
+  return `${base.slice(0, maxBaseLen)}${suffix}`;
+}
+
+export async function duplicateCampaign(
+  campaignId: string,
+  userId: string | null,
+) {
+  const bundle = await getCampaignBundle(campaignId);
+  if (!bundle) return null;
+
+  const code = await generateCampaignCode();
+  const activeQuestions = bundle.questions.filter((q) => !q.isDeleted);
+
+  return db.transaction(async (tx) => {
+    const [newCampaign] = await tx
+      .insert(campaigns)
+      .values({
+        code,
+        title: makeDuplicateTitle(bundle.campaign.title),
+        description: bundle.campaign.description,
+        thankYouMessage: bundle.campaign.thankYouMessage,
+        allowMultipleSubmissions: bundle.campaign.allowMultipleSubmissions,
+        status: "DRAFT",
+        createdBy: userId,
+        updatedBy: userId,
+      })
+      .returning();
+
+    if (bundle.contacts.length > 0) {
+      await tx.insert(campaignContacts).values(
+        bundle.contacts.map((contact, index) => ({
+          campaignId: newCampaign.id,
+          sortOrder: index,
+          name: contact.name,
+          phoneNumber: contact.phoneNumber,
+          availabilityStatus: contact.availabilityStatus,
+          timings: contact.timings,
+        })),
+      );
+    }
+
+    const sectionIdMap = new Map<string, string>();
+    let firstSectionId: string | null = null;
+
+    for (let sIdx = 0; sIdx < bundle.sections.length; sIdx += 1) {
+      const section = bundle.sections[sIdx];
+      const [insertedSection] = await tx
+        .insert(campaignSections)
+        .values({
+          campaignId: newCampaign.id,
+          sortOrder: sIdx,
+          title: section.title,
+          description: section.description,
+        })
+        .returning();
+
+      sectionIdMap.set(section.id, insertedSection.id);
+      if (!firstSectionId) firstSectionId = insertedSection.id;
+    }
+
+    const orphanQuestions = activeQuestions.filter(
+      (q) => !q.sectionId || !sectionIdMap.has(q.sectionId),
+    );
+    if (orphanQuestions.length > 0 && !firstSectionId) {
+      const [fallbackSection] = await tx
+        .insert(campaignSections)
+        .values({
+          campaignId: newCampaign.id,
+          sortOrder: 0,
+          title: "General Section",
+          description: null,
+        })
+        .returning();
+      firstSectionId = fallbackSection.id;
+    }
+
+    if (activeQuestions.length > 0) {
+      await tx.insert(campaignQuestions).values(
+        activeQuestions.map((question, qIdx) => ({
+          campaignId: newCampaign.id,
+          sectionId:
+            (question.sectionId && sectionIdMap.get(question.sectionId)) ||
+            firstSectionId,
+          sortOrder: question.sortOrder ?? qIdx,
+          prompt: question.prompt,
+          note: question.note,
+          questionType: question.questionType,
+          isRequired: question.isRequired,
+          config: question.config ?? {},
+          isDeleted: false,
+        })),
+      );
+    }
+
+    return newCampaign;
+  });
+}
+
 export async function replaceCampaignStructure(
   campaignId: string,
   data: CampaignUpsertInput,

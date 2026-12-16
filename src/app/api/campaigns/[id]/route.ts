@@ -52,6 +52,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         .set({
           title: result.data.title,
           description: result.data.description,
+          thankYouMessage: result.data.thankYouMessage,
           allowMultipleSubmissions: result.data.allowMultipleSubmissions,
           updatedBy: userId,
           updatedAt: new Date(),

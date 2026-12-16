@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Copy,
+  CopyPlus,
   Check,
   Megaphone,
   Users,
@@ -104,6 +105,7 @@ function CampaignsContent() {
   });
   const [deleteCampaign, setDeleteCampaign] = useState<Campaign | null>(null);
   const [copiedCode, setCopiedCode] = useState("");
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
   const fetchCampaigns = useCallback(
     async (silent = false) => {
@@ -198,6 +200,30 @@ function CampaignsContent() {
     setTimeout(() => setCopiedCode(""), 2000);
   };
 
+  const handleDuplicate = async (camp: Campaign) => {
+    if (duplicatingId) return;
+    setDuplicatingId(camp.id);
+    toast.loading(`Duplicating "${camp.title}"...`, { id: "duplicate-campaign" });
+    try {
+      const res = await fetch(`/api/campaigns/${camp.id}/duplicate`, {
+        method: "POST",
+      });
+      const json = await getJsonOrError(res, "Failed to duplicate campaign.");
+      if (json.success && json.id) {
+        toast.success("Campaign duplicated! Opening editor...", {
+          id: "duplicate-campaign",
+        });
+        router.push(`/dashboard/campaigns/${json.id}/edit`);
+      }
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to duplicate campaign.";
+      toast.error(message, { id: "duplicate-campaign" });
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
+
   const plainDescription = (html?: string | null) =>
     html ? html.replace(/<[^>]*>/g, "") : "";
 
@@ -234,6 +260,12 @@ function CampaignsContent() {
           <Link href={`/dashboard/campaigns/${camp.id}/edit`}>
             <Pencil /> Edit form
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => void handleDuplicate(camp)}
+          disabled={duplicatingId === camp.id}
+        >
+          <CopyPlus /> {duplicatingId === camp.id ? "Duplicating..." : "Duplicate"}
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={`/dashboard/campaigns/${camp.id}/responses`}>
