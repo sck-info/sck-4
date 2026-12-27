@@ -1,4 +1,5 @@
 import { randomInt } from "crypto";
+import { z } from "zod";
 import { and, asc, count, countDistinct, eq, gt, inArray, lt, ne, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
@@ -13,7 +14,7 @@ import { normalizeAnswerValue } from "@/lib/campaigns";
 import { confirmationText, contactsOf, queueMessages } from "./messages";
 import { createOrder, ensureCaptured, orderPayments, razorpayKeys, type RazorpayPayment } from "./razorpay";
 import { sanitizeDescription } from "./sanitize";
-import { HOLD_MINUTES, computeStatus, type JammingStatus, type PublicJamming } from "./shared";
+import { DEFAULT_NAME_LABEL, DEFAULT_PHONE_LABEL, HOLD_MINUTES, computeStatus, type JammingStatus, type PublicJamming } from "./shared";
 import { makeFormToken } from "./tokens";
 import { registrationClosesOn, type JammingUpsertInput } from "./validators";
 
@@ -170,6 +171,11 @@ export async function getPublicJamming(slug: string, isAdmin: boolean): Promise<
     title: jamming.title,
     description: jamming.description,
     venue: jamming.venue,
+    venueMapUrl: jamming.venueMapUrl,
+    nameLabel: jamming.nameLabel || DEFAULT_NAME_LABEL,
+    nameNote: jamming.nameNote,
+    phoneLabel: jamming.phoneLabel || DEFAULT_PHONE_LABEL,
+    phoneNote: jamming.phoneNote,
     eventStartsAt: jamming.eventStartsAt.toISOString(),
     eventEndsAt: jamming.eventEndsAt?.toISOString() ?? null,
     registrationOpensAt: jamming.registrationOpensAt.toISOString(),
@@ -199,7 +205,12 @@ export function jammingValues(input: JammingUpsertInput) {
   return {
     title: input.title,
     description: sanitizeDescription(input.description),
-    venue: input.venue || null,
+    venue: input.hasVenue ? input.venue || null : null,
+    venueMapUrl: input.hasVenue ? input.venueMapUrl || null : null,
+    nameLabel: input.nameLabel,
+    nameNote: input.nameNote || null,
+    phoneLabel: input.phoneLabel,
+    phoneNote: input.phoneNote || null,
     eventStartsAt: new Date(input.eventStartsAt),
     eventEndsAt: new Date(input.eventEndsAt),
     // Registration runs in whole days: from the start of one to the end of another
@@ -286,9 +297,18 @@ async function confirmRegistration(tx: Tx, jamming: Jamming, registrationId: str
   return person;
 }
 
+function checkEmail(isRequired: boolean, value: unknown) {
+  const text = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!text) {
+    return isRequired ? { ok: false as const, message: "This question is required" } : { ok: true as const, value: null };
+  }
+  return z.string().email().max(150).safeParse(text).success
+    ? { ok: true as const, value: text }
+    : { ok: false as const, message: "Enter a valid email" };
+}
+
 export type RegisterInput = {
   name: string;
-  email: string | null;
   phone: string;
   answers: Record<string, unknown>;
 };
@@ -303,8 +323,13 @@ export async function registerLead(slug: string, input: RegisterInput) {
     assertOpen(jamming, booked);
 
     const answers: JammingAnswer[] = [];
-    for (const question of await activeQuestions(jamming.id, tx)) {
-      const check = normalizeAnswerValue(question, input.answers[question.id]);
+    const questions = await activeQuestions(jamming.id, tx);
+    const emailQuestions = new Set(questions.filter((q) => q.questionType === "EMAIL").map((q) => q.id));
+    for (const question of questions) {
+      const check =
+        question.questionType === "EMAIL"
+          ? checkEmail(question.isRequired, input.answers[question.id])
+          : normalizeAnswerValue(question, input.answers[question.id]);
       if (!check.ok) throw new JammingError(`${question.prompt}: ${check.message}`);
       if (typeof check.value === "string" && check.value.length > 2000) {
         throw new JammingError(`${question.prompt}: the answer is too long`);
@@ -326,9 +351,11 @@ export async function registerLead(slug: string, input: RegisterInput) {
     // Answers to questions since removed from the form are kept, not overwritten
     const asked = new Set(answers.map((a) => a.questionId));
     const kept = (existing?.answers ?? []).filter((a) => !asked.has(a.questionId));
+    // Kept on the record too, for search and payment prefill, when the form asks for it
+    const email = answers.find((a) => emailQuestions.has(a.questionId) && typeof a.value === "string")?.value;
     const values = {
       name: input.name,
-      email: input.email ?? existing?.email ?? null,
+      email: (email as string | undefined)?.slice(0, 150) ?? existing?.email ?? null,
       answers: [...answers, ...kept],
       updatedAt: new Date(),
     };

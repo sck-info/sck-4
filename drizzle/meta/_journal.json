@@ -169,6 +169,13 @@
       "when": 1798361424822,
       "tag": "0023_jamming_email_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798362644193,
+      "tag": "0024_jamming_venue_and_labels",
+      "breakpoints": true
     }
   ]
 }

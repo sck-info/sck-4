@@ -177,11 +177,11 @@ function View({ type }: { type: "participant" | "lead" }) {
         // One column per question, filled or empty for every person
         const asked: Question[] = data.questions;
         const columns = [...new Set(asked.map((q) => q.prompt))];
-        headers = ["Jamming", "Reference", "Name", "Mobile", "Email", "Status", "Amount (₹)", "Registered", "Confirmed", "Unpaid tries", "Refund", "Refund reference", ...columns];
+        headers = ["Jamming", "Booking reference", "Name", "Mobile", "Status", "Amount (₹)", "Registered", "Confirmed", "Unpaid tries", "Refund", "Refund reference", ...columns];
         rows = people.map((p) => {
           const r = refundOf(p);
           return [
-            p.jammingTitle, p.reference, p.name, p.phone, p.email ?? "", PERSON_LABEL[p.status],
+            p.jammingTitle, p.reference, p.name, p.phone, PERSON_LABEL[p.status],
             p.amountPaise === null ? "" : p.amountPaise / 100, formatDateTime(p.createdAt),
             p.confirmedAt ? formatDateTime(p.confirmedAt) : "", unpaidAttempts(p).length,
             r?.refundStatus ?? "", r?.refundReference ?? "",
@@ -286,7 +286,7 @@ function View({ type }: { type: "participant" | "lead" }) {
             <div className="space-y-4">
               <DialogHeader>
                 <DialogTitle>{selected.name}</DialogTitle>
-                <DialogDescription>{selected.jammingTitle} · {selected.reference}</DialogDescription>
+                <DialogDescription>{selected.jammingTitle} · Booking reference {selected.reference}</DialogDescription>
               </DialogHeader>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                 <dt className="text-muted-foreground">Mobile</dt>
@@ -296,7 +296,6 @@ function View({ type }: { type: "participant" | "lead" }) {
                     <MessageCircle className="size-3.5" /> WhatsApp
                   </a>
                 </dd>
-                <dt className="text-muted-foreground">Email</dt><dd className="break-all">{selected.email || "-"}</dd>
                 {selected.amountPaise !== null && <><dt className="text-muted-foreground">Paid</dt><dd>{formatPrice(selected.amountPaise)}</dd></>}
                 {questions
                   .filter((q) => q.jammingId === selected.jammingId)

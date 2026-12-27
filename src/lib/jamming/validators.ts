@@ -48,7 +48,16 @@ export const jammingUpsertSchema = z
   .object({
     title: z.string().trim().min(2, "Title is required").max(200),
     description: z.string().max(20000).optional().nullable(),
+    hasVenue: z.boolean(),
     venue: z.string().trim().max(300).optional().nullable(),
+    venueMapUrl: z
+      .union([z.literal(""), z.string().trim().max(600).regex(/^https?:\/\/\S+$/i, "The map link must start with https://")])
+      .optional()
+      .nullable(),
+    nameLabel: z.string().trim().min(1, "The name question needs its text").max(300),
+    nameNote: z.string().trim().max(500).optional().nullable(),
+    phoneLabel: z.string().trim().min(1, "The mobile number question needs its text").max(300),
+    phoneNote: z.string().trim().max(500).optional().nullable(),
     eventStartsAt: dateTime,
     eventEndsAt: dateTime,
     registrationOpensOn: day,
@@ -69,6 +78,9 @@ export const jammingUpsertSchema = z
     notifyParticipants: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
+    if (data.hasVenue && !data.venue) {
+      ctx.addIssue({ code: "custom", message: "Enter the venue, or switch it off" });
+    }
     const starts = new Date(data.eventStartsAt);
     const eventDay = istDate(starts);
     const closes = registrationClosesOn(data);
@@ -93,11 +105,6 @@ export const registerSchema = z.object({
     .trim()
     .max(120)
     .regex(/^[\p{L}\p{M}\s.'-]{2,}$/u, "Enter a valid name"),
-  // optional, but checked when given
-  email: z
-    .union([z.literal(""), z.string().trim().toLowerCase().email("Enter a valid email").max(150)])
-    .optional()
-    .transform((value) => value || null),
   phone: phoneSchema,
   answers: z.record(z.string().uuid(), z.unknown()).default({}),
   // spam checks

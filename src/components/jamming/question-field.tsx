@@ -60,6 +60,9 @@ export function QuestionField({
       {question.questionType === "NUMBER" && (
         <Input id={id} className={inputClass} inputMode="decimal" placeholder="Enter a number" required={question.isRequired} value={String(value ?? "")} onChange={(e) => onChange(sanitizeNumberInput(e.target.value))} />
       )}
+      {question.questionType === "EMAIL" && (
+        <Input id={id} type="email" className={inputClass} placeholder="you@example.com" autoComplete="email" maxLength={150} required={question.isRequired} value={text} onChange={(e) => onChange(e.target.value)} />
+      )}
       {question.questionType === "URL" && (
         <Input id={id} type="url" className={inputClass} placeholder="https://example.com" required={question.isRequired} value={text} onChange={(e) => onChange(e.target.value)} />
       )}

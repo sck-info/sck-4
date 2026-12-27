@@ -3,6 +3,8 @@
 export const HOLD_MINUTES = 10;
 export const MAX_CONTACTS = 5;
 export const IST = "Asia/Kolkata";
+export const DEFAULT_NAME_LABEL = "Name";
+export const DEFAULT_PHONE_LABEL = "Mobile number";
 
 /** How long a jamming can run: 15 minutes to 6 hours, in 15 minute steps. */
 export const DURATION_STEP = 15;
@@ -33,6 +35,7 @@ export const QUESTION_TYPES = [
   { value: "SINGLE_SELECT", label: "Single choice" },
   { value: "MULTI_SELECT", label: "Multiple choice" },
   { value: "URL", label: "Link (URL)" },
+  { value: "EMAIL", label: "Email" },
 ] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number]["value"];
 
@@ -171,6 +174,11 @@ export type PublicJamming = {
   title: string;
   description: string | null;
   venue: string | null;
+  venueMapUrl: string | null;
+  nameLabel: string;
+  nameNote: string | null;
+  phoneLabel: string;
+  phoneNote: string | null;
   eventStartsAt: string;
   eventEndsAt: string | null;
   registrationOpensAt: string;

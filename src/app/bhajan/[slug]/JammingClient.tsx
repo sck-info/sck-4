@@ -98,7 +98,6 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
   const [slide, setSlide] = useState(0);
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState<string | undefined>();
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
@@ -108,6 +107,8 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
   const token = useRef("");
   const formToken = useRef(initial.formToken);
   const paid = jamming.pricePaise > 0;
+  const emailQuestion = jamming.questions.find((q) => q.questionType === "EMAIL");
+  const email = String((emailQuestion && answers[emailQuestion.id]) || "");
 
   useEffect(() => {
     if (slides.length < 2) return;
@@ -137,7 +138,6 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
     try {
       const data = await post(`/api/public/jammings/${jamming.slug}/register`, {
         name,
-        email,
         phone,
         answers,
         website: honeypot.current?.value ?? "",
@@ -170,7 +170,7 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
         currency: "INR",
         name: "Sharath Kancherla",
         description: order.title.slice(0, 250),
-        prefill: { name, email, contact: phone },
+        prefill: { name, email: email || undefined, contact: phone },
         theme: { color: "#1c1f4a" },
         handler: async (response: CheckoutResponse) => {
           setBusy(true);
@@ -256,7 +256,19 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
             {formatClock(jamming.eventStartsAt)}
             {jamming.eventEndsAt && ` to ${formatClock(jamming.eventEndsAt)}`} IST
           </li>
-          {jamming.venue && <li className="flex items-center gap-2 sm:col-span-2"><MapPin className="size-4 shrink-0 text-[#b86a16]" />{jamming.venue}</li>}
+          {jamming.venue && (
+            <li className="flex items-start gap-2 sm:col-span-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-[#b86a16]" />
+              <span>
+                {jamming.venue}
+                {jamming.venueMapUrl && (
+                  <a href={jamming.venueMapUrl} target="_blank" rel="noopener noreferrer" className="ml-2 font-semibold text-[#b86a16] underline">
+                    View on map
+                  </a>
+                )}
+              </span>
+            </li>
+          )}
           <li className="flex items-center gap-2"><Ticket className="size-4 text-[#b86a16]" />{formatPrice(jamming.pricePaise)}</li>
           {jamming.seatsLeft !== null && jamming.status === "ACTIVE" && (
             <li className="flex items-center gap-2"><Users className="size-4 text-[#b86a16]" />{jamming.seatsLeft} {jamming.seatsLeft === 1 ? "seat" : "seats"} left</li>
@@ -305,12 +317,14 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
 
               {step === 1 ? (
                 <form onSubmit={submitDetails} className="space-y-4">
-                  <label className="block space-y-1.5">
-                    <span className="block text-sm font-semibold text-[#1c1f4a]">Name <span className="text-[#c0463a]">*</span></span>
-                    <Input className={inputClass} required minLength={2} maxLength={120} autoComplete="name" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
-                  </label>
                   <div className="space-y-1.5">
-                    <label htmlFor="jam-phone" className="block text-sm font-semibold text-[#1c1f4a]">Mobile number <span className="text-[#c0463a]">*</span></label>
+                    <label htmlFor="jam-name" className="block text-sm font-semibold text-[#1c1f4a]">{jamming.nameLabel} <span className="text-[#c0463a]">*</span></label>
+                    {jamming.nameNote && <p className="text-xs italic text-[#5a5e7a]">{jamming.nameNote}</p>}
+                    <Input id="jam-name" className={inputClass} required minLength={2} maxLength={120} autoComplete="name" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="jam-phone" className="block text-sm font-semibold text-[#1c1f4a]">{jamming.phoneLabel} <span className="text-[#c0463a]">*</span></label>
+                    {jamming.phoneNote && <p className="text-xs italic text-[#5a5e7a]">{jamming.phoneNote}</p>}
                     <PhoneInput
                       id="jam-phone"
                       international
@@ -322,10 +336,6 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
                       className="flex h-11 items-center rounded-xl border border-[#e8dcc4] bg-white px-3 [&_input]:w-full [&_input]:bg-transparent [&_input]:pl-2 [&_input]:text-sm [&_input]:outline-none"
                     />
                   </div>
-                  <label className="block space-y-1.5">
-                    <span className="block text-sm font-semibold text-[#1c1f4a]">Email <span className="font-normal text-[#9396ae]">(optional)</span></span>
-                    <Input className={inputClass} type="email" maxLength={150} autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                  </label>
                   {jamming.questions.map((question) => (
                     <QuestionField
                       key={question.id}

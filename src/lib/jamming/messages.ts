@@ -16,6 +16,7 @@ function details(jamming: Jamming, contacts: Contact[]) {
     `Date: ${formatDay(jamming.eventStartsAt)}`,
     `Time: ${formatClock(jamming.eventStartsAt)} IST`,
     jamming.venue ? `Venue: ${jamming.venue}` : null,
+    jamming.venueMapUrl ? `Map: ${jamming.venueMapUrl}` : null,
     "",
     `Details: ${baseUrl()}${jammingPath(jamming.slug)}`,
     contacts.length ? "\nContact:" : null,

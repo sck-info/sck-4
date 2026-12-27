@@ -38,6 +38,7 @@ export const jammingQuestionTypeEnum = pgEnum("jamming_question_type", [
   "SINGLE_SELECT",
   "MULTI_SELECT",
   "URL",
+  "EMAIL",
 ]);
 export const jammingRegistrationStatusEnum = pgEnum("jamming_registration_status", [
   "LEAD",
@@ -65,6 +66,12 @@ export const jammings = pgTable("jammings", {
   title: varchar("title", { length: 200 }).notNull(),
   description: text("description"),
   venue: varchar("venue", { length: 300 }),
+  venueMapUrl: varchar("venue_map_url", { length: 600 }),
+  // The two questions that are always asked. Empty means the default wording.
+  nameLabel: varchar("name_label", { length: 300 }),
+  nameNote: varchar("name_note", { length: 500 }),
+  phoneLabel: varchar("phone_label", { length: 300 }),
+  phoneNote: varchar("phone_note", { length: 500 }),
   eventStartsAt: tz("event_starts_at").notNull(),
   eventEndsAt: tz("event_ends_at"),
   registrationOpensAt: tz("registration_opens_at").notNull(),

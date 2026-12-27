@@ -28,7 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeSelect } from "@/components/ui/time-select";
-import { DURATIONS, DURATION_MAX, DURATION_STEP, MAX_CONTACTS, QUESTION_TYPES, formatClock, formatDuration, istDate, istTime, type JammingQuestionView, type QuestionType } from "@/lib/jamming/shared";
+import { DEFAULT_NAME_LABEL, DEFAULT_PHONE_LABEL, DURATIONS, DURATION_MAX, DURATION_STEP, MAX_CONTACTS, QUESTION_TYPES, formatClock, formatDuration, istDate, istTime, type JammingQuestionView, type QuestionType } from "@/lib/jamming/shared";
 import { errorMessage, getJsonOrError } from "@/lib/utils";
 
 type Moment = { date: Date | undefined; time: string };
@@ -47,7 +47,13 @@ type Question = {
 type FormState = {
   title: string;
   description: string;
+  hasVenue: boolean;
   venue: string;
+  venueMapUrl: string;
+  nameLabel: string;
+  nameNote: string;
+  phoneLabel: string;
+  phoneNote: string;
   event: Moment;
   duration: number;
   opensOn: Date | undefined;
@@ -63,7 +69,13 @@ type FormState = {
 const emptyForm = (): FormState => ({
   title: "",
   description: "",
+  hasVenue: false,
   venue: "",
+  venueMapUrl: "",
+  nameLabel: DEFAULT_NAME_LABEL,
+  nameNote: "",
+  phoneLabel: DEFAULT_PHONE_LABEL,
+  phoneNote: "",
   event: { date: undefined, time: "18:00" },
   duration: 120,
   opensOn: new Date(),
@@ -134,7 +146,13 @@ export function JammingForm({ id }: { id?: string }) {
         setForm({
           title: j.title,
           description: j.description ?? "",
+          hasVenue: !!j.venue,
           venue: j.venue ?? "",
+          venueMapUrl: j.venueMapUrl ?? "",
+          nameLabel: j.nameLabel || DEFAULT_NAME_LABEL,
+          nameNote: j.nameNote ?? "",
+          phoneLabel: j.phoneLabel || DEFAULT_PHONE_LABEL,
+          phoneNote: j.phoneNote ?? "",
           event,
           duration: durationOf(j.eventStartsAt, j.eventEndsAt),
           opensOn: toMoment(j.registrationOpensAt).date,
@@ -184,7 +202,13 @@ export function JammingForm({ id }: { id?: string }) {
       const payload = {
         title: form.title,
         description: form.description,
+        hasVenue: form.hasVenue,
         venue: form.venue,
+        venueMapUrl: form.venueMapUrl.trim(),
+        nameLabel: form.nameLabel,
+        nameNote: form.nameNote,
+        phoneLabel: form.phoneLabel,
+        phoneNote: form.phoneNote,
         eventStartsAt: toIso(form.event),
         eventEndsAt: endOf(form.event, form.duration),
         registrationOpensOn: toDay(form.opensOn),
@@ -228,7 +252,7 @@ export function JammingForm({ id }: { id?: string }) {
       toast.error("Pick the event date and the registration dates.");
       return;
     }
-    const changed = `${toIso(form.event)}|${form.duration}` !== original.when || form.venue.trim() !== original.venue;
+    const changed = `${toIso(form.event)}|${form.duration}` !== original.when || (form.hasVenue ? form.venue.trim() : "") !== original.venue;
     if (id && booked > 0 && changed) setAskNotify(true);
     else void save(false);
   };
@@ -248,15 +272,9 @@ export function JammingForm({ id }: { id?: string }) {
       />
 
       <Section title="About">
-        <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="title">Title *</Label>
           <Input id="title" placeholder="e.g. Sankranti Bhajan Jamming" required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="venue">Venue (optional)</Label>
-          <Input id="venue" placeholder="e.g. Art of Living Centre, Hyderabad" maxLength={300} value={form.venue} onChange={(e) => set({ venue: e.target.value })} />
-        </div>
         </div>
         <div className="space-y-1.5">
           <Label>Description (optional)</Label>
@@ -267,6 +285,25 @@ export function JammingForm({ id }: { id?: string }) {
             showPlaceholder
           />
         </div>
+        <label className="flex items-center justify-between gap-3 rounded-lg border p-3">
+          <span>
+            <span className="block text-sm font-medium">Add a venue</span>
+            <span className="block text-xs text-muted-foreground">Shown on the public page and in WhatsApp messages.</span>
+          </span>
+          <Switch checked={form.hasVenue} onCheckedChange={(hasVenue) => set({ hasVenue })} />
+        </label>
+        {form.hasVenue && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="venue">Venue *</Label>
+              <Input id="venue" required placeholder="e.g. Art of Living Centre, Hyderabad" maxLength={300} value={form.venue} onChange={(e) => set({ venue: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="venue-map">Google Maps link (optional)</Label>
+              <Input id="venue-map" type="url" placeholder="https://maps.app.goo.gl/…" maxLength={600} value={form.venueMapUrl} onChange={(e) => set({ venueMapUrl: e.target.value })} />
+            </div>
+          </div>
+        )}
       </Section>
 
       <Section title="Date and time">
@@ -417,14 +454,34 @@ export function JammingForm({ id }: { id?: string }) {
         )}
       </Section>
 
-      <Section title="Questions" hint="Name and mobile number are always required. Email is optional.">
-        <div className="grid gap-2 sm:grid-cols-3">
-          {["Name *", "Mobile number *", "Email (optional)"].map((label) => (
-            <div key={label} className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-              <Lock className="size-3.5 text-muted-foreground" /> {label}
-            </div>
-          ))}
-        </div>
+      <Section title="Questions" hint="Name and mobile number are always asked, in your own words. Add anything else you need.">
+        {(
+          [
+            { label: "nameLabel", note: "nameNote", kind: "Name", fallback: DEFAULT_NAME_LABEL },
+            { label: "phoneLabel", note: "phoneNote", kind: "Mobile number", fallback: DEFAULT_PHONE_LABEL },
+          ] as const
+        ).map((fixed) => (
+          <div key={fixed.label} className="space-y-3 rounded-lg border p-3">
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Lock className="size-3.5" /> {fixed.kind} answer, always required
+            </p>
+            <Input
+              aria-label={`${fixed.kind} question`}
+              placeholder={fixed.fallback}
+              required
+              maxLength={300}
+              value={form[fixed.label]}
+              onChange={(e) => set({ [fixed.label]: e.target.value })}
+            />
+            <Input
+              aria-label={`${fixed.kind} helper note`}
+              placeholder="Helper note (optional)"
+              maxLength={500}
+              value={form[fixed.note]}
+              onChange={(e) => set({ [fixed.note]: e.target.value })}
+            />
+          </div>
+        ))}
 
         {form.questions.map((q, index) => (
           <div key={q.key} className="space-y-3 rounded-lg border p-3">
