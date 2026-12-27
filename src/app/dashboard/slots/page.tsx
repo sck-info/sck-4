@@ -303,7 +303,7 @@ function SlotsDashboardContent() {
   }, []);
 
   // Real-time updates
-  useRealtime(["slots"], () => {
+  useRealtime(["offering_slots"], () => {
     fetchSlots();
   });
 

@@ -34,13 +34,18 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.contacts;
 ```
 
 ### 3. RLS Select Policy Activation
-Since real-time clients connect via public WebSockets using the anonymous key, RLS select policies must allow anonymous select authorization:
+Since real-time clients connect via public WebSockets using the anonymous key, RLS select policies must allow anonymous select authorization. The key is public, so the column grant limits what it can read to the row `id`:
 ```sql
 ALTER TABLE public.contacts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.contacts FROM anon, authenticated;
+GRANT SELECT (id) ON public.contacts TO anon;
 
 CREATE POLICY "realtime_select_contacts" ON public.contacts
   FOR SELECT TO anon USING (true);
 ```
+
+> [!IMPORTANT]
+> Treat a realtime event as a "something changed" signal and refetch through an authenticated API. Events carry only `id`. If client code needs another field from the event, add it to `extra_columns` in `realtime.sql`, and never add personal data, credentials, tokens or payment details. Run `npm run db:realtime` after every migration that adds a table.
 
 > [!NOTE]
 > All these configurations are automated for all tables in the `public` schema within **[realtime.sql](file:///d:/sck/sck-4/triggers/realtime.sql)**.
