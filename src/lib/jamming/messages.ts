@@ -10,11 +10,16 @@ type Person = { id: string; name: string; phone: string; reference: string; amou
 
 const baseUrl = () => (process.env.NEXT_PUBLIC_APP_URL || "https://www.sharathkancherla.com").replace(/\/$/, "");
 
+const SIGNATURE = "\n\nWarm regards,\nSharath Kancherla Team";
+
+/** Drops the lines that do not apply and signs off. */
+const compose = (lines: (string | null)[]) => lines.filter((line) => line !== null).join("\n") + SIGNATURE;
+
 function details(jamming: Jamming, contacts: Contact[]) {
   return [
     `*${jamming.title}*`,
     `Date: ${formatDay(jamming.eventStartsAt)}`,
-    `Time: ${formatClock(jamming.eventStartsAt)} IST`,
+    `Time: ${formatClock(jamming.eventStartsAt)}${jamming.eventEndsAt ? ` to ${formatClock(jamming.eventEndsAt)}` : ""} IST`,
     jamming.venue ? `Venue: ${jamming.venue}` : null,
     jamming.venueMapUrl ? `Map: ${jamming.venueMapUrl}` : null,
     "",
@@ -25,8 +30,8 @@ function details(jamming: Jamming, contacts: Contact[]) {
 }
 
 export function confirmationText(jamming: Jamming, contacts: Contact[], person: Person) {
-  return [
-    `Hari Om ${person.name} 🙏`,
+  return compose([
+    `Hi ${person.name} 👋`,
     "",
     "Your slot is booked.",
     "",
@@ -34,14 +39,12 @@ export function confirmationText(jamming: Jamming, contacts: Contact[], person: 
     "",
     `Booking reference: ${person.reference}`,
     person.amountPaise ? `Amount paid: ${formatPrice(person.amountPaise)}` : null,
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
+  ]);
 }
 
 export function cancellationText(jamming: Jamming, contacts: Contact[], person: Person) {
-  return [
-    `Hari Om ${person.name} 🙏`,
+  return compose([
+    `Hi ${person.name} 👋`,
     "",
     `We are sorry, *${jamming.title}* on ${formatDay(jamming.eventStartsAt)} has been cancelled.`,
     person.amountPaise ? `Your payment of ${formatPrice(person.amountPaise)} will be refunded.` : null,
@@ -49,15 +52,11 @@ export function cancellationText(jamming: Jamming, contacts: Contact[], person: 
     "We will catch up again soon.",
     contacts.length ? "\nContact:" : null,
     ...contacts.map((c) => `• ${c.name}: +${c.phone}`),
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
+  ]);
 }
 
 export function updateText(jamming: Jamming, contacts: Contact[], person: Person) {
-  return [`Hari Om ${person.name} 🙏`, "", "The details of your jamming have changed.", "", ...details(jamming, contacts)].join(
-    "\n",
-  );
+  return compose([`Hi ${person.name} 👋`, "", "The details of your jamming have changed.", "", ...details(jamming, contacts)]);
 }
 
 export async function contactsOf(jammingId: string, database: Pick<typeof db, "select"> = db) {

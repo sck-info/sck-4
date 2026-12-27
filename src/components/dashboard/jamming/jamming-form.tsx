@@ -132,7 +132,7 @@ export function JammingForm({ id }: { id?: string }) {
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
   const [booked, setBooked] = useState(0);
-  const [original, setOriginal] = useState({ when: "", venue: "" });
+  const [original, setOriginal] = useState({ when: "", venue: "", map: "" });
   const [askNotify, setAskNotify] = useState(false);
   const [paymentsReady, setPaymentsReady] = useState(true);
 
@@ -177,7 +177,7 @@ export function JammingForm({ id }: { id?: string }) {
           })),
         });
         setBooked(data.booked);
-        setOriginal({ when: `${toIso(event)}|${durationOf(j.eventStartsAt, j.eventEndsAt)}`, venue: j.venue ?? "" });
+        setOriginal({ when: `${toIso(event)}|${durationOf(j.eventStartsAt, j.eventEndsAt)}`, venue: j.venue ?? "", map: j.venueMapUrl ?? "" });
         setPaymentsReady(data.paymentsConfigured);
       } catch (err) {
         toast.error(errorMessage(err));
@@ -256,7 +256,8 @@ export function JammingForm({ id }: { id?: string }) {
       toast.error("Pick the event date and the registration dates.");
       return;
     }
-    const changed = `${toIso(form.event)}|${form.duration}` !== original.when || (form.hasVenue ? form.venue.trim() : "") !== original.venue;
+    const changed = `${toIso(form.event)}|${form.duration}` !== original.when || (form.hasVenue ? form.venue.trim() : "") !== original.venue ||
+      (form.hasVenue ? form.venueMapUrl.trim() : "") !== original.map;
     if (id && booked > 0 && changed) setAskNotify(true);
     else void save(false);
   };
