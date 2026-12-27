@@ -17,7 +17,7 @@ import {
   queueMessages,
   retryFailedMessages,
 } from "@/lib/jamming/messages";
-import { activeQuestions, makeSlug } from "@/lib/jamming/server";
+import { activeQuestions, makeSlug, syncStatus } from "@/lib/jamming/server";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -75,10 +75,14 @@ export async function POST(req: Request, { params }: Context) {
     if (jamming.status === "CANCELLED") return fail("This jamming is already cancelled");
 
     const setStatus = async (status: "ACTIVE" | "PAUSED") => {
-      await db
-        .update(jammings)
-        .set({ status, updatedBy: userId, updatedAt: new Date() })
-        .where(eq(jammings.id, id));
+      await db.transaction(async (tx) => {
+        await tx
+          .update(jammings)
+          .set({ status, updatedBy: userId, updatedAt: new Date() })
+          .where(eq(jammings.id, id));
+        // Publishing before or after the registration dates lands on the right status
+        await syncStatus(tx, id);
+      });
       return done();
     };
     if (action === "publish" || action === "resume") return setStatus("ACTIVE");

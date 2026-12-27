@@ -5,7 +5,7 @@ import { jammingRegistrations, jammings } from "@/db/schema";
 import { adminOnly, fail, isUuid, readJson } from "@/lib/jamming/http";
 import { contactsOf, dispatchMessages, queueMessages, updateText } from "@/lib/jamming/messages";
 import { razorpayKeys } from "@/lib/jamming/razorpay";
-import { bookedCounts, getJammingBundle, jammingValues, saveStructure } from "@/lib/jamming/server";
+import { bookedCounts, getJammingBundle, jammingValues, saveStructure, syncStatus } from "@/lib/jamming/server";
 import { firstError, jammingUpsertSchema } from "@/lib/jamming/validators";
 
 type Context = { params: Promise<{ id: string }> };
@@ -42,6 +42,7 @@ export async function PUT(req: Request, { params }: Context) {
         .where(eq(jammings.id, id))
         .returning();
       await saveStructure(tx, id, parsed.data);
+      await syncStatus(tx, id);
 
       if (parsed.data.notifyParticipants) {
         const contacts = await contactsOf(id, tx);

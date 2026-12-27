@@ -1,5 +1,5 @@
 import { randomInt } from "crypto";
-import { and, asc, count, countDistinct, eq, gt, inArray, lt, ne } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, gt, inArray, lt, ne, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   jammingContacts,
@@ -13,9 +13,9 @@ import { normalizeAnswerValue } from "@/lib/campaigns";
 import { confirmationText, contactsOf, queueMessages } from "./messages";
 import { createOrder, ensureCaptured, orderPayments, razorpayKeys, type RazorpayPayment } from "./razorpay";
 import { sanitizeDescription } from "./sanitize";
-import { HOLD_MINUTES, displayStatus, type DisplayStatus, type PublicJamming } from "./shared";
+import { HOLD_MINUTES, computeStatus, type JammingStatus, type PublicJamming } from "./shared";
 import { makeFormToken } from "./tokens";
-import type { JammingUpsertInput } from "./validators";
+import { registrationClosesOn, type JammingUpsertInput } from "./validators";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Database = typeof db | Tx;
@@ -103,6 +103,37 @@ async function lockJamming(tx: Tx, id: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Saved status
+// ---------------------------------------------------------------------------
+
+/**
+ * Writes the status a jamming should have now, so screens hear about it through
+ * realtime and lists can filter on it. Returns the new status if it changed.
+ * Permission to register is still decided from the dates, not from this column.
+ */
+export async function syncStatus(tx: Tx, jammingId: string) {
+  const jamming = await lockJamming(tx, jammingId);
+  const next = computeStatus(jamming, await bookedCount(jammingId, tx));
+  if (next === jamming.status) return null;
+  await tx.update(jammings).set({ status: next, updatedAt: new Date() }).where(eq(jammings.id, jammingId));
+  return next;
+}
+
+/** Run by the midnight cron. */
+export async function syncAllStatuses() {
+  const open = await db
+    .select({ id: jammings.id })
+    .from(jammings)
+    .where(notInArray(jammings.status, ["DRAFT", "CANCELLED", "COMPLETED"]));
+
+  let changed = 0;
+  for (const { id } of open) {
+    if (await db.transaction((tx) => syncStatus(tx, id))) changed += 1;
+  }
+  return { checked: open.length, changed };
+}
+
+// ---------------------------------------------------------------------------
 // Reading
 // ---------------------------------------------------------------------------
 
@@ -121,7 +152,7 @@ export async function getJammingBundle(id: string) {
     activeQuestions(id),
     bookedCount(id, db),
   ]);
-  return { jamming, contacts, questions, booked, displayStatus: displayStatus(jamming, booked) };
+  return { jamming, contacts, questions, booked, displayStatus: computeStatus(jamming, booked) };
 }
 
 export async function getPublicJamming(slug: string, isAdmin: boolean): Promise<PublicJamming | null> {
@@ -144,7 +175,7 @@ export async function getPublicJamming(slug: string, isAdmin: boolean): Promise<
     registrationOpensAt: jamming.registrationOpensAt.toISOString(),
     registrationClosesAt: jamming.registrationClosesAt.toISOString(),
     pricePaise: jamming.pricePaise,
-    status: isPreview ? "ACTIVE" : displayStatus(jamming, booked),
+    status: isPreview ? "ACTIVE" : computeStatus(jamming, booked),
     seatsLeft: jamming.slots === null ? null : Math.max(0, jamming.slots - booked),
     contacts,
     questions: questions.map((q) => ({
@@ -171,8 +202,9 @@ export function jammingValues(input: JammingUpsertInput) {
     venue: input.venue || null,
     eventStartsAt: new Date(input.eventStartsAt),
     eventEndsAt: input.eventEndsAt ? new Date(input.eventEndsAt) : null,
-    registrationOpensAt: new Date(input.registrationOpensAt),
-    registrationClosesAt: new Date(input.registrationClosesAt),
+    // Registration runs in whole days: from the start of one to the end of another
+    registrationOpensAt: new Date(`${input.registrationOpensOn}T00:00:00+05:30`),
+    registrationClosesAt: new Date(`${registrationClosesOn(input)}T23:59:59.999+05:30`),
     slots: input.slots ?? null,
     pricePaise: Math.round(input.price * 100),
     sendWhatsapp: input.sendWhatsapp,
@@ -219,7 +251,7 @@ export async function saveStructure(tx: Tx, jammingId: string, input: JammingUps
 // Public flow
 // ---------------------------------------------------------------------------
 
-export const CLOSED_MESSAGE: Record<Exclude<DisplayStatus, "ACTIVE">, string> = {
+export const CLOSED_MESSAGE: Record<Exclude<JammingStatus, "ACTIVE">, string> = {
   DRAFT: "Registrations have not started yet.",
   CANCELLED: "This jamming has been cancelled. We'll catch up again.",
   COMPLETED: "This jamming is completed.",
@@ -230,7 +262,7 @@ export const CLOSED_MESSAGE: Record<Exclude<DisplayStatus, "ACTIVE">, string> = 
 };
 
 function assertOpen(jamming: Jamming, booked: number) {
-  const status = displayStatus(jamming, booked);
+  const status = computeStatus(jamming, booked);
   if (status !== "ACTIVE") throw new JammingError(CLOSED_MESSAGE[status]);
 }
 
@@ -250,6 +282,7 @@ async function confirmRegistration(tx: Tx, jamming: Jamming, registrationId: str
       tx,
     );
   }
+  await syncStatus(tx, jamming.id); // the last seat turns it FULL
   return person;
 }
 

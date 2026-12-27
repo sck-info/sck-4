@@ -27,10 +27,9 @@ import { errorMessage } from "@/lib/utils";
 import {
   calendarUrl,
   formatClock,
-  formatDateTime,
   formatDay,
   formatPrice,
-  type DisplayStatus,
+  type JammingStatus,
   type PublicJamming,
 } from "@/lib/jamming/shared";
 
@@ -77,7 +76,7 @@ async function post(url: string, body: unknown) {
   return data;
 }
 
-function statusMessage(status: DisplayStatus, opensAt: string) {
+function statusMessage(status: JammingStatus, opensAt: string) {
   switch (status) {
     case "CANCELLED":
       return { title: "This jamming has been cancelled", body: "We'll catch up again soon. Hari Om 🙏" };
@@ -86,7 +85,7 @@ function statusMessage(status: DisplayStatus, opensAt: string) {
     case "PAUSED":
       return { title: "Registrations are paused", body: "Please check back a little later." };
     case "SCHEDULED":
-      return { title: "Registrations open soon", body: `They open on ${formatDateTime(opensAt)} IST.` };
+      return { title: "Registrations open soon", body: `They open on ${formatDay(opensAt)}.` };
     case "REGISTRATION_CLOSED":
       return { title: "Registrations are closed", body: "We hope to see you at the next jamming." };
     default:

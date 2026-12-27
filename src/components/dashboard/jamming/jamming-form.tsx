@@ -50,8 +50,9 @@ type FormState = {
   venue: string;
   event: Moment;
   endTime: string;
-  opens: Moment;
-  closes: Moment;
+  opensOn: Date | undefined;
+  openUntilEventDay: boolean;
+  closesOn: Date | undefined;
   slots: string;
   price: string;
   sendWhatsapp: boolean;
@@ -65,8 +66,9 @@ const emptyForm = (): FormState => ({
   venue: "",
   event: { date: undefined, time: "18:00" },
   endTime: "",
-  opens: { date: new Date(), time: "09:00" },
-  closes: { date: undefined, time: "23:59" },
+  opensOn: new Date(),
+  openUntilEventDay: true,
+  closesOn: undefined,
   slots: "",
   price: "",
   sendWhatsapp: true,
@@ -81,6 +83,8 @@ const toMoment = (value: string): Moment => {
   const [y, m, d] = istDate(value).split("-").map(Number);
   return { date: new Date(y, m - 1, d), time: istTime(value) };
 };
+
+const toDay = (date: Date | undefined) => (date ? format(date, "yyyy-MM-dd") : "");
 
 const newKey = () => Math.random().toString(36).slice(2);
 
@@ -133,8 +137,9 @@ export function JammingForm({ id }: { id?: string }) {
           venue: j.venue ?? "",
           event,
           endTime: j.eventEndsAt ? istTime(j.eventEndsAt) : "",
-          opens: toMoment(j.registrationOpensAt),
-          closes: toMoment(j.registrationClosesAt),
+          opensOn: toMoment(j.registrationOpensAt).date,
+          openUntilEventDay: istDate(j.registrationClosesAt) === istDate(j.eventStartsAt),
+          closesOn: toMoment(j.registrationClosesAt).date,
           slots: j.slots === null ? "" : String(j.slots),
           price: String(j.pricePaise / 100),
           sendWhatsapp: j.sendWhatsapp,
@@ -182,8 +187,9 @@ export function JammingForm({ id }: { id?: string }) {
         venue: form.venue,
         eventStartsAt: toIso(form.event),
         eventEndsAt: form.endTime ? toIso({ date: form.event.date, time: form.endTime }) : null,
-        registrationOpensAt: toIso(form.opens),
-        registrationClosesAt: toIso(form.closes),
+        registrationOpensOn: toDay(form.opensOn),
+        openUntilEventDay: form.openUntilEventDay,
+        registrationClosesOn: form.openUntilEventDay ? null : toDay(form.closesOn) || null,
         slots: form.slots ? Number(form.slots) : null,
         price: Number(form.price || 0),
         sendWhatsapp: form.sendWhatsapp,
@@ -218,8 +224,8 @@ export function JammingForm({ id }: { id?: string }) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.event.date || !form.opens.date || !form.closes.date) {
-      toast.error("Pick the event date and both registration dates.");
+    if (!form.event.date || !form.opensOn || (!form.openUntilEventDay && !form.closesOn)) {
+      toast.error("Pick the event date and the registration dates.");
       return;
     }
     const changed = toIso(form.event) !== original.when || form.venue.trim() !== original.venue;
@@ -274,8 +280,39 @@ export function JammingForm({ id }: { id?: string }) {
               </Button>
             )}
           </div>
-          <MomentField label="Registration opens *" value={form.opens} onChange={(opens) => set({ opens })} />
-          <MomentField label="Registration closes *" value={form.closes} onChange={(closes) => set({ closes })} />
+        </div>
+
+        <label className="flex items-center justify-between gap-3 rounded-lg border p-3">
+          <span>
+            <span className="block text-sm font-medium">Registrations open until the event day</span>
+            <span className="block text-xs text-muted-foreground">
+              Switch off to pick an earlier closing date.
+            </span>
+          </span>
+          <Switch checked={form.openUntilEventDay} onCheckedChange={(openUntilEventDay) => set({ openUntilEventDay })} />
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label>Registration opens on *</Label>
+            <DatePicker
+              value={form.opensOn}
+              onChange={(opensOn) => set({ opensOn })}
+              disabledDates={(d) => !!form.event.date && toDay(d) > toDay(form.event.date)}
+            />
+          </div>
+          {!form.openUntilEventDay && (
+            <div className="space-y-1.5">
+              <Label>Last day to register *</Label>
+              <DatePicker
+                value={form.closesOn}
+                onChange={(closesOn) => set({ closesOn })}
+                disabledDates={(d) =>
+                  toDay(d) < toDay(form.opensOn) || (!!form.event.date && toDay(d) > toDay(form.event.date))
+                }
+              />
+            </div>
+          )}
         </div>
       </Section>
 

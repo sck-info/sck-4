@@ -5,7 +5,7 @@ import { jammingPayments, jammingRegistrations } from "@/db/schema";
 import { adminOnly, fail, isUuid, readJson } from "@/lib/jamming/http";
 import { dispatchMessages } from "@/lib/jamming/messages";
 import { razorpayKeys } from "@/lib/jamming/razorpay";
-import { reconcileOrder } from "@/lib/jamming/server";
+import { reconcileOrder, syncStatus } from "@/lib/jamming/server";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -38,6 +38,7 @@ export async function PATCH(req: Request, { params }: Context) {
               eq(jammingPayments.refundStatus, "NONE"),
             ),
           );
+        await syncStatus(tx, registration.jammingId); // a freed seat reopens a FULL one
       });
       return NextResponse.json({ success: true });
     }

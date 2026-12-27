@@ -55,8 +55,7 @@ import {
   formatDateTime,
   formatPrice,
   jammingPath,
-  type AdminStatus,
-  type DisplayStatus,
+  type JammingStatus,
 } from "@/lib/jamming/shared";
 import type { PaginationMeta } from "@/lib/pagination";
 import { errorMessage, getJsonOrError } from "@/lib/utils";
@@ -66,8 +65,8 @@ type Row = {
   slug: string;
   title: string;
   venue: string | null;
-  status: AdminStatus;
-  displayStatus: DisplayStatus;
+  status: JammingStatus;
+  displayStatus: JammingStatus;
   eventStartsAt: string;
   pricePaise: number;
   slots: number | null;
@@ -188,9 +187,13 @@ function JammingList() {
             <SelectContent>
               <SelectItem value="all">All</SelectItem>
               <SelectItem value="DRAFT">Draft</SelectItem>
-              <SelectItem value="ACTIVE">Published</SelectItem>
-              <SelectItem value="PAUSED">Paused</SelectItem>
-              <SelectItem value="CANCELLED">Cancelled</SelectItem>
+              {Object.entries(STATUS_LABEL)
+                .filter(([value]) => value !== "DRAFT")
+                .map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </FilterField>
@@ -270,7 +273,7 @@ function JammingList() {
                     <Play /> Publish
                   </Button>
                 )}
-                {row.status === "ACTIVE" && (
+                {["SCHEDULED", "ACTIVE", "FULL"].includes(row.displayStatus) && (
                   <Button size="sm" variant="outline" onClick={() => void act(row, "pause", "Paused.")}>
                     <Pause /> Pause
                   </Button>

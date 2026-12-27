@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_CONTACTS, QUESTION_TYPES } from "./shared";
+import { MAX_CONTACTS, QUESTION_TYPES, istDate } from "./shared";
 
 const questionTypes = QUESTION_TYPES.map((t) => t.value) as [string, ...string[]];
 
@@ -35,6 +35,14 @@ const questionSchema = z
   });
 
 const dateTime = z.string().datetime({ offset: true, message: "Pick a date and time" });
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick both registration dates").refine((v) => !Number.isNaN(Date.parse(v)), "Pick a real date");
+
+/** The last day people can register. */
+export const registrationClosesOn = (data: {
+  openUntilEventDay: boolean;
+  registrationClosesOn?: string | null;
+  eventStartsAt: string;
+}) => (data.openUntilEventDay ? istDate(data.eventStartsAt) : (data.registrationClosesOn ?? ""));
 
 export const jammingUpsertSchema = z
   .object({
@@ -43,8 +51,9 @@ export const jammingUpsertSchema = z
     venue: z.string().trim().max(300).optional().nullable(),
     eventStartsAt: dateTime,
     eventEndsAt: dateTime.optional().nullable(),
-    registrationOpensAt: dateTime,
-    registrationClosesAt: dateTime,
+    registrationOpensOn: day,
+    openUntilEventDay: z.boolean(),
+    registrationClosesOn: day.optional().nullable(),
     slots: z.number().int().min(1, "Slots must be at least 1").max(100000).optional().nullable(),
     price: z
       .number()
@@ -60,18 +69,18 @@ export const jammingUpsertSchema = z
     notifyParticipants: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
-    const opens = new Date(data.registrationOpensAt);
-    const closes = new Date(data.registrationClosesAt);
     const starts = new Date(data.eventStartsAt);
-    if (closes <= opens) {
-      ctx.addIssue({ code: "custom", message: "Registration must close after it opens" });
+    const eventDay = istDate(starts);
+    const closes = registrationClosesOn(data);
+    if (!closes) {
+      ctx.addIssue({ code: "custom", message: "Pick the last day of registration" });
+    } else if (closes > eventDay) {
+      ctx.addIssue({ code: "custom", message: "Registration cannot close after the event day" });
+    } else if (closes < data.registrationOpensOn) {
+      ctx.addIssue({ code: "custom", message: "Registration cannot close before it opens" });
     }
     if (data.eventEndsAt && new Date(data.eventEndsAt) <= starts) {
       ctx.addIssue({ code: "custom", message: "The event must end after it starts" });
-    }
-    const over = data.eventEndsAt ? new Date(data.eventEndsAt) : new Date(starts.getTime() + 24 * 60 * 60 * 1000);
-    if (closes > over) {
-      ctx.addIssue({ code: "custom", message: "Registration must close before the event is over" });
     }
   });
 

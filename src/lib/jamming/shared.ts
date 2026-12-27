@@ -4,8 +4,7 @@ export const HOLD_MINUTES = 10;
 export const MAX_CONTACTS = 5;
 export const IST = "Asia/Kolkata";
 
-export type AdminStatus = "DRAFT" | "ACTIVE" | "PAUSED" | "CANCELLED";
-export type DisplayStatus =
+export type JammingStatus =
   | "DRAFT"
   | "CANCELLED"
   | "COMPLETED"
@@ -38,7 +37,7 @@ export type JammingQuestionView = {
 
 export type JammingContactView = { name: string; phone: string };
 
-export const STATUS_LABEL: Record<DisplayStatus, string> = {
+export const STATUS_LABEL: Record<JammingStatus, string> = {
   DRAFT: "Draft",
   CANCELLED: "Cancelled",
   COMPLETED: "Completed",
@@ -49,7 +48,7 @@ export const STATUS_LABEL: Record<DisplayStatus, string> = {
   ACTIVE: "Active",
 };
 
-export const STATUS_TONE: Record<DisplayStatus, "success" | "warning" | "danger" | "info" | "neutral"> = {
+export const STATUS_TONE: Record<JammingStatus, "success" | "warning" | "danger" | "info" | "neutral"> = {
   DRAFT: "neutral",
   CANCELLED: "danger",
   COMPLETED: "info",
@@ -61,21 +60,22 @@ export const STATUS_TONE: Record<DisplayStatus, "success" | "warning" | "danger"
 };
 
 type StatusInput = {
-  status: AdminStatus;
+  status: JammingStatus;
   eventStartsAt: Date | string;
-  eventEndsAt: Date | string | null;
   registrationOpensAt: Date | string;
   registrationClosesAt: Date | string;
   slots: number | null;
 };
 
-/** Without an end time, an event counts as over at the end of its day in IST. */
-export function eventOverAt(j: Pick<StatusInput, "eventStartsAt" | "eventEndsAt">): Date {
-  if (j.eventEndsAt) return new Date(j.eventEndsAt);
-  return new Date(`${istDate(j.eventStartsAt)}T23:59:59+05:30`);
-}
+/** A jamming counts as completed once its day is over in IST. */
+export const eventOverAt = (j: Pick<StatusInput, "eventStartsAt">) =>
+  new Date(`${istDate(j.eventStartsAt)}T23:59:59.999+05:30`);
 
-export function displayStatus(j: StatusInput, booked: number, now = new Date()): DisplayStatus {
+/**
+ * The status a jamming should have right now. DRAFT, CANCELLED and PAUSED are
+ * set by the admin; everything else follows from the dates and the bookings.
+ */
+export function computeStatus(j: StatusInput, booked: number, now = new Date()): JammingStatus {
   if (j.status === "DRAFT") return "DRAFT";
   if (j.status === "CANCELLED") return "CANCELLED";
   if (now > eventOverAt(j)) return "COMPLETED";
@@ -166,7 +166,7 @@ export type PublicJamming = {
   registrationOpensAt: string;
   registrationClosesAt: string;
   pricePaise: number;
-  status: DisplayStatus;
+  status: JammingStatus;
   /** null when there is no slot limit */
   seatsLeft: number | null;
   contacts: JammingContactView[];

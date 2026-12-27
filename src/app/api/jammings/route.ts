@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { and, count, desc, eq, ilike, inArray, sum } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { jammingPayments, jammingRegistrations, jammings } from "@/db/schema";
+import { jammingPayments, jammingRegistrations, jammingStatusEnum, jammings } from "@/db/schema";
 import { createPaginationMeta, parsePaginationParams } from "@/lib/pagination";
 import { adminOnly, fail, readJson } from "@/lib/jamming/http";
 import { messageCounts } from "@/lib/jamming/messages";
 import { razorpayKeys } from "@/lib/jamming/razorpay";
 import { bookedCounts, jammingValues, makeSlug, saveStructure } from "@/lib/jamming/server";
-import { displayStatus } from "@/lib/jamming/shared";
+import { computeStatus, type JammingStatus } from "@/lib/jamming/shared";
 import { firstError, jammingUpsertSchema } from "@/lib/jamming/validators";
 
 export async function GET(req: Request) {
@@ -19,8 +19,8 @@ export async function GET(req: Request) {
 
     const where = and(
       search ? ilike(jammings.title, `%${search}%`) : undefined,
-      status === "DRAFT" || status === "ACTIVE" || status === "PAUSED" || status === "CANCELLED"
-        ? eq(jammings.status, status)
+      jammingStatusEnum.enumValues.includes(status as JammingStatus)
+        ? eq(jammings.status, status as JammingStatus)
         : undefined,
     );
     const [list, [totals]] = await Promise.all([
@@ -65,7 +65,7 @@ export async function GET(req: Request) {
         pricePaise: j.pricePaise,
         slots: j.slots,
         booked: booked.get(j.id) ?? 0,
-        displayStatus: displayStatus(j, booked.get(j.id) ?? 0),
+        displayStatus: computeStatus(j, booked.get(j.id) ?? 0),
         leads: leads.find((l) => l.jammingId === j.id)?.leads ?? 0,
         collectedPaise: paid.filter((m) => m.refundStatus === "NONE").reduce((t, m) => t + Number(m.amount), 0),
         refundsPending: paid.find((m) => m.refundStatus === "PENDING")?.payments ?? 0,

@@ -19,7 +19,16 @@ import { users } from "./users";
 const tz = (name: string) => timestamp(name, { withTimezone: true });
 
 /** Only what the admin chooses. Scheduled / Full / Closed / Completed are calculated. */
-export const jammingStatusEnum = pgEnum("jamming_status", ["DRAFT", "ACTIVE", "PAUSED", "CANCELLED"]);
+export const jammingStatusEnum = pgEnum("jamming_status", [
+  "DRAFT",
+  "ACTIVE",
+  "PAUSED",
+  "CANCELLED",
+  "SCHEDULED",
+  "FULL",
+  "REGISTRATION_CLOSED",
+  "COMPLETED",
+]);
 export const jammingQuestionTypeEnum = pgEnum("jamming_question_type", [
   "SHORT_ANSWER",
   "LONG_ANSWER",
