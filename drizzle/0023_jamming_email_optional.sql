@@ -1,0 +1,1 @@
+ALTER TABLE "jamming_registrations" ALTER COLUMN "email" DROP NOT NULL;

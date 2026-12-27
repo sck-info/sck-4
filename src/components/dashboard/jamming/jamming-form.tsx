@@ -28,7 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeSelect } from "@/components/ui/time-select";
-import { MAX_CONTACTS, QUESTION_TYPES, istDate, istTime, type JammingQuestionView, type QuestionType } from "@/lib/jamming/shared";
+import { DURATIONS, DURATION_MAX, DURATION_STEP, MAX_CONTACTS, QUESTION_TYPES, formatClock, formatDuration, istDate, istTime, type JammingQuestionView, type QuestionType } from "@/lib/jamming/shared";
 import { errorMessage, getJsonOrError } from "@/lib/utils";
 
 type Moment = { date: Date | undefined; time: string };
@@ -49,7 +49,7 @@ type FormState = {
   description: string;
   venue: string;
   event: Moment;
-  endTime: string;
+  duration: number;
   opensOn: Date | undefined;
   openUntilEventDay: boolean;
   closesOn: Date | undefined;
@@ -65,7 +65,7 @@ const emptyForm = (): FormState => ({
   description: "",
   venue: "",
   event: { date: undefined, time: "18:00" },
-  endTime: "",
+  duration: 120,
   opensOn: new Date(),
   openUntilEventDay: true,
   closesOn: undefined,
@@ -86,17 +86,17 @@ const toMoment = (value: string): Moment => {
 
 const toDay = (date: Date | undefined) => (date ? format(date, "yyyy-MM-dd") : "");
 
-const newKey = () => Math.random().toString(36).slice(2);
+// Older records may have no end time, or one that is not on a 15 minute step
+const durationOf = (start: string, end: string | null) => {
+  if (!end) return 120;
+  const minutes = (new Date(end).getTime() - new Date(start).getTime()) / 60000;
+  return Math.min(DURATION_MAX, Math.max(DURATION_STEP, Math.round(minutes / DURATION_STEP) * DURATION_STEP));
+};
 
-function MomentField({ label, value, onChange }: { label: string; value: Moment; onChange: (m: Moment) => void }) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <DatePicker value={value.date} onChange={(date) => onChange({ ...value, date })} />
-      <TimeSelect value={value.time} onChange={(time) => onChange({ ...value, time })} />
-    </div>
-  );
-}
+const endOf = (start: Moment, duration: number) =>
+  start.date ? new Date(new Date(toIso(start)).getTime() + duration * 60000).toISOString() : "";
+
+const newKey = () => Math.random().toString(36).slice(2);
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -136,7 +136,7 @@ export function JammingForm({ id }: { id?: string }) {
           description: j.description ?? "",
           venue: j.venue ?? "",
           event,
-          endTime: j.eventEndsAt ? istTime(j.eventEndsAt) : "",
+          duration: durationOf(j.eventStartsAt, j.eventEndsAt),
           opensOn: toMoment(j.registrationOpensAt).date,
           openUntilEventDay: istDate(j.registrationClosesAt) === istDate(j.eventStartsAt),
           closesOn: toMoment(j.registrationClosesAt).date,
@@ -156,7 +156,7 @@ export function JammingForm({ id }: { id?: string }) {
           })),
         });
         setBooked(data.booked);
-        setOriginal({ when: toIso(event), venue: j.venue ?? "" });
+        setOriginal({ when: `${toIso(event)}|${durationOf(j.eventStartsAt, j.eventEndsAt)}`, venue: j.venue ?? "" });
         setPaymentsReady(data.paymentsConfigured);
       } catch (err) {
         toast.error(errorMessage(err));
@@ -186,7 +186,7 @@ export function JammingForm({ id }: { id?: string }) {
         description: form.description,
         venue: form.venue,
         eventStartsAt: toIso(form.event),
-        eventEndsAt: form.endTime ? toIso({ date: form.event.date, time: form.endTime }) : null,
+        eventEndsAt: endOf(form.event, form.duration),
         registrationOpensOn: toDay(form.opensOn),
         openUntilEventDay: form.openUntilEventDay,
         registrationClosesOn: form.openUntilEventDay ? null : toDay(form.closesOn) || null,
@@ -228,7 +228,7 @@ export function JammingForm({ id }: { id?: string }) {
       toast.error("Pick the event date and the registration dates.");
       return;
     }
-    const changed = toIso(form.event) !== original.when || form.venue.trim() !== original.venue;
+    const changed = `${toIso(form.event)}|${form.duration}` !== original.when || form.venue.trim() !== original.venue;
     if (id && booked > 0 && changed) setAskNotify(true);
     else void save(false);
   };
@@ -236,7 +236,7 @@ export function JammingForm({ id }: { id?: string }) {
   if (loading) return <PageLoader rows={6} />;
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5">
+    <form onSubmit={submit} className="space-y-6">
       <PageHeader
         eyebrow={
           <Link href="/dashboard/jamming" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-[#b86a16]">
@@ -248,36 +248,57 @@ export function JammingForm({ id }: { id?: string }) {
       />
 
       <Section title="About">
+        <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="title">Title *</Label>
-          <Input id="title" required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label>Description (optional)</Label>
-          <RichDescriptionEditor value={form.description} onChange={(description) => set({ description })} />
+          <Input id="title" placeholder="e.g. Sankranti Bhajan Jamming" required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="venue">Venue (optional)</Label>
-          <Input id="venue" maxLength={300} value={form.venue} onChange={(e) => set({ venue: e.target.value })} />
+          <Input id="venue" placeholder="e.g. Art of Living Centre, Hyderabad" maxLength={300} value={form.venue} onChange={(e) => set({ venue: e.target.value })} />
+        </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Description (optional)</Label>
+          <RichDescriptionEditor
+            value={form.description}
+            onChange={(description) => set({ description })}
+            placeholder="What happens at this jamming, what to bring, who can join…"
+            showPlaceholder
+          />
         </div>
       </Section>
 
       <Section title="Date and time">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <MomentField label="Jamming starts *" value={form.event} onChange={(event) => set({ event })} />
+        <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label>Ends at (optional, same day)</Label>
-            {form.endTime ? (
-              <>
-                <TimeSelect value={form.endTime} onChange={(endTime) => set({ endTime })} />
-                <Button type="button" variant="ghost" size="sm" onClick={() => set({ endTime: "" })}>
-                  Remove end time
-                </Button>
-              </>
-            ) : (
-              <Button type="button" variant="outline" className="w-full" onClick={() => set({ endTime: "20:00" })}>
-                <Plus /> Add end time
-              </Button>
+            <Label>Jamming date *</Label>
+            <DatePicker
+              placeholder="Pick the date"
+              value={form.event.date}
+              onChange={(date) => set({ event: { ...form.event, date } })}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Start time *</Label>
+            <TimeSelect value={form.event.time} onChange={(time) => set({ event: { ...form.event, time } })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Duration *</Label>
+            <Select value={String(form.duration)} onValueChange={(v) => set({ duration: Number(v) })}>
+              <SelectTrigger className="w-full" aria-label="Duration">
+                <SelectValue placeholder="How long" />
+              </SelectTrigger>
+              <SelectContent className="max-h-60">
+                {DURATIONS.map((minutes) => (
+                  <SelectItem key={minutes} value={String(minutes)}>
+                    {formatDuration(minutes)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {form.event.date && (
+              <p className="text-xs text-muted-foreground">Ends at {formatClock(endOf(form.event, form.duration))}</p>
             )}
           </div>
         </div>
@@ -296,6 +317,7 @@ export function JammingForm({ id }: { id?: string }) {
           <div className="space-y-1.5">
             <Label>Registration opens on *</Label>
             <DatePicker
+              placeholder="Pick the opening date"
               value={form.opensOn}
               onChange={(opensOn) => set({ opensOn })}
               disabledDates={(d) => !!form.event.date && toDay(d) > toDay(form.event.date)}
@@ -305,6 +327,7 @@ export function JammingForm({ id }: { id?: string }) {
             <div className="space-y-1.5">
               <Label>Last day to register *</Label>
               <DatePicker
+                placeholder="Pick the closing date"
                 value={form.closesOn}
                 onChange={(closesOn) => set({ closesOn })}
                 disabledDates={(d) =>
@@ -323,7 +346,7 @@ export function JammingForm({ id }: { id?: string }) {
             <Input
               id="slots"
               inputMode="numeric"
-              placeholder="Unlimited"
+              placeholder="e.g. 40 (empty = unlimited)"
               value={form.slots}
               onChange={(e) => set({ slots: e.target.value.replace(/\D/g, "") })}
             />
@@ -337,7 +360,7 @@ export function JammingForm({ id }: { id?: string }) {
               id="price"
               required
               inputMode="decimal"
-              placeholder="0 for free"
+              placeholder="e.g. 199 (0 for free)"
               value={form.price}
               onChange={(e) => set({ price: e.target.value.replace(/[^0-9.]/g, "") })}
             />
@@ -360,7 +383,7 @@ export function JammingForm({ id }: { id?: string }) {
           <div key={index} className="flex gap-2">
             <Input
               aria-label={`Contact ${index + 1} name`}
-              placeholder="Name"
+              placeholder="Contact name"
               value={contact.name}
               onChange={(e) =>
                 set({ contacts: form.contacts.map((c, i) => (i === index ? { ...c, name: e.target.value } : c)) })
@@ -368,7 +391,7 @@ export function JammingForm({ id }: { id?: string }) {
             />
             <Input
               aria-label={`Contact ${index + 1} mobile number`}
-              placeholder="Mobile number"
+              placeholder="10 digit mobile number"
               inputMode="tel"
               value={contact.phone}
               onChange={(e) =>
@@ -394,11 +417,11 @@ export function JammingForm({ id }: { id?: string }) {
         )}
       </Section>
 
-      <Section title="Questions" hint="Name, mobile number and email are always asked.">
+      <Section title="Questions" hint="Name and mobile number are always required. Email is optional.">
         <div className="grid gap-2 sm:grid-cols-3">
-          {["Name", "Mobile number", "Email"].map((label) => (
+          {["Name *", "Mobile number *", "Email (optional)"].map((label) => (
             <div key={label} className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-              <Lock className="size-3.5 text-muted-foreground" /> {label} *
+              <Lock className="size-3.5 text-muted-foreground" /> {label}
             </div>
           ))}
         </div>
@@ -408,7 +431,7 @@ export function JammingForm({ id }: { id?: string }) {
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 aria-label={`Question ${index + 1}`}
-                placeholder={`Question ${index + 1}`}
+                placeholder={`Question ${index + 1}, e.g. Do you play an instrument?`}
                 required
                 maxLength={300}
                 value={q.prompt}
@@ -448,6 +471,7 @@ export function JammingForm({ id }: { id?: string }) {
                 Stars
                 <Input
                   className="w-20"
+                  placeholder="5"
                   type="number"
                   min={3}
                   max={10}

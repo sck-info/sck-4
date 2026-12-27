@@ -4,6 +4,16 @@ export const HOLD_MINUTES = 10;
 export const MAX_CONTACTS = 5;
 export const IST = "Asia/Kolkata";
 
+/** How long a jamming can run: 15 minutes to 6 hours, in 15 minute steps. */
+export const DURATION_STEP = 15;
+export const DURATION_MAX = 6 * 60;
+export const DURATIONS = Array.from({ length: DURATION_MAX / DURATION_STEP }, (_, i) => (i + 1) * DURATION_STEP);
+export function formatDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours} ${hours === 1 ? "hr" : "hrs"}`, rest && `${rest} mins`].filter(Boolean).join(" ");
+}
+
 export type JammingStatus =
   | "DRAFT"
   | "CANCELLED"

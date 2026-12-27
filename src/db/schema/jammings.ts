@@ -126,7 +126,7 @@ export const jammingRegistrations = pgTable(
       .references(() => jammings.id, { onDelete: "cascade" }),
     reference: varchar("reference", { length: 12 }).notNull().unique(),
     name: varchar("name", { length: 120 }).notNull(),
-    email: varchar("email", { length: 150 }).notNull(),
+    email: varchar("email", { length: 150 }),
     /** digits only, with country code */
     phone: varchar("phone", { length: 20 }).notNull(),
     status: jammingRegistrationStatusEnum("status").default("LEAD").notNull(),

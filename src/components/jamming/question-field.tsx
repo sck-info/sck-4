@@ -43,12 +43,13 @@ export function QuestionField({
       {question.note && <p className="text-xs italic text-[#5a5e7a]">{question.note}</p>}
 
       {question.questionType === "SHORT_ANSWER" && (
-        <Input id={id} className={inputClass} maxLength={500} required={question.isRequired} value={text} onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} className={inputClass} placeholder="Type your answer" maxLength={500} required={question.isRequired} value={text} onChange={(e) => onChange(e.target.value)} />
       )}
       {question.questionType === "LONG_ANSWER" && (
         <textarea
           id={id}
           rows={4}
+          placeholder="Type your answer"
           maxLength={2000}
           required={question.isRequired}
           value={text}
@@ -57,13 +58,14 @@ export function QuestionField({
         />
       )}
       {question.questionType === "NUMBER" && (
-        <Input id={id} className={inputClass} inputMode="decimal" required={question.isRequired} value={String(value ?? "")} onChange={(e) => onChange(sanitizeNumberInput(e.target.value))} />
+        <Input id={id} className={inputClass} inputMode="decimal" placeholder="Enter a number" required={question.isRequired} value={String(value ?? "")} onChange={(e) => onChange(sanitizeNumberInput(e.target.value))} />
       )}
       {question.questionType === "URL" && (
-        <Input id={id} type="url" className={inputClass} placeholder="https://" required={question.isRequired} value={text} onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} type="url" className={inputClass} placeholder="https://example.com" required={question.isRequired} value={text} onChange={(e) => onChange(e.target.value)} />
       )}
       {question.questionType === "DATE" && (
         <DatePicker
+          placeholder="Pick a date"
           value={text ? new Date(`${text}T00:00:00`) : undefined}
           onChange={(date) => onChange(date ? format(date, "yyyy-MM-dd") : "")}
         />

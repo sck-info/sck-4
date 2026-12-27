@@ -38,11 +38,14 @@ type Attempt = {
   refundedAt: string | null;
 };
 
+type Question = { id: string; jammingId: string; prompt: string; removed: boolean };
+
 type Person = {
   id: string;
+  jammingId: string;
   reference: string;
   name: string;
-  email: string;
+  email: string | null;
   phone: string;
   status: "LEAD" | "PARTICIPANT" | "CANCELLED";
   amountPaise: number | null;
@@ -72,6 +75,8 @@ const answerText = (value: unknown) =>
 const safeCell = (value: ExportCell): ExportCell =>
   typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 
+const answerTo = (p: Person, questionId: string) => p.answers.find((a) => a.questionId === questionId)?.value;
+
 const unpaidAttempts = (p: Person) => p.attempts.filter((a) => a.status !== "PAID" && a.status !== "STARTED");
 const refundOf = (p: Person) =>
   p.attempts.find((a) => a.refundStatus === "PENDING") ?? p.attempts.find((a) => a.refundStatus === "REFUNDED");
@@ -89,6 +94,7 @@ function View({ type }: { type: "participant" | "lead" }) {
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [rows, setRows] = useState<Person[] | null>(null);
   const [jammings, setJammings] = useState<{ id: string; title: string }[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({ page: 1, limit: 25, total: 0, totalPages: 1 });
   const [openId, setOpenId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<Person | null>(null);
@@ -104,6 +110,7 @@ function View({ type }: { type: "participant" | "lead" }) {
       );
       setRows(data.data);
       setJammings(data.jammings);
+      setQuestions(data.questions);
       setPagination(data.pagination);
     } catch (err) {
       toast.error(errorMessage(err));
@@ -167,16 +174,21 @@ function View({ type }: { type: "participant" | "lead" }) {
           ]),
         );
       } else {
-        const questions = [...new Set(people.flatMap((p) => p.answers.map((a) => a.prompt)))];
-        headers = ["Jamming", "Reference", "Name", "Mobile", "Email", "Status", "Amount (₹)", "Registered", "Confirmed", "Unpaid tries", "Refund", "Refund reference", ...questions];
+        // One column per question, filled or empty for every person
+        const asked: Question[] = data.questions;
+        const columns = [...new Set(asked.map((q) => q.prompt))];
+        headers = ["Jamming", "Reference", "Name", "Mobile", "Email", "Status", "Amount (₹)", "Registered", "Confirmed", "Unpaid tries", "Refund", "Refund reference", ...columns];
         rows = people.map((p) => {
           const r = refundOf(p);
           return [
-            p.jammingTitle, p.reference, p.name, p.phone, p.email, PERSON_LABEL[p.status],
+            p.jammingTitle, p.reference, p.name, p.phone, p.email ?? "", PERSON_LABEL[p.status],
             p.amountPaise === null ? "" : p.amountPaise / 100, formatDateTime(p.createdAt),
             p.confirmedAt ? formatDateTime(p.confirmedAt) : "", unpaidAttempts(p).length,
             r?.refundStatus ?? "", r?.refundReference ?? "",
-            ...questions.map((q) => answerText(p.answers.find((a) => a.prompt === q)?.value)),
+            ...columns.map((prompt) => {
+              const q = asked.find((item) => item.jammingId === p.jammingId && item.prompt === prompt);
+              return q ? answerText(answerTo(p, q.id)) : "";
+            }),
           ];
         });
       }
@@ -251,7 +263,7 @@ function View({ type }: { type: "participant" | "lead" }) {
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{p.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">+{p.phone} · {p.email}</span>
+                  <span className="block truncate text-xs text-muted-foreground">+{p.phone}{p.email ? ` · ${p.email}` : ""}</span>
                   <span className="block truncate text-xs text-muted-foreground">{p.jammingTitle}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-2 text-xs">
@@ -284,14 +296,19 @@ function View({ type }: { type: "participant" | "lead" }) {
                     <MessageCircle className="size-3.5" /> WhatsApp
                   </a>
                 </dd>
-                <dt className="text-muted-foreground">Email</dt><dd className="break-all">{selected.email}</dd>
+                <dt className="text-muted-foreground">Email</dt><dd className="break-all">{selected.email || "-"}</dd>
                 {selected.amountPaise !== null && <><dt className="text-muted-foreground">Paid</dt><dd>{formatPrice(selected.amountPaise)}</dd></>}
-                {selected.answers.map((a) => (
-                  <div key={a.questionId} className="contents">
-                    <dt className="text-muted-foreground">{a.prompt}</dt>
-                    <dd className="whitespace-pre-wrap break-words">{answerText(a.value) || "-"}</dd>
-                  </div>
-                ))}
+                {questions
+                  .filter((q) => q.jammingId === selected.jammingId)
+                  .map((q) => (
+                    <div key={q.id} className="contents">
+                      <dt className="text-muted-foreground">
+                        {q.prompt}
+                        {q.removed && " (removed)"}
+                      </dt>
+                      <dd className="whitespace-pre-wrap break-words">{answerText(answerTo(selected, q.id)) || "-"}</dd>
+                    </div>
+                  ))}
               </dl>
 
               <div>

@@ -25,8 +25,8 @@ export function TimeSelect({
   placeholder = "Select time",
   disabled = false,
 }: TimeSelectProps) {
-  const [selectedHour, setSelectedHour] = useState("09");
-  const [selectedMinute, setSelectedMinute] = useState("00");
+  const [selectedHour, setSelectedHour] = useState(() => value?.split(":")[0] || "09");
+  const [selectedMinute, setSelectedMinute] = useState(() => value?.split(":")[1] || "00");
 
   useEffect(() => {
     if (value) {
@@ -49,6 +49,7 @@ export function TimeSelect({
           disabled={disabled}
           value={selectedHour}
           onValueChange={(h) => {
+            if (!h) return; // Radix can report "" while its items are still mounting
             setSelectedHour(h);
             handleUpdate(h, selectedMinute);
           }}
@@ -76,6 +77,7 @@ export function TimeSelect({
           disabled={disabled}
           value={selectedMinute}
           onValueChange={(m) => {
+            if (!m) return;
             setSelectedMinute(m);
             handleUpdate(selectedHour, m);
           }}

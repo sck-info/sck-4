@@ -201,7 +201,7 @@ export function jammingValues(input: JammingUpsertInput) {
     description: sanitizeDescription(input.description),
     venue: input.venue || null,
     eventStartsAt: new Date(input.eventStartsAt),
-    eventEndsAt: input.eventEndsAt ? new Date(input.eventEndsAt) : null,
+    eventEndsAt: new Date(input.eventEndsAt),
     // Registration runs in whole days: from the start of one to the end of another
     registrationOpensAt: new Date(`${input.registrationOpensOn}T00:00:00+05:30`),
     registrationClosesAt: new Date(`${registrationClosesOn(input)}T23:59:59.999+05:30`),
@@ -288,7 +288,7 @@ async function confirmRegistration(tx: Tx, jamming: Jamming, registrationId: str
 
 export type RegisterInput = {
   name: string;
-  email: string;
+  email: string | null;
   phone: string;
   answers: Record<string, unknown>;
 };
@@ -323,7 +323,15 @@ export async function registerLead(slug: string, input: RegisterInput) {
       throw new JammingError("This mobile number is already registered for this jamming.", 409);
     }
 
-    const values = { name: input.name, email: input.email, answers, updatedAt: new Date() };
+    // Answers to questions since removed from the form are kept, not overwritten
+    const asked = new Set(answers.map((a) => a.questionId));
+    const kept = (existing?.answers ?? []).filter((a) => !asked.has(a.questionId));
+    const values = {
+      name: input.name,
+      email: input.email ?? existing?.email ?? null,
+      answers: [...answers, ...kept],
+      updatedAt: new Date(),
+    };
     const [registration] = existing
       ? await tx
           .update(jammingRegistrations)

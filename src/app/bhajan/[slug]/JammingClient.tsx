@@ -307,7 +307,7 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
                 <form onSubmit={submitDetails} className="space-y-4">
                   <label className="block space-y-1.5">
                     <span className="block text-sm font-semibold text-[#1c1f4a]">Name <span className="text-[#c0463a]">*</span></span>
-                    <Input className={inputClass} required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                    <Input className={inputClass} required minLength={2} maxLength={120} autoComplete="name" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
                   </label>
                   <div className="space-y-1.5">
                     <label htmlFor="jam-phone" className="block text-sm font-semibold text-[#1c1f4a]">Mobile number <span className="text-[#c0463a]">*</span></label>
@@ -316,14 +316,15 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
                       international
                       defaultCountry="IN"
                       autoComplete="tel"
+                      placeholder="Your mobile number"
                       value={phone}
                       onChange={(v) => setPhone(v)}
                       className="flex h-11 items-center rounded-xl border border-[#e8dcc4] bg-white px-3 [&_input]:w-full [&_input]:bg-transparent [&_input]:pl-2 [&_input]:text-sm [&_input]:outline-none"
                     />
                   </div>
                   <label className="block space-y-1.5">
-                    <span className="block text-sm font-semibold text-[#1c1f4a]">Email <span className="text-[#c0463a]">*</span></span>
-                    <Input className={inputClass} type="email" required maxLength={150} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <span className="block text-sm font-semibold text-[#1c1f4a]">Email <span className="font-normal text-[#9396ae]">(optional)</span></span>
+                    <Input className={inputClass} type="email" maxLength={150} autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </label>
                   {jamming.questions.map((question) => (
                     <QuestionField
@@ -350,7 +351,7 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
                 <div className="space-y-4">
                   <div className="rounded-2xl border border-[#e8dcc4] p-4 text-sm text-[#1c1f4a]">
                     <p className="font-semibold">{name}</p>
-                    <p className="text-[#5a5e7a]">{phone} · {email}</p>
+                    <p className="text-[#5a5e7a]">{phone}{email && ` · ${email}`}</p>
                     <div className="mt-3 flex items-center justify-between border-t border-dashed border-[#e8dcc4] pt-3">
                       <span>Amount to pay</span>
                       <span className="font-display text-2xl font-bold">{formatPrice(jamming.pricePaise)}</span>

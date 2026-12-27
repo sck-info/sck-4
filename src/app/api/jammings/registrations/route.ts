@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, count, desc, eq, exists, ilike, inArray, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, exists, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { jammingPayments, jammingRegistrations, jammings } from "@/db/schema";
+import { jammingPayments, jammingQuestions, jammingRegistrations, jammings } from "@/db/schema";
 import { createPaginationMeta, parsePaginationParams } from "@/lib/pagination";
 import { adminOnly, isUuid } from "@/lib/jamming/http";
 import { expireStaleAttempts } from "@/lib/jamming/server";
@@ -69,8 +69,43 @@ export async function GET(req: Request) {
           .orderBy(jammingPayments.startedAt)
       : [];
 
+    // Every question ever asked, so a changed form hides no one's answers. A removed
+    // question is listed only if somebody actually answered it.
+    const jammingIds = [...new Set(rows.map((r) => r.registration.jammingId))];
+    const questions = jammingIds.length
+      ? await db
+          .select({
+            id: jammingQuestions.id,
+            jammingId: jammingQuestions.jammingId,
+            prompt: jammingQuestions.prompt,
+            removed: jammingQuestions.isDeleted,
+          })
+          .from(jammingQuestions)
+          .where(
+            and(
+              inArray(jammingQuestions.jammingId, jammingIds),
+              or(
+                eq(jammingQuestions.isDeleted, false),
+                exists(
+                  db
+                    .select({ id: jammingRegistrations.id })
+                    .from(jammingRegistrations)
+                    .where(
+                      and(
+                        eq(jammingRegistrations.jammingId, jammingQuestions.jammingId),
+                        sql`${jammingRegistrations.answers} @> jsonb_build_array(jsonb_build_object('questionId', ${jammingQuestions.id}))`,
+                      ),
+                    ),
+                ),
+              ),
+            ),
+          )
+          .orderBy(jammingQuestions.isDeleted, jammingQuestions.sortOrder)
+      : [];
+
     return NextResponse.json({
       success: true,
+      questions,
       data: rows.map((r) => ({
         ...r.registration,
         jammingTitle: r.jammingTitle,

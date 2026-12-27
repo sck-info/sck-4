@@ -11,11 +11,13 @@ export function RichDescriptionEditor({
   value,
   onChange,
   placeholder,
+  showPlaceholder,
   className,
 }: {
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
+  showPlaceholder?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -92,11 +94,12 @@ export function RichDescriptionEditor({
         role="textbox"
         aria-multiline="true"
         aria-label={placeholder}
+        data-placeholder={showPlaceholder && !value.replace(/<br\s*\/?>/g, "") ? placeholder : undefined}
         onInput={() => onChange(ref.current?.innerHTML ?? "")}
         onKeyUp={checkActive}
         onMouseUp={checkActive}
         onFocus={checkActive}
-        className="admin-scroll max-h-64 min-h-28 overflow-y-auto px-3 py-2 text-sm outline-none [&_ul]:list-disc [&_ul]:pl-5"
+        className="admin-scroll max-h-64 min-h-28 overflow-y-auto px-3 py-2 text-sm outline-none [&_ul]:list-disc [&_ul]:pl-5 data-[placeholder]:before:pointer-events-none data-[placeholder]:before:float-left data-[placeholder]:before:h-0 data-[placeholder]:before:text-muted-foreground data-[placeholder]:before:content-[attr(data-placeholder)]"
       />
     </div>
   );

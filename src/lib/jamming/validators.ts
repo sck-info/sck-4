@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_CONTACTS, QUESTION_TYPES, istDate } from "./shared";
+import { DURATION_MAX, DURATION_STEP, MAX_CONTACTS, QUESTION_TYPES, istDate } from "./shared";
 
 const questionTypes = QUESTION_TYPES.map((t) => t.value) as [string, ...string[]];
 
@@ -50,7 +50,7 @@ export const jammingUpsertSchema = z
     description: z.string().max(20000).optional().nullable(),
     venue: z.string().trim().max(300).optional().nullable(),
     eventStartsAt: dateTime,
-    eventEndsAt: dateTime.optional().nullable(),
+    eventEndsAt: dateTime,
     registrationOpensOn: day,
     openUntilEventDay: z.boolean(),
     registrationClosesOn: day.optional().nullable(),
@@ -79,8 +79,9 @@ export const jammingUpsertSchema = z
     } else if (closes < data.registrationOpensOn) {
       ctx.addIssue({ code: "custom", message: "Registration cannot close before it opens" });
     }
-    if (data.eventEndsAt && new Date(data.eventEndsAt) <= starts) {
-      ctx.addIssue({ code: "custom", message: "The event must end after it starts" });
+    const minutes = (new Date(data.eventEndsAt).getTime() - starts.getTime()) / 60000;
+    if (minutes < DURATION_STEP || minutes > DURATION_MAX || minutes % DURATION_STEP !== 0) {
+      ctx.addIssue({ code: "custom", message: "Pick a duration from 15 minutes to 6 hours" });
     }
   });
 
@@ -92,7 +93,11 @@ export const registerSchema = z.object({
     .trim()
     .max(120)
     .regex(/^[\p{L}\p{M}\s.'-]{2,}$/u, "Enter a valid name"),
-  email: z.string().trim().toLowerCase().email("Enter a valid email").max(150),
+  // optional, but checked when given
+  email: z
+    .union([z.literal(""), z.string().trim().toLowerCase().email("Enter a valid email").max(150)])
+    .optional()
+    .transform((value) => value || null),
   phone: phoneSchema,
   answers: z.record(z.string().uuid(), z.unknown()).default({}),
   // spam checks
