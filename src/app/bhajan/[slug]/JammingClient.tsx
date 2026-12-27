@@ -66,7 +66,7 @@ async function post(url: string, body: unknown) {
 function statusMessage(status: JammingStatus, opensAt: string) {
   switch (status) {
     case "CANCELLED":
-      return { title: "This jamming has been cancelled", body: "We'll catch up again soon. Hari Om 🙏" };
+      return { title: "This jamming has been cancelled", body: "We'll catch up again soon 👋" };
     case "COMPLETED":
       return { title: "This jamming is completed", body: "Thank you for the lovely time. See you at the next one." };
     case "PAUSED":

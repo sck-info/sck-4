@@ -9,7 +9,7 @@ import { jammingPath } from "@/lib/jamming/shared";
 export function ShareButton({ slug, title, when, className }: { slug: string; title: string; when: string; className?: string }) {
   const share = async () => {
     const url = `${window.location.origin}${jammingPath(slug)}`;
-    const text = `Join me at ${title} on ${when} 🙏`;
+    const text = `Hi 👋 Join me at ${title} on ${when}`;
     try {
       if (navigator.share) return await navigator.share({ title, text, url });
       await navigator.clipboard.writeText(`${text}\n${url}`);

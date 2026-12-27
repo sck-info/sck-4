@@ -68,7 +68,7 @@ export async function POST(req: Request) {
         const venue = payload.venue || "Art of Living Center, Bangalore";
 
         const message =
-          `Namaste ${userName} 🙏\n\n` +
+          `Hi ${userName} 👋\n\n` +
           `This is a friendly reminder for your upcoming session:\n` +
           `📌 *Offering*: ${sessionTitle}\n` +
           `⏰ *Time*: ${sessionDate}\n` +

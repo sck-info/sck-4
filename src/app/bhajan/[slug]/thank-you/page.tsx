@@ -66,7 +66,7 @@ export default async function ThankYouPage({ params }: { params: Promise<{ slug:
           {booked ? "Thank you, your slot is booked" : "We could not give you a seat"}
         </h1>
         <p className="mt-1 text-sm text-[#5a5e7a]">
-          {booked ? `Hari Om 🙏 See you at ${jamming.title}.` : "Your payment arrived after the seats were taken. It will be refunded."}
+          {booked ? `Hi ${person.name} 👋 See you at ${jamming.title}.` : "Your payment arrived after the seats were taken. It will be refunded."}
         </p>
       </div>
 
