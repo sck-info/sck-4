@@ -80,6 +80,7 @@ export const jammings = pgTable("jammings", {
   slots: integer("slots"),
   pricePaise: integer("price_paise").default(0).notNull(),
   sendWhatsapp: boolean("send_whatsapp").default(true).notNull(),
+  showSocials: boolean("show_socials").default(true).notNull(),
   status: jammingStatusEnum("status").default("DRAFT").notNull(),
   cancelledAt: tz("cancelled_at"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),

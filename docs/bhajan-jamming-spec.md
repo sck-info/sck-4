@@ -99,7 +99,7 @@ Link: `https://<site>/bhajan/<title-slug>-<4 chars>`, e.g. `/bhajan/sankranti-bh
 - Original illustrations around it: tabla, guitar, harmonium, flute, cymbals, music notes. Gentle motion, off for reduced-motion users. Mobile first.
 - Title, description, date/time, venue, seats left (only when slots are set), contacts (tap to call or WhatsApp).
 - Step 1: details and questions. Step 2: review and pay. Then a confirmation screen with a reference number and add-to-calendar.
-- Socials from the active record in Contacts, shown when the Settings entry `jamming_show_socials` is on.
+- Socials (Instagram, YouTube, LinkedIn) from the active record in Contacts, in the page footer. Each jamming has a "Show social links" switch, on by default.
 - Link preview title and image for WhatsApp sharing.
 
 ## 7. Spam protection

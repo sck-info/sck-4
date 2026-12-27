@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { rememberRegistration } from "@/lib/jamming/done-cookie";
 import { fail, handle, readJson } from "@/lib/jamming/http";
 import { dispatchMessages } from "@/lib/jamming/messages";
 import { ensureCaptured, fetchPayment, validCheckoutSignature } from "@/lib/jamming/razorpay";
@@ -42,7 +43,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ step: s
         return fail("Your payment is still being processed. You will hear from us once it is confirmed.", 409);
       }
       after(() => dispatchMessages(result.jammingId));
-      return NextResponse.json({ success: true, outcome: result.outcome, reference: result.reference });
+      const res = NextResponse.json({ success: true, outcome: result.outcome, reference: result.reference });
+      return rememberRegistration(res, result.slug, result.registrationId);
     }
 
     return fail("Not found", 404);

@@ -60,6 +60,7 @@ export async function POST(req: Request, { params }: Context) {
             slots: jamming.slots,
             pricePaise: jamming.pricePaise,
             sendWhatsapp: jamming.sendWhatsapp,
+            showSocials: jamming.showSocials,
             createdBy: userId,
             updatedBy: userId,
           })

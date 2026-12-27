@@ -179,6 +179,7 @@ export type PublicJamming = {
   nameNote: string | null;
   phoneLabel: string;
   phoneNote: string | null;
+  showSocials: boolean;
   eventStartsAt: string;
   eventEndsAt: string | null;
   registrationOpensAt: string;

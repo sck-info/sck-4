@@ -70,6 +70,7 @@ export const jammingUpsertSchema = z
       .max(500000)
       .refine((v) => v === 0 || v >= 1, "Price must be 0 or at least ₹1"),
     sendWhatsapp: z.boolean(),
+    showSocials: z.boolean(),
     contacts: z
       .array(z.object({ name: z.string().trim().min(1, "Contact name is required").max(120), phone: phoneSchema }))
       .min(1, "Add at least one contact")

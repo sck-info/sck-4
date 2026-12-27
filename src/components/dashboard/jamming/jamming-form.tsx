@@ -62,6 +62,7 @@ type FormState = {
   slots: string;
   price: string;
   sendWhatsapp: boolean;
+  showSocials: boolean;
   contacts: Contact[];
   questions: Question[];
 };
@@ -84,6 +85,7 @@ const emptyForm = (): FormState => ({
   slots: "",
   price: "",
   sendWhatsapp: true,
+  showSocials: true,
   contacts: [{ name: "", phone: "" }],
   questions: [],
 });
@@ -161,6 +163,7 @@ export function JammingForm({ id }: { id?: string }) {
           slots: j.slots === null ? "" : String(j.slots),
           price: String(j.pricePaise / 100),
           sendWhatsapp: j.sendWhatsapp,
+          showSocials: j.showSocials,
           contacts: data.contacts.map((c: Contact) => ({ name: c.name, phone: c.phone })),
           questions: data.questions.map((q: JammingQuestionView) => ({
             key: q.id,
@@ -217,6 +220,7 @@ export function JammingForm({ id }: { id?: string }) {
         slots: form.slots ? Number(form.slots) : null,
         price: Number(form.price || 0),
         sendWhatsapp: form.sendWhatsapp,
+        showSocials: form.showSocials,
         contacts: form.contacts.filter((c) => c.name.trim() || c.phone.trim()),
         questions: form.questions.map((q) => ({
           id: q.id,
@@ -412,6 +416,13 @@ export function JammingForm({ id }: { id?: string }) {
             <span className="block text-xs text-muted-foreground">Sent when a participant is confirmed.</span>
           </span>
           <Switch checked={form.sendWhatsapp} onCheckedChange={(sendWhatsapp) => set({ sendWhatsapp })} />
+        </label>
+        <label className="flex items-center justify-between gap-4 rounded-lg border p-3">
+          <span>
+            <span className="block text-sm font-medium">Show social links</span>
+            <span className="block text-xs text-muted-foreground">Instagram, YouTube and LinkedIn at the bottom of this jamming&apos;s page.</span>
+          </span>
+          <Switch checked={form.showSocials} onCheckedChange={(showSocials) => set({ showSocials })} />
         </label>
       </Section>
 

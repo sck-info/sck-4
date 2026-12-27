@@ -14,10 +14,12 @@ const isOther = (option: string) => option.trim().toLowerCase() === "other";
 export function QuestionField({
   question,
   value,
+  error,
   onChange,
 }: {
   question: JammingQuestionView;
   value: unknown;
+  error?: string;
   onChange: (value: unknown) => void;
 }) {
   const id = `q-${question.id}`;
@@ -34,7 +36,7 @@ export function QuestionField({
   };
 
   return (
-    <fieldset className="space-y-1.5">
+    <fieldset className="space-y-1.5" data-invalid={error ? "" : undefined}>
       <legend className="sr-only">{question.prompt}</legend>
       <label htmlFor={id} className="block text-sm font-semibold text-[#1c1f4a]">
         {question.prompt}
@@ -123,6 +125,7 @@ export function QuestionField({
           })}
         </div>
       )}
+      {error && <p role="alert" className="text-xs font-medium text-[#b13b2f]">{error}</p>}
     </fieldset>
   );
 }

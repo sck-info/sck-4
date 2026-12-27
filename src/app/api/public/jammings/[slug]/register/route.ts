@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { rememberRegistration } from "@/lib/jamming/done-cookie";
 import { fail, handle, readJson } from "@/lib/jamming/http";
 import { dispatchMessages } from "@/lib/jamming/messages";
 import { registerLead } from "@/lib/jamming/server";
@@ -31,11 +32,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const { jammingId, registration, confirmed } = await registerLead(slug, input);
     if (confirmed) after(() => dispatchMessages(jammingId));
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       confirmed,
       reference: confirmed ? registration.reference : null,
       token: makeRegistrationToken(registration.id),
     });
+    return confirmed ? rememberRegistration(res, slug, registration.id) : res;
   });
 }

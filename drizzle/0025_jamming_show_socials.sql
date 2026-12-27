@@ -1,0 +1,1 @@
+ALTER TABLE "jammings" ADD COLUMN "show_socials" boolean DEFAULT true NOT NULL;

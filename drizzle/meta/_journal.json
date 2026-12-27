@@ -176,6 +176,13 @@
       "when": 1798362644193,
       "tag": "0024_jamming_venue_and_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798364718449,
+      "tag": "0025_jamming_show_socials",
+      "breakpoints": true
     }
   ]
 }

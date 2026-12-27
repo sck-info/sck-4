@@ -1,34 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input";
 import "react-phone-number-input/style.css";
-import {
-  CalendarDays,
-  CalendarPlus,
-  CheckCircle2,
-  Clock,
-  Info,
-  Loader2,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Ticket,
-  Users,
-} from "lucide-react";
-import { FaInstagram, FaLinkedinIn, FaYoutube } from "react-icons/fa6";
+import { ArrowDown, ArrowLeft, CalendarDays, Check, ChevronDown, Clock, Loader2, Lock, MapPin, Phone, Ticket } from "lucide-react";
 import { toast } from "sonner";
-import { InstrumentBackdrop, Manjira, Notes, Tabla } from "@/components/jamming/instruments";
+import { FaWhatsapp } from "react-icons/fa6";
+import { JammingBackdrop, PhotoCard, SocialFooter, cardClass } from "@/components/jamming/shell";
 import { QuestionField, inputClass } from "@/components/jamming/question-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import type { Socials } from "@/lib/jamming/page-data";
 import { errorMessage } from "@/lib/utils";
 import {
-  calendarUrl,
+  jammingPath,
   formatClock,
   formatDay,
   formatPrice,
+  type JammingQuestionView,
   type JammingStatus,
   type PublicJamming,
 } from "@/lib/jamming/shared";
@@ -48,10 +39,6 @@ declare global {
     };
   }
 }
-
-export type Socials = { instagram?: string; youtube?: string; linkedin?: string };
-
-type Done = { kind: "confirmed" | "refund"; reference: string };
 
 const primary = "h-12 w-full rounded-full bg-[#1c1f4a] text-sm font-semibold text-white hover:bg-[#2a2e66]";
 
@@ -93,28 +80,86 @@ function statusMessage(status: JammingStatus, opensAt: string) {
   }
 }
 
+const empty = (value: unknown) => value === undefined || value === "" || (Array.isArray(value) && !value.length);
+
+/** What is wrong with one answer, in words the person can act on. */
+function answerProblem(question: JammingQuestionView, value: unknown) {
+  if (empty(value)) return question.isRequired ? "Please answer this." : "";
+  if (question.questionType === "EMAIL" && !/^\S+@\S+\.\S+$/.test(String(value).trim())) return "Enter a valid email address.";
+  if (question.questionType === "URL" && !URL.canParse(String(value))) return "Enter a full link, starting with https://";
+  return "";
+}
+
+const fieldError = (message?: string) =>
+  message ? <p role="alert" className="text-xs font-medium text-[#b13b2f]">{message}</p> : null;
+
+function Detail({ Icon, label, children }: { Icon: typeof Clock; label: string; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#fdf0dc] text-[#b86a16]">
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 text-sm">
+        <span className="block text-xs text-[#9396ae]">{label}</span>
+        <span className="block font-semibold text-[#1c1f4a]">{children}</span>
+      </span>
+    </li>
+  );
+}
+
+function Steps({ step, second, onBack }: { step: 1 | 2; second: string; onBack: () => void }) {
+  return (
+    <ol className="grid grid-cols-2 gap-3">
+      {["Your details", second].map((label, index) => {
+        const number = index + 1;
+        const done = step > number;
+        const active = step === number;
+        const body = (
+          <>
+            <span className={`block h-1.5 rounded-full ${active || done ? "bg-[#b86a16]" : "bg-[#f1ece0]"}`} />
+            <span className="mt-2 flex items-center gap-2">
+              <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active || done ? "bg-[#b86a16] text-white" : "bg-[#f1ece0] text-[#9396ae]"}`}>
+                {done ? <Check className="size-4" /> : number}
+              </span>
+              <span>
+                <span className="block text-[11px] font-bold uppercase tracking-widest text-[#9396ae]">Step {number}</span>
+                <span className={`block text-sm font-semibold ${active || done ? "text-[#1c1f4a]" : "text-[#9396ae]"}`}>{label}</span>
+              </span>
+            </span>
+          </>
+        );
+        return (
+          <li key={number} aria-current={active ? "step" : undefined}>
+            {done ? (
+              <button type="button" onClick={onBack} className="w-full cursor-pointer text-left">{body}</button>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function JammingClient({ initial, slides, socials }: { initial: PublicJamming; slides: string[]; socials: Socials | null }) {
   const [jamming, setJamming] = useState(initial);
-  const [slide, setSlide] = useState(0);
+  const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState<string | undefined>();
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<Done | null>(null);
   const [problem, setProblem] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const formCard = useRef<HTMLElement>(null);
+  const movedSteps = useRef(false);
   const honeypot = useRef<HTMLInputElement>(null);
   const token = useRef("");
   const formToken = useRef(initial.formToken);
   const paid = jamming.pricePaise > 0;
   const emailQuestion = jamming.questions.find((q) => q.questionType === "EMAIL");
   const email = String((emailQuestion && answers[emailQuestion.id]) || "");
-
-  useEffect(() => {
-    if (slides.length < 2) return;
-    const timer = setInterval(() => setSlide((s) => (s + 1) % slides.length), 4000);
-    return () => clearInterval(timer);
-  }, [slides.length]);
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/public/jammings/${initial.slug}`, { cache: "no-store" });
@@ -123,18 +168,38 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
   }, [initial.slug]);
   useLiveRefresh(["jammings", "jamming_registrations", "jamming_payments"], refresh, 1500);
 
-  const submitDetails = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setProblem("");
-    if (!phone || !isValidPhoneNumber(phone)) return setProblem("Enter a valid mobile number.");
-    const missing = jamming.questions.find((q) => {
-      const value = answers[q.id];
-      return q.isRequired && (value === undefined || value === "" || (Array.isArray(value) && !value.length));
-    });
-    if (missing) return setProblem(`Please answer: ${missing.prompt}`);
-    if (jamming.isPreview) return setProblem("This is a preview. Publish the jamming to accept registrations.");
+  const thankYou = () => router.push(`${jammingPath(initial.slug)}/thank-you`);
 
+  // Each step starts at the top of the card, not halfway down the last one
+  useEffect(() => {
+    if (!movedSteps.current) return;
+    formCard.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [step]);
+
+  const goTo = (next: 1 | 2) => {
+    movedSteps.current = true;
+    setProblem("");
+    setStep(next);
+  };
+
+  const clearError = (key: string) =>
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => field !== key)));
+
+  const findErrors = () => {
+    const found: Record<string, string> = {};
+    if (name.trim().length < 2) found.name = "Please enter your name.";
+    if (!phone || !isValidPhoneNumber(phone)) found.phone = "Enter a valid mobile number.";
+    for (const q of jamming.questions) {
+      const message = answerProblem(q, answers[q.id]);
+      if (message) found[q.id] = message;
+    }
+    return found;
+  };
+
+  const register = async () => {
+    if (jamming.isPreview) return setProblem("This is a preview. Publish the jamming to accept registrations.");
     setBusy(true);
+    setProblem("");
     try {
       const data = await post(`/api/public/jammings/${jamming.slug}/register`, {
         name,
@@ -144,14 +209,34 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
         formToken: formToken.current,
       });
       token.current = data.token;
-      if (data.confirmed) setDone({ kind: "confirmed", reference: data.reference });
-      else setStep(2);
+      if (data.confirmed) thankYou();
+      else goTo(2);
     } catch (err) {
       setProblem(errorMessage(err));
       void refresh();
     } finally {
       setBusy(false);
     }
+  };
+
+  const submitDetails = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setProblem("");
+    const found = findErrors();
+    setErrors(found);
+    if (Object.keys(found).length) {
+      const form = event.currentTarget;
+      // After the messages are on screen
+      requestAnimationFrame(() => {
+        const first = form.querySelector<HTMLElement>("[data-invalid]");
+        first?.scrollIntoView({ behavior: "smooth", block: "center" });
+        first?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    // A paid seat is saved as a lead now; a free one is booked on confirm
+    if (paid) void register();
+    else goTo(2);
   };
 
   const pay = async () => {
@@ -175,13 +260,13 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
         handler: async (response: CheckoutResponse) => {
           setBusy(true);
           try {
-            const result = await post("/api/public/jamming-payments/verify", {
+            await post("/api/public/jamming-payments/verify", {
               token: token.current,
               orderId: response.razorpay_order_id,
               paymentId: response.razorpay_payment_id,
               signature: response.razorpay_signature,
             });
-            setDone({ kind: result.outcome, reference: result.reference });
+            thankYou();
           } catch (err) {
             setProblem(errorMessage(err));
           } finally {
@@ -207,122 +292,126 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
 
   const closed = jamming.status === "ACTIVE" ? null : statusMessage(jamming.status, jamming.registrationOpensAt);
 
+  const summary: [string, string][] = [
+    [jamming.nameLabel, name],
+    [jamming.phoneLabel, phone ?? ""],
+    ...jamming.questions
+      .filter((q) => !empty(answers[q.id]))
+      .map((q): [string, string] => {
+        const value = answers[q.id];
+        return [q.prompt, Array.isArray(value) ? value.join(", ") : String(value)];
+      }),
+  ];
+
+  const problemBox = problem && (
+    <p role="alert" className="rounded-xl bg-[#faf0ee] px-4 py-3 text-sm text-[#b13b2f]">{problem}</p>
+  );
+
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_50%_0%,#fdf0dc_0%,#faf7f2_55%,#f5ecdc_100%)] px-4 pb-12 pt-24">
-      <InstrumentBackdrop />
-
-      <div className="relative mx-auto w-full max-w-xl rounded-[2rem] border border-[#e8dcc4] bg-white px-5 pb-8 pt-20 shadow-[0_30px_70px_-30px_rgba(28,31,74,0.35)] sm:px-9">
-        <div className="absolute left-1/2 top-0 size-36 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border-4 border-white bg-[#fdf0dc] shadow-xl ring-2 ring-[#b86a16]">
-          {slides.map((src, index) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={src}
-              src={src}
-              alt=""
-              className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ${index === slide ? "opacity-100" : "opacity-0"}`}
-            />
-          ))}
-        </div>
-        <Tabla className="pointer-events-none absolute left-3 top-3 w-20 sm:left-6 sm:w-24" />
-        <Manjira className="pointer-events-none absolute right-3 top-4 w-16 sm:right-6 sm:w-20" />
-
-        <header className="text-center">
-          <p className="font-display text-xl font-bold text-[#1c1f4a]">Sharath Kancherla</p>
-          <div className="mx-auto mt-2 flex items-center justify-center gap-3" aria-hidden="true">
-            <span className="h-px w-12 bg-[#e8dcc4]" />
-            <Notes className="w-6" />
-            <span className="h-px w-12 bg-[#e8dcc4]" />
-          </div>
+    <JammingBackdrop>
+      <PhotoCard slides={slides} compact className="mx-auto w-full max-w-5xl">
+        <header className="mt-1 text-center">
           {jamming.isPreview && (
-            <p className="mt-3 rounded-full bg-[#edf2fa] px-3 py-1 text-xs font-semibold text-[#365f96]">
+            <p className="mb-2 inline-block rounded-full bg-[#edf2fa] px-3 py-1 text-xs font-semibold text-[#365f96]">
               Draft preview: only you can see this
             </p>
           )}
-          <h1 className="mt-4 font-display text-3xl font-bold leading-tight text-[#1c1f4a]">{jamming.title}</h1>
+          <h1 className="font-display text-2xl font-bold leading-tight text-[#1c1f4a] sm:text-3xl">{jamming.title}</h1>
+          {jamming.description && (
+            <div
+              className="mx-auto mt-1.5 max-w-2xl text-sm leading-snug text-[#3d4166] [&_ol]:mx-auto [&_ol]:w-fit [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:text-left [&_ul]:mx-auto [&_ul]:w-fit [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-left"
+              // Cleaned by an allow-list on the server before it is saved
+              dangerouslySetInnerHTML={{ __html: jamming.description }}
+            />
+          )}
+          {!closed && (
+            <Button asChild className={`mt-3 lg:hidden ${primary}`}>
+              <a href="#register">Register now <ArrowDown /></a>
+            </Button>
+          )}
         </header>
+      </PhotoCard>
 
-        {jamming.description && (
-          <div
-            className="mt-4 text-sm leading-relaxed text-[#5a5e7a] [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
-            // Cleaned by an allow-list on the server before it is saved
-            dangerouslySetInnerHTML={{ __html: jamming.description }}
-          />
-        )}
-
-        <ul className="mt-5 grid gap-2 rounded-2xl bg-[#faf7f2] p-4 text-sm text-[#1c1f4a] sm:grid-cols-2">
-          <li className="flex items-center gap-2"><CalendarDays className="size-4 text-[#b86a16]" />{formatDay(jamming.eventStartsAt)}</li>
-          <li className="flex items-center gap-2">
-            <Clock className="size-4 text-[#b86a16]" />
-            {formatClock(jamming.eventStartsAt)}
-            {jamming.eventEndsAt && ` to ${formatClock(jamming.eventEndsAt)}`} IST
-          </li>
-          {jamming.venue && (
-            <li className="flex items-start gap-2 sm:col-span-2">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-[#b86a16]" />
-              <span>
+      <div className="relative mx-auto mt-6 grid w-full max-w-5xl items-start gap-6 lg:grid-cols-[7fr_5fr]">
+        {/* Details first on a phone, on the right on a wide screen */}
+        <aside className={`p-5 sm:p-6 lg:order-2 ${cardClass}`}>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-[#b86a16]">Event details</h2>
+          <ul className="mt-4 space-y-4">
+            <Detail Icon={CalendarDays} label="Date">{formatDay(jamming.eventStartsAt)}</Detail>
+            <Detail Icon={Clock} label="Time">
+              {formatClock(jamming.eventStartsAt)}
+              {jamming.eventEndsAt && ` to ${formatClock(jamming.eventEndsAt)}`} IST
+            </Detail>
+            {jamming.venue && (
+              <Detail Icon={MapPin} label="Venue">
                 {jamming.venue}
                 {jamming.venueMapUrl && (
-                  <a href={jamming.venueMapUrl} target="_blank" rel="noopener noreferrer" className="ml-2 font-semibold text-[#b86a16] underline">
+                  <a href={jamming.venueMapUrl} target="_blank" rel="noopener noreferrer" className="block text-[#b86a16] underline">
                     View on map
                   </a>
                 )}
-              </span>
-            </li>
-          )}
-          <li className="flex items-center gap-2"><Ticket className="size-4 text-[#b86a16]" />{formatPrice(jamming.pricePaise)}</li>
-          {jamming.seatsLeft !== null && jamming.status === "ACTIVE" && (
-            <li className="flex items-center gap-2"><Users className="size-4 text-[#b86a16]" />{jamming.seatsLeft} {jamming.seatsLeft === 1 ? "seat" : "seats"} left</li>
-          )}
-        </ul>
+              </Detail>
+            )}
+            <Detail Icon={Ticket} label="Price">{formatPrice(jamming.pricePaise)}</Detail>
+          </ul>
 
-        <section className="mt-6" aria-live="polite">
-          {done ? (
-            <div className="space-y-3 text-center">
-              {done.kind === "confirmed" ? (
-                <>
-                  <CheckCircle2 className="mx-auto size-14 text-[#3f7a4d]" />
-                  <h2 className="font-display text-2xl font-bold text-[#1c1f4a]">Your slot is booked</h2>
-                  <p className="text-sm text-[#5a5e7a]">Booking reference <strong className="text-[#1c1f4a]">{done.reference}</strong></p>
-                  <Button asChild className={primary}>
-                    <a href={calendarUrl(jamming)} target="_blank" rel="noopener noreferrer"><CalendarPlus /> Add to calendar</a>
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Info className="mx-auto size-14 text-[#b86a16]" />
-                  <h2 className="font-display text-2xl font-bold text-[#1c1f4a]">We could not give you a seat</h2>
-                  <p className="text-sm text-[#5a5e7a]">
-                    Your payment came through after the seats were taken. The organiser will refund it. Reference <strong>{done.reference}</strong>.
-                  </p>
-                </>
-              )}
-            </div>
-          ) : closed ? (
-            <div className="rounded-2xl border border-[#e8dcc4] bg-[#fdf0dc]/60 p-6 text-center">
-              <h2 className="font-display text-xl font-bold text-[#1c1f4a]">{closed.title}</h2>
+          {jamming.contacts.length > 0 && (
+            <details open className="group mt-4 border-t border-[#f1ece0] pt-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold uppercase tracking-widest text-[#b86a16] [&::-webkit-details-marker]:hidden">
+                Questions? Contact us
+                <ChevronDown className="size-4 transition group-open:rotate-180" />
+              </summary>
+              <ul className="mt-1.5">
+                {jamming.contacts.map((contact) => (
+                  <li key={contact.phone} className="flex items-center justify-between gap-2 py-0.5">
+                    <span className="min-w-0 truncate text-[13px] font-medium text-[#1c1f4a]">{contact.name}</span>
+                    <span className="flex shrink-0 gap-1.5">
+                      <a href={`tel:+${contact.phone}`} aria-label={`Call ${contact.name}`} title="Call" className="flex size-7 items-center justify-center rounded-full border border-[#e8dcc4] text-[#1c1f4a]"><Phone className="size-3.5" /></a>
+                      <a href={`https://wa.me/${contact.phone}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${contact.name}`} title="WhatsApp" className="flex size-7 items-center justify-center rounded-full bg-[#2f6a3d] text-white"><FaWhatsapp className="size-3.5" /></a>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </aside>
+
+        <section id="register" ref={formCard} aria-live="polite" className={`scroll-mt-4 p-5 sm:p-8 lg:order-1 ${cardClass}`}>
+          {/* Honeypot: hidden from people, filled by bots */}
+          <div className="absolute -left-[9999px]" aria-hidden="true">
+            <label>
+              Website
+              <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" />
+            </label>
+          </div>
+
+          {closed ? (
+            <div className="py-10 text-center">
+              <h2 className="font-display text-2xl font-bold text-[#1c1f4a]">{closed.title}</h2>
               <p className="mt-2 text-sm text-[#5a5e7a]">{closed.body}</p>
             </div>
           ) : (
             <>
-              {paid && (
-                <ol className="mb-5 flex items-center justify-center gap-3 text-xs font-semibold">
-                  {["Your details", "Payment"].map((label, index) => (
-                    <li key={label} aria-current={step === index + 1 ? "step" : undefined} className={`flex items-center gap-2 ${step >= index + 1 ? "text-[#1c1f4a]" : "text-[#9396ae]"}`}>
-                      <span className={`flex size-6 items-center justify-center rounded-full ${step >= index + 1 ? "bg-[#b86a16] text-white" : "bg-[#f1ece0]"}`}>{index + 1}</span>
-                      {label}
-                    </li>
-                  ))}
-                </ol>
-              )}
+              <Steps step={step} second={paid ? "Payment" : "Confirm"} onBack={() => goTo(1)} />
+
+              <div className="mb-5 mt-6">
+                <h2 className="font-display text-2xl font-bold text-[#1c1f4a]">
+                  {step === 1 ? "Tell us about you" : paid ? "Check and pay" : "Check and confirm"}
+                </h2>
+                <p className="mt-1 text-sm text-[#5a5e7a]">
+                  {step === 1 ? "It takes less than a minute. Fields marked * are needed." : "Make sure everything is right before you go on."}
+                </p>
+              </div>
 
               {step === 1 ? (
-                <form onSubmit={submitDetails} className="space-y-4">
-                  <div className="space-y-1.5">
+                <form onSubmit={submitDetails} noValidate className="space-y-5">
+                  <div className="space-y-1.5" data-invalid={errors.name ? "" : undefined}>
                     <label htmlFor="jam-name" className="block text-sm font-semibold text-[#1c1f4a]">{jamming.nameLabel} <span className="text-[#c0463a]">*</span></label>
                     {jamming.nameNote && <p className="text-xs italic text-[#5a5e7a]">{jamming.nameNote}</p>}
-                    <Input id="jam-name" className={inputClass} required minLength={2} maxLength={120} autoComplete="name" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
+                    <Input id="jam-name" className={inputClass} maxLength={120} autoComplete="name" placeholder="Your full name" aria-invalid={!!errors.name} value={name} onChange={(e) => { setName(e.target.value); clearError("name"); }} />
+                    {fieldError(errors.name)}
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5" data-invalid={errors.phone ? "" : undefined}>
                     <label htmlFor="jam-phone" className="block text-sm font-semibold text-[#1c1f4a]">{jamming.phoneLabel} <span className="text-[#c0463a]">*</span></label>
                     {jamming.phoneNote && <p className="text-xs italic text-[#5a5e7a]">{jamming.phoneNote}</p>}
                     <PhoneInput
@@ -331,90 +420,65 @@ export function JammingClient({ initial, slides, socials }: { initial: PublicJam
                       defaultCountry="IN"
                       autoComplete="tel"
                       placeholder="Your mobile number"
+                      aria-invalid={!!errors.phone}
                       value={phone}
-                      onChange={(v) => setPhone(v)}
-                      className="flex h-11 items-center rounded-xl border border-[#e8dcc4] bg-white px-3 [&_input]:w-full [&_input]:bg-transparent [&_input]:pl-2 [&_input]:text-sm [&_input]:outline-none"
+                      onChange={(v) => { setPhone(v); clearError("phone"); }}
+                      className={`flex h-11 items-center rounded-xl border bg-white px-3 focus-within:ring-2 focus-within:ring-[#b86a16]/40 [&_input]:w-full [&_input]:bg-transparent [&_input]:pl-2 [&_input]:text-sm [&_input]:outline-none ${errors.phone ? "border-[#b13b2f]" : "border-[#e8dcc4]"}`}
                     />
+                    {fieldError(errors.phone)}
                   </div>
                   {jamming.questions.map((question) => (
                     <QuestionField
                       key={question.id}
                       question={question}
                       value={answers[question.id]}
-                      onChange={(value) => setAnswers((a) => ({ ...a, [question.id]: value }))}
+                      error={errors[question.id]}
+                      onChange={(value) => { setAnswers((a) => ({ ...a, [question.id]: value })); clearError(question.id); }}
                     />
                   ))}
-                  {/* Honeypot: hidden from people, filled by bots */}
-                  <div className="absolute -left-[9999px]" aria-hidden="true">
-                    <label>
-                      Website
-                      <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" />
-                    </label>
-                  </div>
-                  {problem && <p role="alert" className="rounded-xl bg-[#faf0ee] px-4 py-3 text-sm text-[#b13b2f]">{problem}</p>}
+                  {problemBox}
                   <Button type="submit" disabled={busy} className={primary}>
                     {busy && <Loader2 className="animate-spin" />}
-                    {paid ? "Continue to payment" : "Book my slot"}
+                    {paid ? `Continue to pay ${formatPrice(jamming.pricePaise)}` : "Continue"}
                   </Button>
                 </form>
               ) : (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-[#e8dcc4] p-4 text-sm text-[#1c1f4a]">
-                    <p className="font-semibold">{name}</p>
-                    <p className="text-[#5a5e7a]">{phone}{email && ` · ${email}`}</p>
-                    <div className="mt-3 flex items-center justify-between border-t border-dashed border-[#e8dcc4] pt-3">
-                      <span>Amount to pay</span>
+                  <div className="rounded-2xl border border-[#e8dcc4] text-sm">
+                    <dl className="divide-y divide-[#f1ece0] px-4">
+                      {summary.map(([label, value], index) => (
+                        <div key={index} className="flex justify-between gap-4 py-2.5">
+                          <dt className="text-[#5a5e7a]">{label}</dt>
+                          <dd className="max-w-[65%] break-words text-right font-medium text-[#1c1f4a]">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="flex items-center justify-between rounded-b-2xl bg-[#fdf0dc]/70 px-4 py-3 text-[#1c1f4a]">
+                      <span className="font-semibold">{paid ? "Amount to pay" : "Amount"}</span>
                       <span className="font-display text-2xl font-bold">{formatPrice(jamming.pricePaise)}</span>
                     </div>
                   </div>
-                  {problem && <p role="alert" className="rounded-xl bg-[#faf0ee] px-4 py-3 text-sm text-[#b13b2f]">{problem}</p>}
-                  <Button type="button" disabled={busy} onClick={pay} className={primary}>
+                  {problemBox}
+                  <Button type="button" disabled={busy} onClick={paid ? pay : register} className={primary}>
                     {busy && <Loader2 className="animate-spin" />}
-                    Pay {formatPrice(jamming.pricePaise)}
+                    {paid ? `Pay ${formatPrice(jamming.pricePaise)}` : "Confirm my slot"}
                   </Button>
-                  <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => { setProblem(""); setStep(1); }}>
-                    Edit my details
+                  <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => goTo(1)}>
+                    <ArrowLeft /> Edit my details
                   </Button>
-                  <p className="text-center text-xs text-[#9396ae]">Payments are processed securely by Razorpay.</p>
+                  {paid && (
+                    <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[#9396ae]">
+                      <Lock className="size-3" /> Payments are processed securely by Razorpay.
+                    </p>
+                  )}
                 </div>
               )}
             </>
           )}
         </section>
-
-        {jamming.contacts.length > 0 && (
-          <section className="mt-8 border-t border-[#f1ece0] pt-5">
-            <h2 className="text-center text-xs font-bold uppercase tracking-widest text-[#b86a16]">Questions? Reach us</h2>
-            <ul className="mt-3 space-y-2">
-              {jamming.contacts.map((contact) => (
-                <li key={contact.phone} className="flex items-center justify-between gap-3 rounded-xl bg-[#faf7f2] px-4 py-2.5 text-sm">
-                  <span className="min-w-0 truncate font-medium text-[#1c1f4a]">{contact.name}</span>
-                  <span className="flex shrink-0 gap-2">
-                    <a href={`tel:+${contact.phone}`} aria-label={`Call ${contact.name}`} className="flex size-9 items-center justify-center rounded-full bg-white text-[#1c1f4a] shadow-sm"><Phone className="size-4" /></a>
-                    <a href={`https://wa.me/${contact.phone}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${contact.name}`} className="flex size-9 items-center justify-center rounded-full bg-[#eaf2eb] text-[#2f6a3d] shadow-sm"><MessageCircle className="size-4" /></a>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {socials && (
-          <div className="mt-6 flex justify-center gap-3">
-            {[
-              { href: socials.instagram, label: "Instagram", Icon: FaInstagram },
-              { href: socials.youtube, label: "YouTube", Icon: FaYoutube },
-              { href: socials.linkedin, label: "LinkedIn", Icon: FaLinkedinIn },
-            ].map(({ href, label, Icon }) =>
-              href ? (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Sharath Kancherla on ${label}`} className="flex size-10 items-center justify-center rounded-full border border-[#e8dcc4] text-[#b86a16] transition hover:bg-[#b86a16] hover:text-white">
-                  <Icon className="size-4" />
-                </a>
-              ) : null,
-            )}
-          </div>
-        )}
       </div>
-    </main>
+
+      {jamming.showSocials && <SocialFooter socials={socials} />}
+    </JammingBackdrop>
   );
 }

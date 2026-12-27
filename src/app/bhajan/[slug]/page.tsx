@@ -1,15 +1,13 @@
 import { cache } from "react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { asc, desc, eq } from "drizzle-orm";
-import { aboutSlides, contacts } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { plainText } from "@/lib/jamming/sanitize";
+import { getSlides, getSocials } from "@/lib/jamming/page-data";
 import { getPublicJamming } from "@/lib/jamming/server";
-import { formatDateTime } from "@/lib/jamming/shared";
-import { getSettings } from "@/lib/settings";
-import { JammingClient, type Socials } from "./JammingClient";
+import { eventJsonLd, metaDescription, siteUrl } from "@/lib/jamming/seo";
+import { jammingPath } from "@/lib/jamming/shared";
+import { JammingClient } from "./JammingClient";
 
 export const dynamic = "force-dynamic";
 
@@ -20,44 +18,26 @@ const load = cache(async (slug: string) => {
   return getPublicJamming(slug, session?.user?.role === "ADMIN");
 });
 
-const getSlides = cache(async () => {
-  const rows = await db
-    .select({ url: aboutSlides.imageUrl })
-    .from(aboutSlides)
-    .where(eq(aboutSlides.isActive, true))
-    .orderBy(asc(aboutSlides.sortOrder));
-  return rows.map((r) => r.url);
-});
-
-/** Links of the active contact record, unless switched off in Settings. */
-async function getSocials(): Promise<Socials | null> {
-  const setting = await getSettings(["jamming_show_socials"]);
-  if (setting.jamming_show_socials === "false") return null;
-  const [row] = await db
-    .select()
-    .from(contacts)
-    .where(eq(contacts.isActive, true))
-    .orderBy(desc(contacts.updatedAt))
-    .limit(1);
-  const web = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : undefined);
-  return row
-    ? { instagram: web(row.instagramLink), youtube: web(row.youtubeLink), linkedin: web(row.linkedinLink) }
-    : null;
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const jamming = await load((await params).slug);
-  if (!jamming) return { title: "Bhajan Jamming" };
-  const description =
-    plainText(jamming.description).slice(0, 160) ||
-    `${formatDateTime(jamming.eventStartsAt)} IST${jamming.venue ? `, ${jamming.venue}` : ""}`;
-  const image = (await getSlides())[0] ?? "/images/profile-hero.jpg";
+  if (!jamming) return { title: "Bhajan Jamming", robots: { index: false } };
+
+  const title = `${jamming.title} | Bhajan Jamming`;
+  const description = metaDescription(jamming);
+  const url = siteUrl(jammingPath(jamming.slug));
+  // Share previews must load the image from the site actually being shared
+  const host = (await headers()).get("host");
+  const hidden = jamming.isPreview || jamming.status === "CANCELLED";
+
   return {
-    title: jamming.title,
+    metadataBase: new URL(host ? `${host.startsWith("localhost") ? "http" : "https"}://${host}` : siteUrl("/")),
+    title,
     description,
-    openGraph: { title: jamming.title, description, images: [image] },
-    twitter: { card: "summary_large_image", title: jamming.title, description, images: [image] },
-    alternates: { canonical: `/bhajan/${jamming.slug}` },
+    keywords: ["Bhajan Jamming", "Bhajans", "Sharath Kancherla", "Satsang", "Kirtan", jamming.title, jamming.venue ?? ""].filter(Boolean),
+    alternates: { canonical: url },
+    openGraph: { type: "website", url, siteName: "Sharath Chandra Kancherla", locale: "en_IN", title, description },
+    twitter: { card: "summary_large_image", title, description },
+    robots: hidden ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 
@@ -65,5 +45,16 @@ export default async function JammingPublicPage({ params }: Props) {
   const jamming = await load((await params).slug);
   if (!jamming) notFound();
   const [slides, socials] = await Promise.all([getSlides(), getSocials()]);
-  return <JammingClient initial={jamming} slides={slides.length ? slides : ["/images/sck-music.jpeg"]} socials={socials} />;
+  return (
+    <>
+      {!jamming.isPreview && (
+        <script
+          type="application/ld+json"
+          // "<" is escaped so no text can close the script tag
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd(jamming, slides[0])).replace(/</g, "\\u003c") }}
+        />
+      )}
+      <JammingClient initial={jamming} slides={slides} socials={socials} />
+    </>
+  );
 }

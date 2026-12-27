@@ -1,6 +1,6 @@
 import { randomInt } from "crypto";
 import { z } from "zod";
-import { and, asc, count, countDistinct, eq, gt, inArray, lt, ne, notInArray } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gt, inArray, lt, ne, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   jammingContacts,
@@ -176,6 +176,7 @@ export async function getPublicJamming(slug: string, isAdmin: boolean): Promise<
     nameNote: jamming.nameNote,
     phoneLabel: jamming.phoneLabel || DEFAULT_PHONE_LABEL,
     phoneNote: jamming.phoneNote,
+    showSocials: jamming.showSocials,
     eventStartsAt: jamming.eventStartsAt.toISOString(),
     eventEndsAt: jamming.eventEndsAt?.toISOString() ?? null,
     registrationOpensAt: jamming.registrationOpensAt.toISOString(),
@@ -195,6 +196,29 @@ export async function getPublicJamming(slug: string, isAdmin: boolean): Promise<
     isPreview,
     formToken: makeFormToken(),
   };
+}
+
+/** What the thank-you page shows to the person who just registered. */
+export async function getConfirmation(slug: string, registrationId: string) {
+  const [row] = await db
+    .select({ person: jammingRegistrations, jamming: jammings })
+    .from(jammingRegistrations)
+    .innerJoin(jammings, eq(jammings.id, jammingRegistrations.jammingId))
+    .where(and(eq(jammingRegistrations.id, registrationId), eq(jammings.slug, slug)))
+    .limit(1);
+  if (!row) return null;
+
+  const [payment] = await db
+    .select()
+    .from(jammingPayments)
+    .where(and(eq(jammingPayments.registrationId, registrationId), eq(jammingPayments.status, "PAID")))
+    .orderBy(desc(jammingPayments.startedAt))
+    .limit(1);
+
+  const booked = row.person.status === "PARTICIPANT";
+  // Paid but no seat: they need to hear a refund is coming
+  if (!booked && payment?.refundStatus !== "PENDING") return null;
+  return { ...row, payment: payment ?? null, booked };
 }
 
 // ---------------------------------------------------------------------------
@@ -219,6 +243,7 @@ export function jammingValues(input: JammingUpsertInput) {
     slots: input.slots ?? null,
     pricePaise: Math.round(input.price * 100),
     sendWhatsapp: input.sendWhatsapp,
+    showSocials: input.showSocials,
   };
 }
 
@@ -435,6 +460,8 @@ export type ConfirmResult = {
   outcome: "confirmed" | "refund";
   jammingId: string;
   reference: string;
+  slug: string;
+  registrationId: string;
 };
 
 /**
@@ -459,7 +486,7 @@ export async function confirmPayment(payment: RazorpayPayment): Promise<ConfirmR
       .select()
       .from(jammingRegistrations)
       .where(eq(jammingRegistrations.id, record.registrationId));
-    const result = { jammingId: jamming.id, reference: registration.reference };
+    const result = { jammingId: jamming.id, reference: registration.reference, slug: jamming.slug, registrationId: registration.id };
 
     if (record.status === "PAID") {
       return { ...result, outcome: record.refundStatus === "NONE" ? ("confirmed" as const) : ("refund" as const) };
