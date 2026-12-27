@@ -20,6 +20,7 @@ const ADMIN_ROUTES = [
   "/dashboard/campaigns",
   "/dashboard/offering-inquiries",
   "/dashboard/settings",
+  "/dashboard/jamming",
 ];
 
 function requestedPath(req: { nextUrl: { pathname: string; search: string } }) {
@@ -53,7 +54,13 @@ export default auth(async (req) => {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 
-  if (role === "USER" && !isPhoneVerified && !pathname.startsWith("/verify-phone")) {
+  // Public jamming links work for everyone, signed in or not
+  if (
+    role === "USER" &&
+    !isPhoneVerified &&
+    !pathname.startsWith("/verify-phone") &&
+    !pathname.startsWith("/bhajan/")
+  ) {
     const verifyUrl = new URL("/verify-phone", req.url);
     const redirectParam = req.nextUrl.searchParams.get("redirect") || req.nextUrl.searchParams.get("callbackUrl") || requestedPath(req);
     verifyUrl.searchParams.set("redirect", redirectParam);

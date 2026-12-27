@@ -19,6 +19,12 @@ export type KnownSetting = {
 
 export const KNOWN_SETTINGS: KnownSetting[] = [
   {
+    key: "jamming_show_socials",
+    placeholder: "true or false",
+    pattern: /^(true|false)$/,
+    patternMessage: "Enter true or false",
+  },
+  {
     key: "payment_upi_id",
     placeholder: "name@bank",
     pattern: UPI_ID_REGEX,

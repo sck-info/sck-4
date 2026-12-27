@@ -56,3 +56,6 @@ export async function getJsonOrError(res: Response, fallbackError: string): Prom
     throw new Error("Expected JSON response but received text/html");
   }
 }
+
+export const errorMessage = (err: unknown, fallback = "Something went wrong") =>
+  err instanceof Error && err.message ? err.message : fallback;

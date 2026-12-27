@@ -30,7 +30,8 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
     pathname?.startsWith("/reset-password") ||
     pathname?.startsWith("/verify-phone") ||
     pathname?.startsWith("/not-authorized") ||
-    pathname?.startsWith("/campaigns");
+    pathname?.startsWith("/campaigns") ||
+    pathname?.startsWith("/bhajan/");
 
   if (isExcluded) {
     return <>{children}</>;

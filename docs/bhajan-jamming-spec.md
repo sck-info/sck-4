@@ -1,4 +1,4 @@
-# Bhajan Jamming: feature spec (draft for approval)
+# Bhajan Jamming: feature spec
 
 Branch: `dev`. Merge to `main` only after testing. Independent module: its own tables, APIs, admin pages and public page.
 
@@ -104,7 +104,7 @@ Link: `https://<site>/bhajan/<title-slug>-<4 chars>`, e.g. `/bhajan/sankranti-bh
 
 ## 7. Spam protection
 
-Honeypot field, minimum fill time, rate limit per IP and per mobile (stored in the database, since serverless memory resets), limit on orders per lead, server-side validation and length limits. Cloudflare Turnstile can be added if spam still gets through.
+Honeypot field, minimum fill time, rate limit per IP and per mobile (stored in the database, since serverless memory resets), limit on orders per lead, server-side validation and length limits. No Cloudflare Turnstile for now.
 
 ## 8. Realtime
 
@@ -112,7 +112,7 @@ Admin lists, counts and the public "seats left / full" update live, using the ex
 
 ## 9. Data model
 
-`jammings`, `jamming_contacts`, `jamming_questions`, `jamming_registrations` (lead/participant, unique jamming + mobile), `jamming_payments` (attempts and refunds), `jamming_messages` (WhatsApp queue), `jamming_webhook_events`, `jamming_rate_limits`.
+`jammings`, `jamming_contacts`, `jamming_questions`, `jamming_registrations` (lead/participant, unique jamming + mobile), `jamming_payments` (attempts and refunds), `jamming_messages` (WhatsApp queue), `jamming_rate_limits`.
 
 Migration via `npx drizzle-kit generate --name add_bhajan_jamming`, then `npx drizzle-kit migrate` (the `db:migrate` script in the docs does not exist). Additive only.
 

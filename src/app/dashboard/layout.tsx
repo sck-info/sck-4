@@ -8,6 +8,9 @@ import { useRealtimeLogout } from "@/hooks/useRealtimeLogout";
 import { useRealtime } from "@/hooks/useRealtime";
 import {
   LayoutDashboard,
+  Music,
+  UserCheck,
+  UserPlus,
   Contact,
   LogOut,
   TrendingUp,
@@ -89,6 +92,14 @@ const ADMIN_MENU_SECTIONS = [
         icon: AlertCircle,
       },
       { name: "Announce Slots", href: "/dashboard/slots", icon: Calendar },
+    ],
+  },
+  {
+    title: "Bhajan Jamming",
+    items: [
+      { name: "Jammings", href: "/dashboard/jamming", icon: Music },
+      { name: "Participants", href: "/dashboard/jamming/participants", icon: UserCheck },
+      { name: "Jamming Leads", href: "/dashboard/jamming/leads", icon: UserPlus },
     ],
   },
   {

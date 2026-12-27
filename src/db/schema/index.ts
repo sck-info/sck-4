@@ -23,3 +23,4 @@ export * from "./events";
 export * from "./campaigns";
 export * from "./offering_inquiries";
 export * from "./marquees";
+export * from "./jammings";

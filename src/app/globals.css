@@ -384,3 +384,13 @@ body.admin-theme [data-slot="select-trigger"][class*="rounded-xl"] {
   background-color: #ffffff !important;
   font-size: 0.875rem !important;
 }
+
+@keyframes jam-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -12px;
+  }
+}

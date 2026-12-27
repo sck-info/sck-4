@@ -1,0 +1,484 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { format } from "date-fns";
+import { ArrowDown, ArrowLeft, ArrowUp, Loader2, Lock, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { PageLoader } from "@/components/dashboard/page-loader";
+import { RichDescriptionEditor } from "@/components/dashboard/campaigns/rich-description-editor";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { TimeSelect } from "@/components/ui/time-select";
+import { MAX_CONTACTS, QUESTION_TYPES, istDate, istTime, type JammingQuestionView, type QuestionType } from "@/lib/jamming/shared";
+import { errorMessage, getJsonOrError } from "@/lib/utils";
+
+type Moment = { date: Date | undefined; time: string };
+type Contact = { name: string; phone: string };
+type Question = {
+  key: string;
+  id?: string;
+  prompt: string;
+  note: string;
+  questionType: QuestionType;
+  isRequired: boolean;
+  options: string;
+  maxRating: number;
+};
+
+type FormState = {
+  title: string;
+  description: string;
+  venue: string;
+  event: Moment;
+  endTime: string;
+  opens: Moment;
+  closes: Moment;
+  slots: string;
+  price: string;
+  sendWhatsapp: boolean;
+  contacts: Contact[];
+  questions: Question[];
+};
+
+const emptyForm = (): FormState => ({
+  title: "",
+  description: "",
+  venue: "",
+  event: { date: undefined, time: "18:00" },
+  endTime: "",
+  opens: { date: new Date(), time: "09:00" },
+  closes: { date: undefined, time: "23:59" },
+  slots: "",
+  price: "",
+  sendWhatsapp: true,
+  contacts: [{ name: "", phone: "" }],
+  questions: [],
+});
+
+// Times are always entered and shown as Indian time
+const toIso = (m: Moment) => (m.date ? `${format(m.date, "yyyy-MM-dd")}T${m.time}:00+05:30` : "");
+
+const toMoment = (value: string): Moment => {
+  const [y, m, d] = istDate(value).split("-").map(Number);
+  return { date: new Date(y, m - 1, d), time: istTime(value) };
+};
+
+const newKey = () => Math.random().toString(36).slice(2);
+
+function MomentField({ label, value, onChange }: { label: string; value: Moment; onChange: (m: Moment) => void }) {
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <DatePicker value={value.date} onChange={(date) => onChange({ ...value, date })} />
+      <TimeSelect value={value.time} onChange={(time) => onChange({ ...value, time })} />
+    </div>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <Card>
+      <CardContent className="space-y-4">
+        <div>
+          <h2 className="font-display text-lg font-bold text-[#1c1f4a]">{title}</h2>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        </div>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function JammingForm({ id }: { id?: string }) {
+  const router = useRouter();
+  const [form, setForm] = useState<FormState>(emptyForm);
+  const [loading, setLoading] = useState(!!id);
+  const [saving, setSaving] = useState(false);
+  const [booked, setBooked] = useState(0);
+  const [original, setOriginal] = useState({ when: "", venue: "" });
+  const [askNotify, setAskNotify] = useState(false);
+  const [paymentsReady, setPaymentsReady] = useState(true);
+
+  const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
+
+  useEffect(() => {
+    if (!id) return;
+    (async () => {
+      try {
+        const data = await getJsonOrError(await fetch(`/api/jammings/${id}`), "Failed to load the jamming");
+        const j = data.jamming;
+        const event = toMoment(j.eventStartsAt);
+        setForm({
+          title: j.title,
+          description: j.description ?? "",
+          venue: j.venue ?? "",
+          event,
+          endTime: j.eventEndsAt ? istTime(j.eventEndsAt) : "",
+          opens: toMoment(j.registrationOpensAt),
+          closes: toMoment(j.registrationClosesAt),
+          slots: j.slots === null ? "" : String(j.slots),
+          price: String(j.pricePaise / 100),
+          sendWhatsapp: j.sendWhatsapp,
+          contacts: data.contacts.map((c: Contact) => ({ name: c.name, phone: c.phone })),
+          questions: data.questions.map((q: JammingQuestionView) => ({
+            key: q.id,
+            id: q.id,
+            prompt: q.prompt,
+            note: q.note ?? "",
+            questionType: q.questionType,
+            isRequired: q.isRequired,
+            options: (q.config?.options ?? []).join("\n"),
+            maxRating: q.config?.maxRating ?? 5,
+          })),
+        });
+        setBooked(data.booked);
+        setOriginal({ when: toIso(event), venue: j.venue ?? "" });
+        setPaymentsReady(data.paymentsConfigured);
+      } catch (err) {
+        toast.error(errorMessage(err));
+        router.push("/dashboard/jamming");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [id, router]);
+
+  const updateQuestion = (key: string, patch: Partial<Question>) =>
+    setForm((f) => ({ ...f, questions: f.questions.map((q) => (q.key === key ? { ...q, ...patch } : q)) }));
+
+  const move = (index: number, by: number) =>
+    setForm((f) => {
+      const next = [...f.questions];
+      const [item] = next.splice(index, 1);
+      next.splice(index + by, 0, item);
+      return { ...f, questions: next };
+    });
+
+  const save = async (notifyParticipants: boolean) => {
+    setSaving(true);
+    try {
+      const payload = {
+        title: form.title,
+        description: form.description,
+        venue: form.venue,
+        eventStartsAt: toIso(form.event),
+        eventEndsAt: form.endTime ? toIso({ date: form.event.date, time: form.endTime }) : null,
+        registrationOpensAt: toIso(form.opens),
+        registrationClosesAt: toIso(form.closes),
+        slots: form.slots ? Number(form.slots) : null,
+        price: Number(form.price || 0),
+        sendWhatsapp: form.sendWhatsapp,
+        contacts: form.contacts.filter((c) => c.name.trim() || c.phone.trim()),
+        questions: form.questions.map((q) => ({
+          id: q.id,
+          prompt: q.prompt,
+          note: q.note,
+          questionType: q.questionType,
+          isRequired: q.isRequired,
+          options: q.options.split("\n").map((o) => o.trim()).filter(Boolean),
+          maxRating: q.maxRating,
+        })),
+        notifyParticipants,
+      };
+      await getJsonOrError(
+        await fetch(id ? `/api/jammings/${id}` : "/api/jammings", {
+          method: id ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+        "Failed to save",
+      );
+      toast.success(id ? "Changes saved." : "Saved as a draft. Publish it when you are ready.");
+      router.push("/dashboard/jamming");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.event.date || !form.opens.date || !form.closes.date) {
+      toast.error("Pick the event date and both registration dates.");
+      return;
+    }
+    const changed = toIso(form.event) !== original.when || form.venue.trim() !== original.venue;
+    if (id && booked > 0 && changed) setAskNotify(true);
+    else void save(false);
+  };
+
+  if (loading) return <PageLoader rows={6} />;
+
+  return (
+    <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5">
+      <PageHeader
+        eyebrow={
+          <Link href="/dashboard/jamming" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-[#b86a16]">
+            <ArrowLeft className="size-3.5" /> All jammings
+          </Link>
+        }
+        title={id ? "Edit Bhajan Jamming" : "New Bhajan Jamming"}
+        description="All times are Indian Standard Time."
+      />
+
+      <Section title="About">
+        <div className="space-y-1.5">
+          <Label htmlFor="title">Title *</Label>
+          <Input id="title" required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Description (optional)</Label>
+          <RichDescriptionEditor value={form.description} onChange={(description) => set({ description })} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="venue">Venue (optional)</Label>
+          <Input id="venue" maxLength={300} value={form.venue} onChange={(e) => set({ venue: e.target.value })} />
+        </div>
+      </Section>
+
+      <Section title="Date and time">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <MomentField label="Jamming starts *" value={form.event} onChange={(event) => set({ event })} />
+          <div className="space-y-1.5">
+            <Label>Ends at (optional, same day)</Label>
+            {form.endTime ? (
+              <>
+                <TimeSelect value={form.endTime} onChange={(endTime) => set({ endTime })} />
+                <Button type="button" variant="ghost" size="sm" onClick={() => set({ endTime: "" })}>
+                  Remove end time
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="outline" className="w-full" onClick={() => set({ endTime: "20:00" })}>
+                <Plus /> Add end time
+              </Button>
+            )}
+          </div>
+          <MomentField label="Registration opens *" value={form.opens} onChange={(opens) => set({ opens })} />
+          <MomentField label="Registration closes *" value={form.closes} onChange={(closes) => set({ closes })} />
+        </div>
+      </Section>
+
+      <Section title="Slots and price">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="slots">Number of slots</Label>
+            <Input
+              id="slots"
+              inputMode="numeric"
+              placeholder="Unlimited"
+              value={form.slots}
+              onChange={(e) => set({ slots: e.target.value.replace(/\D/g, "") })}
+            />
+            <p className="text-xs text-muted-foreground">
+              Leave empty for unlimited.{booked > 0 && ` ${booked} already booked.`}
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="price">Price in ₹ *</Label>
+            <Input
+              id="price"
+              required
+              inputMode="decimal"
+              placeholder="0 for free"
+              value={form.price}
+              onChange={(e) => set({ price: e.target.value.replace(/[^0-9.]/g, "") })}
+            />
+            {!paymentsReady && Number(form.price) > 0 && (
+              <p className="text-xs text-[#9a5610]">Razorpay keys are not set, so payments will not work yet.</p>
+            )}
+          </div>
+        </div>
+        <label className="flex items-center justify-between gap-3 rounded-lg border p-3">
+          <span>
+            <span className="block text-sm font-medium">Send WhatsApp confirmation</span>
+            <span className="block text-xs text-muted-foreground">Sent when a participant is confirmed.</span>
+          </span>
+          <Switch checked={form.sendWhatsapp} onCheckedChange={(sendWhatsapp) => set({ sendWhatsapp })} />
+        </label>
+      </Section>
+
+      <Section title="Contact people" hint={`Shown on the public page and in WhatsApp messages. 1 to ${MAX_CONTACTS}.`}>
+        {form.contacts.map((contact, index) => (
+          <div key={index} className="flex gap-2">
+            <Input
+              aria-label={`Contact ${index + 1} name`}
+              placeholder="Name"
+              value={contact.name}
+              onChange={(e) =>
+                set({ contacts: form.contacts.map((c, i) => (i === index ? { ...c, name: e.target.value } : c)) })
+              }
+            />
+            <Input
+              aria-label={`Contact ${index + 1} mobile number`}
+              placeholder="Mobile number"
+              inputMode="tel"
+              value={contact.phone}
+              onChange={(e) =>
+                set({ contacts: form.contacts.map((c, i) => (i === index ? { ...c, phone: e.target.value } : c)) })
+              }
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Remove contact"
+              disabled={form.contacts.length === 1}
+              onClick={() => set({ contacts: form.contacts.filter((_, i) => i !== index) })}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        ))}
+        {form.contacts.length < MAX_CONTACTS && (
+          <Button type="button" variant="outline" size="sm" onClick={() => set({ contacts: [...form.contacts, { name: "", phone: "" }] })}>
+            <Plus /> Add contact
+          </Button>
+        )}
+      </Section>
+
+      <Section title="Questions" hint="Name, mobile number and email are always asked.">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {["Name", "Mobile number", "Email"].map((label) => (
+            <div key={label} className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+              <Lock className="size-3.5 text-muted-foreground" /> {label} *
+            </div>
+          ))}
+        </div>
+
+        {form.questions.map((q, index) => (
+          <div key={q.key} className="space-y-3 rounded-lg border p-3">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                aria-label={`Question ${index + 1}`}
+                placeholder={`Question ${index + 1}`}
+                required
+                maxLength={300}
+                value={q.prompt}
+                onChange={(e) => updateQuestion(q.key, { prompt: e.target.value })}
+              />
+              <Select value={q.questionType} onValueChange={(v) => updateQuestion(q.key, { questionType: v as QuestionType })}>
+                <SelectTrigger className="w-full sm:w-48" aria-label="Answer type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {QUESTION_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Input
+              aria-label="Helper note"
+              placeholder="Helper note (optional)"
+              maxLength={500}
+              value={q.note}
+              onChange={(e) => updateQuestion(q.key, { note: e.target.value })}
+            />
+            {(q.questionType === "SINGLE_SELECT" || q.questionType === "MULTI_SELECT") && (
+              <Textarea
+                aria-label="Options"
+                placeholder={"One option per line\nAdd a line saying Other to allow free text"}
+                rows={4}
+                value={q.options}
+                onChange={(e) => updateQuestion(q.key, { options: e.target.value })}
+              />
+            )}
+            {q.questionType === "STAR_RATING" && (
+              <div className="flex items-center gap-2 text-sm">
+                Stars
+                <Input
+                  className="w-20"
+                  type="number"
+                  min={3}
+                  max={10}
+                  value={q.maxRating}
+                  onChange={(e) => updateQuestion(q.key, { maxRating: Number(e.target.value) })}
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={q.isRequired} onCheckedChange={(isRequired) => updateQuestion(q.key, { isRequired })} />
+                Required
+              </label>
+              <div className="flex">
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}>
+                  <ArrowUp />
+                </Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Move down" disabled={index === form.questions.length - 1} onClick={() => move(index, 1)}>
+                  <ArrowDown />
+                </Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove question" onClick={() => set({ questions: form.questions.filter((x) => x.key !== q.key) })}>
+                  <Trash2 />
+                </Button>
+              </div>
+            </div>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            set({
+              questions: [
+                ...form.questions,
+                { key: newKey(), prompt: "", note: "", questionType: "SHORT_ANSWER", isRequired: false, options: "", maxRating: 5 },
+              ],
+            })
+          }
+        >
+          <Plus /> Add question
+        </Button>
+      </Section>
+
+      <div className="flex justify-end gap-2 pb-6">
+        <Button asChild type="button" variant="outline">
+          <Link href="/dashboard/jamming">Discard</Link>
+        </Button>
+        <Button type="submit" disabled={saving}>
+          {saving && <Loader2 className="animate-spin" />}
+          {id ? "Save changes" : "Save draft"}
+        </Button>
+      </div>
+
+      <AlertDialog open={askNotify} onOpenChange={setAskNotify}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Tell participants about the change?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The date, time or venue changed and {booked} people are booked. Send them the new details on WhatsApp?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => void save(false)}>Save without message</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void save(true)}>Save and send</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </form>
+  );
+}
