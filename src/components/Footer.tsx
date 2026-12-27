@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { POLICIES } from "@/components/policy/policy-page";
 
 export default function Footer() {
   const pathname = usePathname();
@@ -155,6 +156,33 @@ export default function Footer() {
               >
                 Contact
               </Link>
+            </div>
+          </div>
+
+          <div style={{ flex: "1 1 150px" }}>
+            <h4
+              style={{
+                fontSize: "12px",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "1.5px",
+                color: "#b86a16",
+                margin: "0 0 1.25rem 0",
+              }}
+            >
+              Policies
+            </h4>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              {POLICIES.map((policy) => (
+                <Link
+                  key={policy.href}
+                  href={policy.href}
+                  style={{ fontSize: "14px", color: "rgba(250, 247, 242, 0.8)", textDecoration: "none" }}
+                  className="hover:text-white transition-colors"
+                >
+                  {policy.label}
+                </Link>
+              ))}
             </div>
           </div>
         </div>
