@@ -15,6 +15,7 @@ import {
   Play,
   Plus,
   Send,
+  Sheet,
   Trash2,
   Users,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { FilterBar, FilterField } from "@/components/dashboard/filter-bar";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageLoader } from "@/components/dashboard/page-loader";
+import { SheetDialog } from "@/components/dashboard/jamming/sheet-dialog";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import {
   AlertDialog,
@@ -91,6 +93,7 @@ function JammingList() {
   const [paymentsReady, setPaymentsReady] = useState(true);
   const [cancelling, setCancelling] = useState<Row | null>(null);
   const [notify, setNotify] = useState(true);
+  const [sheetFor, setSheetFor] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
@@ -291,6 +294,9 @@ function JammingList() {
                 <Button size="sm" variant="outline" onClick={() => void copyLink(row.slug)}>
                   <Copy /> Copy link
                 </Button>
+                <Button size="sm" variant="outline" onClick={() => setSheetFor(row)}>
+                  <Sheet /> Google Sheet
+                </Button>
                 {(row.messagesPending > 0 || row.messagesFailed > 0) && (
                   <Button size="sm" variant="outline" onClick={() => void act(row, "send-messages", "Sending messages…")}>
                     <Send /> Send WhatsApp ({row.messagesPending} waiting, {row.messagesFailed} failed)
@@ -303,6 +309,8 @@ function JammingList() {
       )}
 
       <TablePaginationFooter pagination={pagination} />
+
+      {sheetFor && <SheetDialog jamming={sheetFor} onClose={() => setSheetFor(null)} />}
 
       <AlertDialog open={!!cancelling} onOpenChange={(open) => !open && setCancelling(null)}>
         <AlertDialogContent>

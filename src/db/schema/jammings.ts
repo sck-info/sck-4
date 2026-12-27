@@ -82,6 +82,11 @@ export const jammings = pgTable("jammings", {
   sendWhatsapp: boolean("send_whatsapp").default(true).notNull(),
   showSocials: boolean("show_socials").default(true).notNull(),
   status: jammingStatusEnum("status").default("DRAFT").notNull(),
+  /** The team's Google Sheet for leads and participants */
+  sheetUrl: varchar("sheet_url", { length: 500 }),
+  sheetSyncedAt: tz("sheet_synced_at"),
+  /** Set while a sync is running, so two never append the same rows */
+  sheetSyncStartedAt: tz("sheet_sync_started_at"),
   cancelledAt: tz("cancelled_at"),
   createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
