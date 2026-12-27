@@ -5,6 +5,9 @@ export const MAX_CONTACTS = 5;
 export const IST = "Asia/Kolkata";
 export const DEFAULT_NAME_LABEL = "Name";
 export const DEFAULT_PHONE_LABEL = "Mobile number";
+/** Starting note for the mobile number while WhatsApp confirmation is on; the admin may reword or clear it. */
+export const WHATSAPP_PHONE_NOTE =
+  "Please enter your number carefully. Your WhatsApp confirmation will be sent to this number.";
 
 /** How long a jamming can run: 15 minutes to 6 hours, in 15 minute steps. */
 export const DURATION_STEP = 15;

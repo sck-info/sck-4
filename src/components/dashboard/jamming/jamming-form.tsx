@@ -28,7 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeSelect } from "@/components/ui/time-select";
-import { DEFAULT_NAME_LABEL, DEFAULT_PHONE_LABEL, DURATIONS, DURATION_MAX, DURATION_STEP, MAX_CONTACTS, QUESTION_TYPES, formatClock, formatDuration, istDate, istTime, type JammingQuestionView, type QuestionType } from "@/lib/jamming/shared";
+import { DEFAULT_NAME_LABEL, DEFAULT_PHONE_LABEL, WHATSAPP_PHONE_NOTE, DURATIONS, DURATION_MAX, DURATION_STEP, MAX_CONTACTS, QUESTION_TYPES, formatClock, formatDuration, istDate, istTime, type JammingQuestionView, type QuestionType } from "@/lib/jamming/shared";
 import { errorMessage, getJsonOrError } from "@/lib/utils";
 
 type Moment = { date: Date | undefined; time: string };
@@ -76,7 +76,7 @@ const emptyForm = (): FormState => ({
   nameLabel: DEFAULT_NAME_LABEL,
   nameNote: "",
   phoneLabel: DEFAULT_PHONE_LABEL,
-  phoneNote: "",
+  phoneNote: WHATSAPP_PHONE_NOTE,
   event: { date: undefined, time: "18:00" },
   duration: 120,
   opensOn: new Date(),
@@ -414,9 +414,12 @@ export function JammingForm({ id }: { id?: string }) {
         <label className="flex items-center justify-between gap-3 rounded-lg border p-3">
           <span>
             <span className="block text-sm font-medium">Send WhatsApp confirmation</span>
-            <span className="block text-xs text-muted-foreground">Sent when a participant is confirmed.</span>
+            <span className="block text-xs text-muted-foreground">Sent when a participant is confirmed. The mobile number question carries a note about it; if you switch this off, clear that note yourself.</span>
           </span>
-          <Switch checked={form.sendWhatsapp} onCheckedChange={(sendWhatsapp) => set({ sendWhatsapp })} />
+          <Switch checked={form.sendWhatsapp} onCheckedChange={(sendWhatsapp) =>
+              // Fill the note only when there is none; removing it later is the admin's choice
+              set({ sendWhatsapp, ...(sendWhatsapp && !form.phoneNote.trim() && { phoneNote: WHATSAPP_PHONE_NOTE }) })
+            } />
         </label>
         <label className="flex items-center justify-between gap-4 rounded-lg border p-3">
           <span>

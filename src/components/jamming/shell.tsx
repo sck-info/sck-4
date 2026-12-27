@@ -34,10 +34,10 @@ export function PhotoCard({ slides, compact, className = "", children }: { slide
 }
 
 /** One centred card, for pages with a single thing to say. */
-export function JammingShell({ slides, footer, children }: { slides: string[]; footer?: React.ReactNode; children: React.ReactNode }) {
+export function JammingShell({ slides, wide, footer, children }: { slides: string[]; wide?: boolean; footer?: React.ReactNode; children: React.ReactNode }) {
   return (
     <JammingBackdrop>
-      <PhotoCard slides={slides} className="mx-auto w-full max-w-xl">
+      <PhotoCard slides={slides} compact={wide} className={`mx-auto w-full ${wide ? "max-w-5xl" : "max-w-xl"}`}>
         {children}
       </PhotoCard>
       {footer}

@@ -311,7 +311,9 @@ export async function sendWhatsAppMessage(payload: WhatsAppSendPayload): Promise
   } catch (networkErr: any) {
     console.error("[WhatsApp] Network failure while calling WhatsApp Gateway:", networkErr);
     throw new WhatsAppApiError(
-      `Network error connecting to WhatsApp gateway: ${networkErr.message || String(networkErr)}`,
+      `Network error connecting to WhatsApp gateway at ${url.split("/")[2] ?? url}: ${networkErr.message || String(networkErr)}${
+        networkErr.cause ? ` (${networkErr.cause.code || networkErr.cause.message})` : ""
+      }`,
       502,
       null,
       "NETWORK_ERROR"
